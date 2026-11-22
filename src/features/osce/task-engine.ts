@@ -114,6 +114,8 @@ export class TaskEngineError extends Error {
 }
 
 export const MAX_SECTION_TEXT = 2000;
+/** Practice hints allowed per attempt (one per section, at most three). */
+export const MAX_TASK_HINTS = 3;
 
 function clone(state: TaskState): TaskState {
   return structuredClone(state);
@@ -324,6 +326,9 @@ export function takeTaskHint(
   const section = station.sections.find((entry) => entry.id === sectionId);
   if (!section) throw new TaskEngineError(`Unknown section: ${sectionId}.`);
   if (state.hintsUsed.some((hint) => hint.sectionId === sectionId)) return state;
+  if (state.hintsUsed.length >= MAX_TASK_HINTS) {
+    throw new TaskEngineError("All hints for this attempt have been used.");
+  }
   const next = clone(state);
   next.hintsUsed.push({ sectionId, atSecond: taskElapsed(next, station), cost: station.hintCost });
   log(next, station, { type: "hint", title: `Hint · ${section.label}`, detail: section.hint });

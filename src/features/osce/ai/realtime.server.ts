@@ -63,7 +63,7 @@ export async function createRealtimeCall(input: {
   voice: string;
 }): Promise<{ sdp: string; callId: string | null; model: string }> {
   const apiKey = process.env["OPENAI_API_KEY"];
-  if (!apiKey) throw new OsceAiError("Live voice is not configured.", "unconfigured");
+  if (!apiKey) throw new OsceAiError("Voice is unavailable right now.", "unconfigured");
   let lastStatus = 0;
   for (const fallback of [false, true]) {
     const form = new FormData();

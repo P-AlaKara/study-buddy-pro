@@ -8,8 +8,10 @@ import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import { assertOsceAiAccess } from "./ai/access.server";
 import {
+  buildHintPrompt,
   buildVoiceEvaluationPrompt,
   buildVoicePatientInstructions,
+  HINT_SYSTEM,
   VOICE_EVALUATOR_SYSTEM,
 } from "./ai/prompts";
 import { createRealtimeCall, hangupRealtimeCall } from "./ai/realtime.server";
@@ -31,7 +33,7 @@ import {
 } from "./ai/session-store.server";
 import { generateOsceJson } from "./ai/text-model.server";
 import { validateVoiceEvaluation, voiceEvaluationOutputSchema } from "./ai/validation";
-import { applyVoiceEvaluation, type VoiceTranscriptTurn } from "./engine";
+import { applyVoiceEvaluation, requestContextualNudge, type VoiceTranscriptTurn } from "./engine";
 
 const transcriptSchema = z
   .array(
@@ -119,6 +121,104 @@ export const endOsceVoiceCall = createServerFn({ method: "POST" })
       .eq("id", session.id)
       .eq("user_id", context.userId);
     return { ok: true };
+  });
+
+const hintOutputSchema = z.object({ nudge: z.string().trim().min(1).max(240) });
+
+/**
+ * A Practice hint (or Learn coach tip) during a live-voice consultation. The
+ * spoken transcript is only assessed when the consultation ends, so the hint is
+ * written from the transcript so far. If the hint can't be generated nothing
+ * is recorded, so the student's allowance is not used.
+ */
+export const requestOsceVoiceHint = createServerFn({ method: "POST" })
+  .middleware([requireAuth])
+  .validator((input: unknown) =>
+    z
+      .object({
+        sessionId: z.string().uuid(),
+        expectedRevision: z.number().int().nonnegative(),
+        clientRequestId: z.string().uuid(),
+        elapsedSecond: z.number().int().nonnegative(),
+        transcript: transcriptSchema,
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }): Promise<OsceAiMutationResult> => {
+    const db = await adminDb();
+    const session = await ownedSession(db, data.sessionId, context.userId);
+    if (session.interaction_format !== "voice")
+      throw new Error("This station is not a voice station.");
+    const station = stationForId(session.station_id);
+    const duplicate = await existingInteraction(db, session.id, data.clientRequestId);
+    if (duplicate?.status === "complete") {
+      return {
+        sessionId: session.id,
+        revision: session.revision,
+        state: parseState(session.engine_state, station),
+      };
+    }
+    assertRevision(session, data.expectedRevision);
+    await acquireRequestLock(
+      db,
+      session,
+      context.userId,
+      data.clientRequestId,
+      data.expectedRevision,
+    );
+    try {
+      const current = parseState(session.engine_state, station);
+      if (current.mode === "exam") throw new Error("Hints are not available in Exam mode.");
+      if (current.phase !== "room") throw new Error("The consultation has already ended.");
+      if (!station.nudges[current.nudgesUsed.length]) {
+        throw new Error("No hints remaining for this attempt.");
+      }
+      // Nothing is scored until the consultation ends, so every item is open;
+      // follow the model consultation order so the model sees a sensible sequence.
+      const order = station.modelRun.flatMap(
+        (step) => station.cards.find((card) => card.id === step.cardId)?.satisfies ?? [],
+      );
+      const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+      const openItems = [...station.checklist]
+        .sort((left, right) => rank(left.id) - rank(right.id))
+        .map((item) => item.label);
+      await reserveLlmCall(db, session, context.userId, "nudge");
+      const generated = await generateOsceJson({
+        system: HINT_SYSTEM,
+        prompt: buildHintPrompt({
+          station,
+          studentTurns: data.transcript
+            .filter((turn) => turn.speaker === "student")
+            .map((turn) => turn.text),
+          suggested: null,
+          openItems,
+        }),
+        schema: hintOutputSchema,
+        temperature: 0.2,
+        maxOutputTokens: 180,
+      });
+      const atSecond = Math.min(station.clockSeconds, data.elapsedSecond);
+      const state = requestContextualNudge(current, station, generated.nudge, { atSecond });
+      const nudge = state.nudgesUsed.at(-1)!;
+      const sequence = duplicate?.sequence ?? (await nextSequence(db, session.id));
+      const revision = await commitState(db, session, context.userId, data.clientRequestId, state, {
+        sequence,
+        sourceMode: "nudge",
+        studentText: nudge.text,
+        elapsedSecond: atSecond,
+      });
+      return { sessionId: session.id, revision, state };
+    } catch (error) {
+      const recovered = await recoverIfCommittedElsewhere(
+        db,
+        session.id,
+        context.userId,
+        data.clientRequestId,
+      );
+      if (recovered) return recovered;
+      await releaseRequestLock(db, session.id, context.userId, data.clientRequestId);
+      throw error;
+    }
   });
 
 /**

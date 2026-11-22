@@ -1,7 +1,8 @@
 import { Bell, Clock3, DoorOpen, FileText, Mic, Stethoscope } from "lucide-react";
 import { formatOsceClock } from "../engine.js";
 import type { OsceInteractionFormat, OsceMode, OsceStationType } from "../schema.js";
-import { FormatChip, StationStepper } from "./station-chrome.js";
+import { useOsceTourPage } from "../tour/osce-tour.js";
+import { FormatChip, StationHeaderTools, StationStepper } from "./station-chrome.js";
 import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta.js";
 
 export interface DoorNote {
@@ -35,6 +36,7 @@ export function DoorScreen({
   const readingComplete = readingSecondsRemaining <= 0;
   const meta = STATION_TYPE_META[note.type];
   const totalMinutes = Math.round((note.taskSeconds + note.vivaSeconds) / 60);
+  useOsceTourPage({ page: "door", stationType: note.type, format, mode });
 
   return (
     <main className="osce-shell mx-auto max-w-6xl pb-8">
@@ -50,6 +52,7 @@ export function DoorScreen({
         </div>
         <FormatChip format={format} />
         <div
+          data-osce-tour="door-reading"
           className={`flex items-center gap-2 rounded-2xl px-3 py-1.5 shadow-inner ${readingComplete ? "bg-mint-soft" : "bg-yellow-soft"}`}
           role="timer"
           aria-live="polite"
@@ -69,6 +72,7 @@ export function DoorScreen({
             Skip reading
           </button>
         )}
+        <StationHeaderTools />
       </header>
 
       <section className="osce-door-card clay-card overflow-hidden bg-card">
@@ -86,16 +90,18 @@ export function DoorScreen({
           </div>
 
           <div className="p-6 md:p-8">
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">
-              Candidate instructions
-            </p>
-            <h1 className="mt-2 font-display text-2xl font-black md:text-3xl">{note.title}</h1>
+            <div data-osce-tour="door-instructions">
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">
+                Candidate instructions
+              </p>
+              <h1 className="mt-2 font-display text-2xl font-black md:text-3xl">{note.title}</h1>
 
-            <p className="mt-4 text-base font-semibold leading-relaxed text-foreground/85">
-              {note.candidateInstructions}
-            </p>
+              <p className="mt-4 text-base font-semibold leading-relaxed text-foreground/85">
+                {note.candidateInstructions}
+              </p>
+            </div>
 
-            <div className="mt-5 rounded-2xl bg-blue-soft p-4">
+            <div data-osce-tour="door-task" className="mt-5 rounded-2xl bg-blue-soft p-4">
               <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-foreground/70">
                 <FileText className="size-4" aria-hidden="true" /> Your task
               </p>
@@ -119,7 +125,10 @@ export function DoorScreen({
               <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
                 <Stethoscope className="size-3.5" aria-hidden="true" /> {meta.label}
               </span>
-              <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              <span
+                data-osce-tour="door-duration"
+                className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5"
+              >
                 <Clock3 className="size-3.5" aria-hidden="true" /> {totalMinutes}-minute station
               </span>
               <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
@@ -127,7 +136,7 @@ export function DoorScreen({
               </span>
               {format === "voice" && (
                 <span className="flex items-center gap-1.5 rounded-full bg-pink-soft px-3 py-1.5 text-rose-800">
-                  <Mic className="size-3.5" aria-hidden="true" /> Live voice
+                  <Mic className="size-3.5" aria-hidden="true" /> Voice
                 </span>
               )}
             </div>
@@ -135,6 +144,7 @@ export function DoorScreen({
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
+                data-osce-tour="door-enter"
                 onClick={onEnter}
                 disabled={entering}
                 className={`clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground disabled:opacity-60 ${readingComplete ? "osce-enter-ready" : ""}`}

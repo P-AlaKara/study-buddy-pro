@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertOsceAiAccess } from "./ai/access.server";
 import { assertAcceptableStudentInput } from "./ai/guardrails.server";
+import { buildHintPrompt, HINT_SYSTEM } from "./ai/prompts";
 import {
   acquireRequestLock,
   adminDb,
@@ -23,6 +24,7 @@ import { aiErrorCode, generateOsceJson } from "./ai/text-model.server";
 import { gradeVivaWithAi } from "./ai/viva.server";
 import { createOsceDebrief, type OsceDebrief } from "./debrief";
 import { evaluateConversationAttempt } from "./evaluation";
+import { conversationHint } from "./hints";
 import {
   advanceVivaTime,
   answerExaminerQuestion,
@@ -641,28 +643,46 @@ export const requestOsceAiNudge = createServerFn({ method: "POST" })
         station,
         data.elapsedSecond,
       );
-      const fallback = station.nudges[current.nudgesUsed.length]?.text;
-      if (!fallback) throw new Error("All available nudges have already been used.");
-      let text = fallback;
+      if (!station.nudges[current.nudgesUsed.length]) {
+        throw new Error("No hints remaining for this attempt.");
+      }
+      // A grounded hint from the station content is both the model's focus and
+      // the fallback; with nothing grounded and no model output, nothing is used.
+      const grounded = conversationHint(current, station);
+      const openItems = station.checklist
+        .filter((item) => !current.checklistAchievements[item.id])
+        .sort((left, right) => right.weight - left.weight)
+        .map((item) => item.label);
+      if (!grounded && !openItems.length) {
+        throw new Error(
+          "You've covered the key areas this station looks for. Consider summarising and closing.",
+        );
+      }
+      let text = grounded?.text ?? null;
       try {
         await reserveLlmCall(db, session, context.userId, "nudge");
-        const missing = station.checklist
-          .filter((item) => !current.checklistAchievements[item.id])
-          .sort((left, right) => right.weight - left.weight)
-          .slice(0, 8);
         const generated = await generateOsceJson({
-          system:
-            "You write one concise OSCE coaching nudge. Do not reveal the diagnosis, hidden facts, answers, scores, or rubric IDs. Guide the learner toward the most important unexplored clinical area.",
-          prompt: `Return {"nudge":string}. Missing objectives and coaching guidance: ${JSON.stringify(missing)}. Already disclosed facts: ${JSON.stringify(current.revealedFactIds)}.`,
+          system: HINT_SYSTEM,
+          prompt: buildHintPrompt({
+            station,
+            studentTurns: current.interactions.flatMap((interaction) =>
+              interaction.source === "nudge" ? [] : [interaction.studentText],
+            ),
+            suggested: grounded ? { focus: grounded.focus, text: grounded.text } : null,
+            openItems,
+          }),
           schema: nudgeOutputSchema,
           temperature: 0.2,
           maxOutputTokens: 180,
         });
         text = generated.nudge;
-      } catch {
-        text = fallback;
+      } catch (error) {
+        if (!text) throw error;
       }
-      const state = requestContextualNudge(current, station, text);
+      if (!text) throw new Error("A hint isn't available right now.");
+      const state = requestContextualNudge(current, station, text, {
+        cardId: grounded?.cardId ?? null,
+      });
       const nudge = state.nudgesUsed.at(-1)!;
       const sequence = duplicate?.sequence ?? (await nextSequence(db, session.id));
       const revision = await commitState(db, session, context.userId, data.clientRequestId, state, {

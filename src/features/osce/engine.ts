@@ -224,6 +224,14 @@ export interface NudgeUse {
   pointCost: number;
   text: string;
   elapsedSecond: number;
+  /** The card a contextual hint suggested (so later hints don't repeat it). */
+  cardId?: string;
+}
+
+export interface NudgeOptions {
+  /** Station second to record (live voice keeps its own clock). */
+  atSecond?: number;
+  cardId?: string | null;
 }
 
 export interface ExaminerAnswer {
@@ -399,7 +407,7 @@ function appendTimeline(state: OsceState, event: Omit<OsceTimelineEvent, "id">):
   state.timeline.push({ ...event, id: `osce_event_${state.sequence}` });
 }
 
-function completedCardIds(state: OsceState): Set<string> {
+export function completedCardIds(state: OsceState): Set<string> {
   return new Set([
     ...state.completedActions.map((action) => action.cardId),
     ...state.interactions.flatMap((interaction) =>
@@ -1297,31 +1305,40 @@ export function endConsultation(state: OsceState, station: OsceStation): OsceSta
   return next;
 }
 
-export function requestNudge(state: OsceState, station: OsceStation): OsceState {
+export function requestNudge(
+  state: OsceState,
+  station: OsceStation,
+  options: NudgeOptions = {},
+): OsceState {
   assertState(state, station);
   assertRoomActive(state);
-  if (state.mode === "exam") throw new OsceEngineError("Nudges are unavailable in Exam mode.");
+  if (state.mode === "exam") throw new OsceEngineError("Hints are unavailable in Exam mode.");
   const nudge = station.nudges[state.nudgesUsed.length];
   if (!nudge) throw new OsceEngineError("All available nudges have already been used.");
   const next = cloneState(state);
   const pointCost = state.mode === "learn" ? 0 : nudge.pointCost;
+  const atSecond =
+    options.atSecond === undefined
+      ? elapsedSecond(next, station)
+      : clamp(Math.floor(options.atSecond), 0, station.clockSeconds);
   next.nudgesUsed.push({
     tier: nudge.tier,
     pointCost,
     text: nudge.text,
-    elapsedSecond: elapsedSecond(next, station),
+    elapsedSecond: atSecond,
+    ...(options.cardId ? { cardId: options.cardId } : {}),
   });
   next.interactions.push({
     id: `nudge:${nudge.tier}:${next.nudgesUsed.length}`,
     source: "nudge",
     actionNumber: studentInteractionCount(next),
     text: nudge.text,
-    elapsedSecond: elapsedSecond(next, station),
+    elapsedSecond: atSecond,
   });
   appendTimeline(next, {
-    elapsedSecond: elapsedSecond(next, station),
+    elapsedSecond: atSecond,
     type: "nudge",
-    title: `Nudge ${nudge.tier}`,
+    title: state.mode === "learn" ? `Coach tip ${nudge.tier}` : `Hint ${nudge.tier}`,
     detail: nudge.text,
   });
   return next;
@@ -1331,10 +1348,11 @@ export function requestContextualNudge(
   state: OsceState,
   station: OsceStation,
   text: string,
+  options: NudgeOptions = {},
 ): OsceState {
   const trimmed = text.trim();
-  if (!trimmed) return requestNudge(state, station);
-  const next = requestNudge(state, station);
+  if (!trimmed) return requestNudge(state, station, options);
+  const next = requestNudge(state, station, options);
   const nudge = next.nudgesUsed.at(-1);
   const interaction = next.interactions.at(-1);
   const timeline = next.timeline.at(-1);

@@ -25,6 +25,7 @@ import {
   type StationEvaluation,
 } from "../evaluation.js";
 import type { OsceStationType } from "../schema.js";
+import { OsceTourButton, useOsceTourPage } from "../tour/osce-tour.js";
 import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta.js";
 
 export type AttemptSaveState = "saving" | "saved" | "local_only" | "awaiting_marking";
@@ -82,31 +83,41 @@ export function StationDebrief({
   const headline = evaluation.rating?.label ?? PRACTICE_BAND_LABELS[evaluation.practiceBand];
   const taskCriteria = evaluation.criteria.filter((criterion) => criterion.kind !== "deduction");
   const deductions = evaluation.criteria.filter((criterion) => criterion.kind === "deduction");
+  useOsceTourPage({
+    page: "debrief",
+    stationType,
+    format: evaluation.format,
+    mode: evaluation.mode,
+  });
 
   return (
     <main className="osce-shell osce-debrief mx-auto max-w-7xl space-y-5 pb-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-1 text-xs font-black text-muted-foreground"
-      >
-        <Link to="/osce" className="hover:text-foreground">
-          OSCE
-        </Link>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <Link
-          to="/osce/library/$stationType"
-          params={{ stationType }}
-          className="hover:text-foreground"
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1 text-xs font-black text-muted-foreground"
         >
-          {meta.label}
-        </Link>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <span>{evaluation.title}</span>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <span className="text-foreground">Debrief</span>
-      </nav>
+          <Link to="/osce" className="hover:text-foreground">
+            OSCE
+          </Link>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <Link
+            to="/osce/library/$stationType"
+            params={{ stationType }}
+            className="hover:text-foreground"
+          >
+            {meta.label}
+          </Link>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <span>{evaluation.title}</span>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <span className="text-foreground">Debrief</span>
+        </nav>
+        <OsceTourButton />
+      </div>
 
       <section
+        data-osce-tour="debrief-score"
         className={`clay-card grid items-center gap-5 overflow-hidden bg-gradient-to-br p-6 md:grid-cols-[minmax(0,1fr)_auto_11rem] md:p-8 ${band.tone}`}
         aria-labelledby="debrief-title"
       >
@@ -182,7 +193,11 @@ export function StationDebrief({
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="clay-card h-fit bg-card p-5 md:p-6" aria-labelledby="marksheet-title">
+        <section
+          data-osce-tour="debrief-marksheet"
+          className="clay-card h-fit bg-card p-5 md:p-6"
+          aria-labelledby="marksheet-title"
+        >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-mint">
@@ -216,7 +231,11 @@ export function StationDebrief({
         </section>
 
         <aside className="space-y-4">
-          <section className="clay-card bg-card p-5" aria-labelledby="debrief-feedback-title">
+          <section
+            data-osce-tour="debrief-feedback"
+            className="clay-card bg-card p-5"
+            aria-labelledby="debrief-feedback-title"
+          >
             <h2 id="debrief-feedback-title" className="text-sm font-black">
               Debrief
             </h2>
@@ -252,13 +271,13 @@ export function StationDebrief({
 
           <SafetyPanel evaluation={evaluation} />
 
-          <div className="clay-card space-y-2 bg-card p-4">
+          <div data-osce-tour="debrief-actions" className="clay-card space-y-2 bg-card p-4">
             <button
               type="button"
               onClick={onRetry}
               className="clay-button flex w-full items-center justify-center gap-2 bg-pink px-5 py-3 text-sm font-black text-primary-foreground"
             >
-              <RotateCcw className="size-4" aria-hidden="true" /> Try this station again
+              <RotateCcw className="size-4" aria-hidden="true" /> Retry station
             </button>
             <Link
               to="/osce/library/$stationType"
@@ -271,7 +290,7 @@ export function StationDebrief({
               to="/osce"
               className="clay-button flex w-full items-center justify-center gap-2 bg-lavender-soft px-5 py-3 text-sm font-black text-violet-800"
             >
-              All 5 station types
+              Return to stations
             </Link>
           </div>
         </aside>

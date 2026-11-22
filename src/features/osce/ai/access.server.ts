@@ -35,11 +35,12 @@ export function osceAiAvailability(context: {
   const hasAccess = entitled(context);
   const textReady = OSCE_FREE_FORM_ENABLED && osceTextProvider() !== null;
   const voiceReady = OSCE_VOICE_ENABLED && Boolean(process.env["OPENAI_API_KEY"]);
-  const denied = "AI practice isn't included in your account.";
+  // Student-facing: describe availability, not the technology behind it.
+  const denied = "This format isn't included in your account.";
   return {
     free_form: {
       available: hasAccess && textReady,
-      reason: !hasAccess ? denied : textReady ? null : "AI practice is unavailable right now.",
+      reason: !hasAccess ? denied : textReady ? null : "Free-form is unavailable right now.",
     },
     voice: {
       available: hasAccess && voiceReady && textReady,
@@ -47,7 +48,7 @@ export function osceAiAvailability(context: {
         ? denied
         : voiceReady && textReady
           ? null
-          : "Live voice is unavailable right now.",
+          : "Voice is unavailable right now.",
     },
   };
 }
@@ -57,5 +58,5 @@ export function assertOsceAiAccess(
   feature: OsceAiFeature,
 ): void {
   const status = osceAiAvailability(context)[feature];
-  if (!status.available) throw new Error(status.reason ?? "AI practice is unavailable.");
+  if (!status.available) throw new Error(status.reason ?? "This format is unavailable right now.");
 }

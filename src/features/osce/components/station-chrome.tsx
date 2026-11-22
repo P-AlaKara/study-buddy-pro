@@ -1,12 +1,99 @@
 // Shared chrome for every station stage: the sticky station header (stepper,
-// format, timer, finish action), the right-hand sidebar (progress, private
-// scratch notes, station rules) and the bottom "meet the examiner" bar.
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, Check, Clock3, Mic, NotebookPen, ShieldCheck, Sparkles } from "lucide-react";
+// format, timer, finish action, tour and quit), the right-hand sidebar
+// (progress, private scratch notes, station rules) and the bottom "meet the
+// examiner" bar.
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  ArrowRight,
+  Check,
+  Clock3,
+  LogOut,
+  Mic,
+  NotebookPen,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { formatOsceClock } from "../engine.js";
 import { FORMAT_LABELS } from "../evaluation.js";
 import type { OsceInteractionFormat, OsceMode, OsceStationType } from "../schema.js";
+import { OsceTourButton } from "../tour/osce-tour.js";
 import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta.js";
+
+/** Station-wide controls provided by the runner (quit discards the attempt). */
+export interface StationControls {
+  onQuit: () => void;
+}
+
+const StationControlsContext = createContext<StationControls | null>(null);
+
+export const StationControlsProvider = StationControlsContext.Provider;
+
+/**
+ * Quit Station: visible but quiet, and always confirmed. The runner discards
+ * the attempt, ends any voice connection and returns to station selection.
+ */
+export function QuitStationButton() {
+  const controls = useContext(StationControlsContext);
+  const [open, setOpen] = useState(false);
+  if (!controls) return null;
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        data-osce-tour="station-quit"
+        aria-label="Quit station"
+        title="Quit station"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-black text-muted-foreground transition-colors hover:bg-pink-soft hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink"
+      >
+        <LogOut className="size-4" aria-hidden="true" />
+        <span className="hidden sm:inline">Quit</span>
+      </button>
+      <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-[28px] border-0 bg-card p-6 shadow-2xl sm:rounded-[28px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle className="font-display text-xl font-black">
+            Quit this station?
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm font-semibold leading-relaxed">
+            Your current attempt will be discarded, and all progress made during this station will
+            be lost. This action cannot be undone.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="mt-2 gap-2 sm:space-x-0">
+          <AlertDialogCancel className="clay-button h-auto rounded-full border-0 bg-muted px-5 py-2.5 text-sm font-black text-foreground hover:bg-lavender-soft">
+            Continue station
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={controls.onQuit}
+            className="clay-button h-auto rounded-full bg-rose-600 px-5 py-2.5 text-sm font-black text-white hover:bg-rose-700"
+          >
+            Quit station
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** Tour + Quit, shown at the end of every station header. */
+export function StationHeaderTools() {
+  return (
+    <div className="flex items-center gap-0.5 border-l border-border/70 pl-1.5">
+      <OsceTourButton variant="compact" />
+      <QuitStationButton />
+    </div>
+  );
+}
 
 export type StationStage = "door" | "station" | "viva";
 
@@ -151,8 +238,11 @@ export function StationHeader({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <FormatChip format={format} />
-        {timer}
+        {timer && (
+          <div data-osce-tour={stage === "viva" ? "viva-timer" : "station-timer"}>{timer}</div>
+        )}
         {action}
+        <StationHeaderTools />
       </div>
     </header>
   );
@@ -163,17 +253,21 @@ export function FinishButton({
   onClick,
   disabled = false,
   compact = false,
+  tourId,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean | undefined;
   compact?: boolean;
+  /** Tour anchor (the header's finish button is the one the tour points at). */
+  tourId?: string;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      data-osce-tour={tourId}
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-foreground font-black text-background transition-transform active:scale-95 disabled:opacity-50 ${
         compact ? "px-3.5 py-2 text-xs" : "px-5 py-3 text-sm"
       }`}
@@ -303,7 +397,7 @@ export function StationRules({
     mode === "learn"
       ? "Coaching appears as you go"
       : mode === "practice"
-        ? "Hints cost marks; feedback at the end"
+        ? "Up to three hints, which cost marks; feedback at the end"
         : "No hints; feedback after the station",
   ];
   return (

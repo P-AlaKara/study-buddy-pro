@@ -107,7 +107,7 @@ export const STATION_TYPE_ORDER: OsceStationType[] = [
 
 export const MODE_COPY: Record<OsceMode, { label: string; detail: string }> = {
   learn: { label: "Learn", detail: "Coaching as you go, relaxed clock and teaching points." },
-  practice: { label: "Practice", detail: "Timed, with optional hints. Feedback at the end." },
+  practice: { label: "Practice", detail: "Timed, with up to three hints. Feedback at the end." },
   exam: { label: "Exam", detail: "Strict timing, no hints, feedback only after the station." },
 };
 

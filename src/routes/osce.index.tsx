@@ -7,7 +7,6 @@ import {
   DoorOpen,
   MessageSquareQuote,
   Mic,
-  Sparkles,
   Timer,
 } from "lucide-react";
 import { DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
@@ -16,6 +15,7 @@ import {
   STATION_TYPE_META,
   STATION_TYPE_ORDER,
 } from "@/features/osce/components/station-type-meta";
+import { OsceTourButton, useOsceTourPage } from "@/features/osce/tour/osce-tour";
 import { useLocalOsceProgress, useOsceAttemptSummaries } from "@/features/osce/use-osce-data";
 
 export const Route = createFileRoute("/osce/")({
@@ -47,6 +47,7 @@ function OsceHub() {
     ...(summaries.data ?? []).map((summary) => summary.stationId),
   ]);
   const completedCount = OSCE_SCENARIOS.filter((station) => attempted.has(station.id)).length;
+  useOsceTourPage({ page: "hub" });
 
   return (
     <main className="osce-hub mx-auto max-w-6xl space-y-6 pb-8">
@@ -55,25 +56,27 @@ function OsceHub() {
           className="clay-card relative overflow-hidden bg-gradient-to-br from-pink-soft via-lavender-soft to-blue-soft p-6 md:p-8"
           aria-labelledby="osce-title"
         >
-          <div className="relative z-10 max-w-xl">
+          {/* Right padding keeps the copy clear of Dr. Ambrose where he's shown. */}
+          <div className="relative z-10 max-w-xl sm:pr-32 md:pr-40 xl:pr-0">
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
               OSCE · Clinical skills lab
             </p>
             <h1 id="osce-title" className="mt-2 text-3xl font-black leading-tight md:text-4xl">
-              Practice the station.
-              <br />
-              Own the moment. <Sparkles className="inline size-7 text-yellow" aria-hidden="true" />
+              Develop clinical confidence through structured OSCE practice.
             </h1>
             <p className="mt-3 text-sm font-semibold leading-relaxed text-foreground/75">
               Five station types with realistic door notes, timed tasks, an examiner viva and
               rubric-based marksheets — built for clinical students preparing for OSCEs.
             </p>
-            <a
-              href="#station-types"
-              className="clay-button mt-5 inline-flex items-center gap-2 bg-foreground px-5 py-3 text-sm font-black text-background"
-            >
-              Explore stations <ArrowDown className="size-4" aria-hidden="true" />
-            </a>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <a
+                href="#station-types"
+                className="clay-button inline-flex items-center gap-2 bg-foreground px-5 py-3 text-sm font-black text-background"
+              >
+                Explore stations <ArrowDown className="size-4" aria-hidden="true" />
+              </a>
+              <OsceTourButton variant="hero" />
+            </div>
           </div>
           <div
             className="pointer-events-none absolute -bottom-4 right-3 hidden w-36 sm:block md:w-44"
@@ -117,7 +120,7 @@ function OsceHub() {
         <h2 id="station-types-title" className="mt-1 text-2xl font-black">
           What would you like to practise?
         </h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div data-osce-tour="hub-types" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {STATION_TYPE_ORDER.map((type) => {
             const meta = STATION_TYPE_META[type];
             const Icon = meta.icon;
@@ -162,7 +165,11 @@ function OsceHub() {
         </div>
       </section>
 
-      <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="sequence-title">
+      <section
+        data-osce-tour="hub-sequence"
+        className="clay-card bg-card p-5 md:p-6"
+        aria-labelledby="sequence-title"
+      >
         <h2 id="sequence-title" className="text-sm font-black">
           Mirrors the real OSCE sequence
         </h2>

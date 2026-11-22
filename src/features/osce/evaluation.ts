@@ -84,7 +84,7 @@ export const PRACTICE_BAND_LABELS: Record<PracticeBand, string> = {
 export const FORMAT_LABELS: Record<OsceInteractionFormat, string> = {
   guided: "Guided",
   free_form: "Free-form",
-  voice: "Live voice",
+  voice: "Voice",
 };
 
 export function roundMarks(value: number): number {
@@ -258,13 +258,13 @@ export function evaluateConversationAttempt(
   if (nudgeCost > 0) {
     criteria.push({
       id: "practice_nudges",
-      label: "Practice nudges",
+      label: "Practice hints",
       kind: "deduction",
       marksAwarded: -nudgeCost,
       marksAvailable: 0,
       items: state.nudgesUsed.map((nudge, index) => ({
         id: `nudge_${index + 1}`,
-        label: `Nudge ${nudge.tier} used`,
+        label: `Hint ${nudge.tier} used`,
         marksAwarded: -nudge.pointCost,
         marksAvailable: 0,
         status: "penalised",

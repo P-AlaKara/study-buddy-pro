@@ -3,6 +3,7 @@
 // rubric debrief. Guided attempts run entirely in the browser; AI formats use
 // an owner-scoped server session that holds the authoritative engine state.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { logProblem } from "@/lib/log-problem";
 import type { AmbroseExpression } from "@/features/case-challenge/components/dr-ambrose";
 import { curveballStageDirection } from "../ai/prompts.js";
@@ -17,7 +18,7 @@ import {
   finishViva,
   getRapportBand,
   markStudentActive,
-  requestNudge,
+  requestContextualNudge,
   selectOsceCard,
   skipReading,
   type OscePhase,
@@ -25,6 +26,7 @@ import {
   type VoiceTranscriptTurn,
 } from "../engine.js";
 import { evaluateConversationAttempt, type StationEvaluation } from "../evaluation.js";
+import { conversationHint } from "../hints.js";
 import {
   answerOsceAiExaminerFreeText,
   answerOsceAiExaminerQuestion,
@@ -39,7 +41,12 @@ import {
   type OsceAiNarrative,
 } from "../osce-ai.functions.js";
 import { recordOsceAttempt } from "../osce-attempts.functions.js";
-import { createOsceVoiceCall, submitOsceVoiceConsultation } from "../osce-voice.functions.js";
+import {
+  createOsceVoiceCall,
+  endOsceVoiceCall,
+  requestOsceVoiceHint,
+  submitOsceVoiceConsultation,
+} from "../osce-voice.functions.js";
 import { OSCE_RATING_LABELS, saveOsceAttempt } from "../progress.js";
 import { clearRun, newAttemptId, readRun, writeRun } from "../run-storage.js";
 import type {
@@ -51,12 +58,16 @@ import type {
   OsceStation,
   PatientExpression,
 } from "../schema.js";
+import { studentErrorMessage } from "../student-error.js";
+import { useOsceTourClockPaused } from "../tour/osce-tour.js";
 import { useRealtimeVoice } from "../voice/use-realtime-voice.js";
 import { VoiceConsultationRoom } from "../voice/voice-consultation-room.js";
 import { ConsultationRoom } from "./consultation-room.js";
 import type { TranscriptEntry } from "./transcript.js";
 import { DoorScreen } from "./door-screen.js";
 import { ExaminerViva, type VivaTextAnswer } from "./examiner-viva.js";
+import type { HintOutcome } from "./hint-button.js";
+import { StationControlsProvider } from "./station-chrome.js";
 import { StationDebrief, type AttemptSaveState } from "./station-debrief.js";
 import { ConversationReview } from "./station-complete.js";
 
@@ -69,9 +80,10 @@ function seedFromText(value: string): number {
   return hash >>> 0;
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
-}
+const errorMessage = (error: unknown) => studentErrorMessage(error);
+
+const ALL_COVERED =
+  "You've covered the key areas this station looks for. Consider summarising what you've found and closing the consultation.";
 
 function isConsultationEnded(phase: OscePhase | undefined): boolean {
   return phase === "examiner_questions" || phase === "debrief";
@@ -199,6 +211,11 @@ export function ConversationRunner({
   const curveballSentRef = useRef(false);
   const recordedRef = useRef(false);
   const vivaFinishingRef = useRef(false);
+  const voiceHintRequestIdRef = useRef<string | null>(null);
+  const quittingRef = useRef(false);
+  const navigate = useNavigate();
+  // The onboarding tour pauses every clock while it is open over the station.
+  const tourPaused = useOsceTourClockPaused();
 
   const usesVoice = format === "voice" && !voiceGuidedFallback;
 
@@ -212,8 +229,9 @@ export function ConversationRunner({
     getAtSecond: () => voiceElapsedRef.current,
   });
 
-  // Persist the attempt so a reload resumes it.
+  // Persist the attempt so a reload resumes it (never after quitting).
   useEffect(() => {
+    if (quittingRef.current) return;
     writeRun({
       version: 1,
       stationId: station.id,
@@ -355,18 +373,25 @@ export function ConversationRunner({
 
   // Reading countdown (separate from station time).
   useEffect(() => {
-    if (game.phase !== "door" || game.readingSecondsRemaining <= 0) return;
+    if (game.phase !== "door" || game.readingSecondsRemaining <= 0 || tourPaused) return;
     const timer = setInterval(() => {
       setGame((current) =>
         current.phase === "door" ? advanceReadingCountdown(current, station, 1) : current,
       );
     }, 1000);
     return () => clearInterval(timer);
-  }, [game.phase, game.readingSecondsRemaining, station]);
+  }, [game.phase, game.readingSecondsRemaining, station, tourPaused]);
 
   // Guided / Free-form clock (simulated time with idle drift).
   useEffect(() => {
-    if (usesVoice || game.phase !== "room" || pendingCardId || freeFormPending || serverPending)
+    if (
+      usesVoice ||
+      game.phase !== "room" ||
+      pendingCardId ||
+      freeFormPending ||
+      serverPending ||
+      tourPaused
+    )
       return;
     const timer = setInterval(() => {
       setGame((current) =>
@@ -374,11 +399,18 @@ export function ConversationRunner({
       );
     }, 1000);
     return () => clearInterval(timer);
-  }, [freeFormPending, game.phase, pendingCardId, serverPending, station, usesVoice]);
+  }, [freeFormPending, game.phase, pendingCardId, serverPending, station, tourPaused, usesVoice]);
 
   // Live-voice clock: real time, only while connected.
   useEffect(() => {
-    if (!usesVoice || game.phase !== "room" || voice.status !== "live" || voiceAssessing) return;
+    if (
+      !usesVoice ||
+      game.phase !== "room" ||
+      voice.status !== "live" ||
+      voiceAssessing ||
+      tourPaused
+    )
+      return;
     const timer = setInterval(() => {
       setVoiceElapsed((value) => {
         const next = Math.min(station.clockSeconds, value + 1);
@@ -387,7 +419,7 @@ export function ConversationRunner({
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [game.phase, station.clockSeconds, usesVoice, voice.status, voiceAssessing]);
+  }, [game.phase, station.clockSeconds, tourPaused, usesVoice, voice.status, voiceAssessing]);
 
   useEffect(() => {
     if (game.curveball.status === "pending") {
@@ -537,39 +569,102 @@ export function ConversationRunner({
     }
   }
 
-  async function handleNudge() {
-    const nudge = station.nudges[game.nudgesUsed.length];
-    if (!nudge) return;
-    if (aiSession) {
-      setServerPending(true);
-      const requestId = nudgeRequestIdRef.current ?? crypto.randomUUID();
-      nudgeRequestIdRef.current = requestId;
-      try {
-        const result = await requestOsceAiNudge({
-          data: {
-            sessionId: aiSession.id,
-            expectedRevision: aiSession.revision,
-            clientRequestId: requestId,
-            elapsedSecond: station.clockSeconds - game.remainingSeconds,
-          },
-        });
-        setGame(result.state);
-        setAiSession({ id: result.sessionId, revision: result.revision });
-        setNudgeMessage(result.state.nudgesUsed.at(-1)?.text ?? nudge.text);
-        nudgeRequestIdRef.current = null;
-      } catch (error) {
-        logProblem("OSCE nudge", error, { sessionId: aiSession.id });
-        setNudgeMessage(`A hint is unavailable. ${errorMessage(error)}`);
-      } finally {
-        setServerPending(false);
-      }
-    } else {
-      setGame((current) => requestNudge(current, station));
-      setNudgeMessage(nudge.text);
+  /**
+   * One contextual hint (Practice) or coach tip (Learn). Guided attempts use
+   * the station content directly; AI sessions ask the server, which falls back
+   * to the same grounded hint. Nothing is recorded unless a hint is given.
+   */
+  async function requestHint(): Promise<HintOutcome> {
+    const tier = station.nudges[game.nudgesUsed.length];
+    if (!tier || game.phase !== "room") {
+      return { kind: "none", text: "No hints remaining for this attempt." };
     }
-    if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
-    nudgeTimerRef.current = setTimeout(() => setNudgeMessage(null), 5000);
+    const cost = mode === "learn" ? 0 : tier.pointCost;
+    const given = (state: OsceState) => state.nudgesUsed.at(-1)?.text ?? "";
+
+    if (usesVoice) {
+      if (!aiSession) throw new Error("Hints are available once the consultation has started.");
+      const spoken = (
+        voice.status === "ended"
+          ? voiceTranscriptRef.current
+          : mergeTranscripts(priorTranscriptRef.current, voice.transcript)
+      )
+        .filter((turn) => turn.text.trim())
+        .slice(-120);
+      const requestId = voiceHintRequestIdRef.current ?? crypto.randomUUID();
+      voiceHintRequestIdRef.current = requestId;
+      const result = await requestOsceVoiceHint({
+        data: {
+          sessionId: aiSession.id,
+          expectedRevision: aiSession.revision,
+          clientRequestId: requestId,
+          elapsedSecond: voiceElapsedRef.current,
+          transcript: spoken,
+        },
+      });
+      voiceHintRequestIdRef.current = null;
+      setGame(result.state);
+      setAiSession({ id: result.sessionId, revision: result.revision });
+      return { kind: "hint", focus: null, text: given(result.state), cost };
+    }
+
+    const grounded = conversationHint(game, station);
+    if (!aiSession) {
+      if (!grounded) return { kind: "none", text: ALL_COVERED };
+      setGame((current) => {
+        if (current.phase !== "room" || current.nudgesUsed.length !== game.nudgesUsed.length) {
+          return current;
+        }
+        return requestContextualNudge(current, station, grounded.text, {
+          cardId: grounded.cardId,
+        });
+      });
+      return { kind: "hint", focus: grounded.focus, text: grounded.text, cost };
+    }
+
+    if (!grounded && station.checklist.every((item) => game.checklistAchievements[item.id])) {
+      return { kind: "none", text: ALL_COVERED };
+    }
+    setServerPending(true);
+    const requestId = nudgeRequestIdRef.current ?? crypto.randomUUID();
+    nudgeRequestIdRef.current = requestId;
+    try {
+      const result = await requestOsceAiNudge({
+        data: {
+          sessionId: aiSession.id,
+          expectedRevision: aiSession.revision,
+          clientRequestId: requestId,
+          elapsedSecond: station.clockSeconds - game.remainingSeconds,
+        },
+      });
+      nudgeRequestIdRef.current = null;
+      setGame(result.state);
+      setAiSession({ id: result.sessionId, revision: result.revision });
+      return { kind: "hint", focus: grounded?.focus ?? null, text: given(result.state), cost };
+    } catch (error) {
+      logProblem("OSCE hint", error, { sessionId: aiSession.id });
+      throw error;
+    } finally {
+      setServerPending(false);
+    }
   }
+
+  /** Quit Station (confirmed): discard this attempt and go back to station selection. */
+  const quitStation = useCallback(() => {
+    quittingRef.current = true;
+    for (const timer of [replyTimerRef, reactionTimerRef, reactionResetTimerRef, nudgeTimerRef]) {
+      if (timer.current) clearTimeout(timer.current);
+    }
+    voice.end();
+    if (aiSession && format === "voice") {
+      void endOsceVoiceCall({ data: { sessionId: aiSession.id } }).catch((error) =>
+        logProblem("OSCE quit voice hang-up", error, { sessionId: aiSession.id }),
+      );
+    }
+    clearRun(station.id);
+    void navigate({ to: "/osce" });
+  }, [aiSession, format, navigate, station.id, voice]);
+  const stationControls = useMemo(() => ({ onQuit: quitStation }), [quitStation]);
 
   async function finishConsultation() {
     if (!aiSession) {
@@ -766,10 +861,11 @@ export function ConversationRunner({
   );
 
   useEffect(() => {
-    if (game.phase !== "examiner_questions" || mode === "learn" || serverPending) return;
+    if (game.phase !== "examiner_questions" || mode === "learn" || serverPending || tourPaused)
+      return;
     const timer = setInterval(() => setVivaRemaining((value) => Math.max(0, value - 1)), 1000);
     return () => clearInterval(timer);
-  }, [game.phase, mode, serverPending]);
+  }, [game.phase, mode, serverPending, tourPaused]);
 
   useEffect(() => {
     if (game.phase === "examiner_questions" && mode !== "learn" && vivaRemaining <= 0) {
@@ -894,24 +990,26 @@ export function ConversationRunner({
 
   if (game.phase === "door") {
     return (
-      <DoorScreen
-        note={{
-          type: station.type,
-          title: station.title,
-          setting: station.setting,
-          candidateInstructions: station.candidateInstructions,
-          stationTask: station.stationTask,
-          restrictions: station.restrictions,
-          taskSeconds: station.clockSeconds,
-          vivaSeconds: station.vivaSeconds,
-        }}
-        mode={mode}
-        format={format}
-        readingSecondsRemaining={game.readingSecondsRemaining}
-        entering={entering}
-        onSkipReading={() => setGame((current) => skipReading(current, station))}
-        onEnter={() => void enterTheRoom()}
-      />
+      <StationControlsProvider value={stationControls}>
+        <DoorScreen
+          note={{
+            type: station.type,
+            title: station.title,
+            setting: station.setting,
+            candidateInstructions: station.candidateInstructions,
+            stationTask: station.stationTask,
+            restrictions: station.restrictions,
+            taskSeconds: station.clockSeconds,
+            vivaSeconds: station.vivaSeconds,
+          }}
+          mode={mode}
+          format={format}
+          readingSecondsRemaining={game.readingSecondsRemaining}
+          entering={entering}
+          onSkipReading={() => setGame((current) => skipReading(current, station))}
+          onEnter={() => void enterTheRoom()}
+        />
+      </StationControlsProvider>
     );
   }
 
@@ -928,77 +1026,85 @@ export function ConversationRunner({
         : { responseText: turn.text }),
     }));
     return (
-      <VoiceConsultationRoom
-        station={station}
-        mode={mode}
-        voice={voice}
-        remainingSeconds={station.clockSeconds - voiceElapsed}
-        expression={voiceExpressionState}
-        captions={captions}
-        onCaptionsChange={setCaptions}
-        history={history}
-        assessing={voiceAssessing || serverPending}
-        assessError={voiceAssessError}
-        onBegin={() => {
-          if (aiSession) void voice.start(priorTranscriptRef.current);
-          else setVoiceGuidedFallback(true);
-        }}
-        onEnd={endVoiceConsultation}
-        onRetryAssessment={() => void submitVoice(true)}
-        onSwitchToGuided={() => void switchVoiceToGuided()}
-      />
+      <StationControlsProvider value={stationControls}>
+        <VoiceConsultationRoom
+          station={station}
+          mode={mode}
+          voice={voice}
+          remainingSeconds={station.clockSeconds - voiceElapsed}
+          expression={voiceExpressionState}
+          captions={captions}
+          onCaptionsChange={setCaptions}
+          history={history}
+          assessing={voiceAssessing || serverPending}
+          assessError={voiceAssessError}
+          onBegin={() => {
+            if (aiSession) void voice.start(priorTranscriptRef.current);
+            else setVoiceGuidedFallback(true);
+          }}
+          onEnd={endVoiceConsultation}
+          onRetryAssessment={() => void submitVoice(true)}
+          onSwitchToGuided={() => void switchVoiceToGuided()}
+          hintsUsed={game.nudgesUsed.length}
+          onHint={requestHint}
+        />
+      </StationControlsProvider>
     );
   }
 
   if (game.phase === "room") {
     return (
-      <ConsultationRoom
-        game={game}
-        station={station}
-        mode={mode}
-        format={format === "voice" ? "guided" : format}
-        interactionMode={interactionMode}
-        category={category}
-        pendingCardId={pendingCardId}
-        freeFormPending={freeFormPending || serverPending}
-        freeFormDraft={freeFormDraft}
-        freeFormError={freeFormError}
-        examinerExpression={nudgeMessage ? "thinking" : examinerExpression}
-        examinerMessage={nudgeMessage ?? examinerCoachLine}
-        onCategoryChange={setCategory}
-        onInteractionModeChange={changeInteractionMode}
-        onChoose={(card) => void chooseCard(card)}
-        onFreeFormDraftChange={setFreeFormDraft}
-        onFreeFormSubmit={() => void submitFreeForm()}
-        onFreeFormRetry={() => void submitFreeForm()}
-        onFreeFormEdit={() => {
-          setFreeFormError(null);
-          setFreeFormRequestId(null);
-        }}
-        onEnd={() => void finishConsultation()}
-        onNudge={() => void handleNudge()}
-        onActivity={noteActivity}
-      />
+      <StationControlsProvider value={stationControls}>
+        <ConsultationRoom
+          game={game}
+          station={station}
+          mode={mode}
+          format={format === "voice" ? "guided" : format}
+          interactionMode={interactionMode}
+          category={category}
+          pendingCardId={pendingCardId}
+          freeFormPending={freeFormPending || serverPending}
+          freeFormDraft={freeFormDraft}
+          freeFormError={freeFormError}
+          examinerExpression={nudgeMessage ? "thinking" : examinerExpression}
+          examinerMessage={nudgeMessage ?? examinerCoachLine}
+          onCategoryChange={setCategory}
+          onInteractionModeChange={changeInteractionMode}
+          onChoose={(card) => void chooseCard(card)}
+          onFreeFormDraftChange={setFreeFormDraft}
+          onFreeFormSubmit={() => void submitFreeForm()}
+          onFreeFormRetry={() => void submitFreeForm()}
+          onFreeFormEdit={() => {
+            setFreeFormError(null);
+            setFreeFormRequestId(null);
+          }}
+          onEnd={() => void finishConsultation()}
+          onHint={requestHint}
+          onActivity={noteActivity}
+        />
+      </StationControlsProvider>
     );
   }
 
   if (game.phase === "examiner_questions") {
     return (
-      <ExaminerViva
-        stationTitle={station.title}
-        stationType={station.type}
-        mode={mode}
-        format={format}
-        questions={station.examinerQuestions}
-        answers={game.examinerAnswers}
-        answerStyle={aiSession && format !== "guided" ? "text" : "options"}
-        vivaSecondsRemaining={vivaRemaining}
-        pending={serverPending}
-        error={examinerError}
-        onAnswerOptions={(questionId, ids) => void submitExaminerOptions(questionId, ids)}
-        onAnswerText={submitExaminerText}
-        onFinishEarly={() => void finishVivaNow("student")}
-      />
+      <StationControlsProvider value={stationControls}>
+        <ExaminerViva
+          stationTitle={station.title}
+          stationType={station.type}
+          mode={mode}
+          format={format}
+          questions={station.examinerQuestions}
+          answers={game.examinerAnswers}
+          answerStyle={aiSession && format !== "guided" ? "text" : "options"}
+          vivaSecondsRemaining={vivaRemaining}
+          pending={serverPending}
+          error={examinerError}
+          onAnswerOptions={(questionId, ids) => void submitExaminerOptions(questionId, ids)}
+          onAnswerText={submitExaminerText}
+          onFinishEarly={() => void finishVivaNow("student")}
+        />
+      </StationControlsProvider>
     );
   }
 

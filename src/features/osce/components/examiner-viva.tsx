@@ -13,6 +13,7 @@ import {
   type OsceMode,
   type OsceStationType,
 } from "../schema.js";
+import { useOsceTourPage } from "../tour/osce-tour.js";
 import { FinishButton, StationHeader, StationTimer } from "./station-chrome.js";
 
 const MAX_ANSWER = 1200;
@@ -66,6 +67,13 @@ export function ExaminerViva({
   const index = reviewingIndex ?? answers.length;
   const question = questions[index];
   const review = reviewingIndex !== null ? answers[reviewingIndex] : null;
+  useOsceTourPage({
+    page: "viva",
+    stationType,
+    format,
+    mode,
+    answerStyle: useOptions ? "options" : "text",
+  });
 
   useEffect(() => {
     setSelected([]);
@@ -156,7 +164,10 @@ export function ExaminerViva({
       />
 
       <div className="grid gap-4 md:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className="clay-card bg-gradient-to-b from-yellow-soft to-lavender-soft p-5 text-center">
+        <aside
+          data-osce-tour="viva-examiner"
+          className="clay-card bg-gradient-to-b from-yellow-soft to-lavender-soft p-5 text-center"
+        >
           <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">
             Examiner takes over
           </p>
@@ -178,28 +189,30 @@ export function ExaminerViva({
         </aside>
 
         <section className="clay-card bg-card p-5 md:p-7" aria-labelledby="viva-question">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
-              Question {index + 1} of {questions.length}
-            </p>
-            <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">
-              {useOptions
-                ? question.type === "single"
-                  ? "Choose one"
-                  : "Select all that apply"
-                : "Answer in your own words"}
-            </span>
-          </div>
-          <div className="mt-2 flex gap-1.5" aria-hidden="true">
-            {questions.map((entry, position) => (
-              <span
-                key={entry.id}
-                className={`h-1.5 flex-1 rounded-full ${position < index ? "bg-mint" : position === index ? "bg-pink" : "bg-muted"}`}
-              />
-            ))}
+          <div data-osce-tour="viva-progress">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                Question {index + 1} of {questions.length}
+              </p>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">
+                {useOptions
+                  ? question.type === "single"
+                    ? "Choose one"
+                    : "Select all that apply"
+                  : "Answer in your own words"}
+              </span>
+            </div>
+            <div className="mt-2 flex gap-1.5" aria-hidden="true">
+              {questions.map((entry, position) => (
+                <span
+                  key={entry.id}
+                  className={`h-1.5 flex-1 rounded-full ${position < index ? "bg-mint" : position === index ? "bg-pink" : "bg-muted"}`}
+                />
+              ))}
+            </div>
           </div>
 
-          <div className="mt-5 flex items-start gap-3">
+          <div data-osce-tour="viva-question" className="mt-5 flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-lavender-soft">
               <ClipboardCheck className="size-5" aria-hidden="true" />
             </span>
@@ -210,125 +223,127 @@ export function ExaminerViva({
             </h1>
           </div>
 
-          {review ? (
-            <LearnReview
-              question={question}
-              answer={review}
-              onNext={() => setAcknowledged((value) => value + 1)}
-            />
-          ) : useOptions ? (
-            <>
-              <div
-                className="mt-6 grid gap-3"
-                role={question.type === "single" ? "radiogroup" : "group"}
-                aria-label={question.prompt}
-              >
-                {question.options.map((option) => {
-                  const active = selected.includes(option.id);
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      role={question.type === "single" ? "radio" : "checkbox"}
-                      aria-checked={active}
-                      disabled={pending}
-                      onClick={() => toggle(option.id)}
-                      className={`flex items-start gap-3 rounded-[20px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink ${
-                        active
-                          ? "border-pink bg-pink-soft shadow-sm"
-                          : "border-transparent bg-muted hover:bg-lavender-soft"
-                      }`}
-                    >
-                      <span
-                        className={`mt-0.5 grid size-5 shrink-0 place-items-center ${question.type === "single" ? "rounded-full" : "rounded-md"} ${active ? "bg-pink text-white" : "bg-card shadow-inner"}`}
-                        aria-hidden="true"
-                      >
-                        {active && <Check className="size-3.5" />}
-                      </span>
-                      <span className="font-bold leading-relaxed">{option.text}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                type="button"
-                disabled={!selected.length || pending}
-                onClick={() => onAnswerOptions(question.id, selected)}
-                className="clay-button mt-6 inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {pending ? "Saving answer" : "Submit answer"}
-                {pending ? (
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            </>
-          ) : (
-            <form
-              className="mt-6 space-y-3"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void submitText();
-              }}
-            >
-              <label className="sr-only" htmlFor="viva-answer">
-                Your answer
-              </label>
-              <Textarea
-                id="viva-answer"
-                value={draft}
-                maxLength={MAX_ANSWER}
-                disabled={pending || Boolean(followUp)}
-                onChange={(event) => setDraft(event.target.value)}
-                rows={4}
-                placeholder="Answer as you would speak to the examiner…"
-                className="min-h-28 rounded-[20px] border-0 bg-muted/70 px-4 py-3 text-sm font-semibold leading-relaxed focus-visible:ring-2 focus-visible:ring-pink"
+          <div data-osce-tour="viva-responses">
+            {review ? (
+              <LearnReview
+                question={question}
+                answer={review}
+                onNext={() => setAcknowledged((value) => value + 1)}
               />
-              {followUp && (
-                <div className="rounded-[20px] bg-lavender-soft p-4">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-violet-800">
-                    Dr. Ambrose asks
-                  </p>
-                  <p className="mt-1 text-sm font-black">{followUp}</p>
-                  <label className="sr-only" htmlFor="viva-follow-up">
-                    Your follow-up answer
-                  </label>
-                  <Textarea
-                    id="viva-follow-up"
-                    value={followUpDraft}
-                    maxLength={MAX_ANSWER}
-                    disabled={pending}
-                    onChange={(event) => setFollowUpDraft(event.target.value)}
-                    rows={3}
-                    placeholder="Your answer…"
-                    className="mt-3 min-h-20 rounded-[16px] border-0 bg-card px-4 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-pink"
-                  />
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-3">
-                <button
-                  type="submit"
-                  disabled={pending || !draft.trim()}
-                  className="clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
+            ) : useOptions ? (
+              <>
+                <div
+                  className="mt-6 grid gap-3"
+                  role={question.type === "single" ? "radiogroup" : "group"}
+                  aria-label={question.prompt}
                 >
-                  {pending
-                    ? "Dr. Ambrose is considering…"
-                    : followUp
-                      ? "Submit both answers"
-                      : "Submit answer"}
+                  {question.options.map((option) => {
+                    const active = selected.includes(option.id);
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        role={question.type === "single" ? "radio" : "checkbox"}
+                        aria-checked={active}
+                        disabled={pending}
+                        onClick={() => toggle(option.id)}
+                        className={`flex items-start gap-3 rounded-[20px] border p-4 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink ${
+                          active
+                            ? "border-pink bg-pink-soft shadow-sm"
+                            : "border-transparent bg-muted hover:bg-lavender-soft"
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 grid size-5 shrink-0 place-items-center ${question.type === "single" ? "rounded-full" : "rounded-md"} ${active ? "bg-pink text-white" : "bg-card shadow-inner"}`}
+                          aria-hidden="true"
+                        >
+                          {active && <Check className="size-3.5" />}
+                        </span>
+                        <span className="font-bold leading-relaxed">{option.text}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  disabled={!selected.length || pending}
+                  onClick={() => onAnswerOptions(question.id, selected)}
+                  className="clay-button mt-6 inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {pending ? "Saving answer" : "Submit answer"}
                   {pending ? (
                     <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                   ) : (
                     <Send className="size-4" aria-hidden="true" />
                   )}
                 </button>
-                <span className="text-[11px] font-bold tabular-nums text-muted-foreground">
-                  {draft.length}/{MAX_ANSWER}
-                </span>
-              </div>
-            </form>
-          )}
+              </>
+            ) : (
+              <form
+                className="mt-6 space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitText();
+                }}
+              >
+                <label className="sr-only" htmlFor="viva-answer">
+                  Your answer
+                </label>
+                <Textarea
+                  id="viva-answer"
+                  value={draft}
+                  maxLength={MAX_ANSWER}
+                  disabled={pending || Boolean(followUp)}
+                  onChange={(event) => setDraft(event.target.value)}
+                  rows={4}
+                  placeholder="Answer as you would speak to the examiner…"
+                  className="min-h-28 rounded-[20px] border-0 bg-muted/70 px-4 py-3 text-sm font-semibold leading-relaxed focus-visible:ring-2 focus-visible:ring-pink"
+                />
+                {followUp && (
+                  <div className="rounded-[20px] bg-lavender-soft p-4">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-violet-800">
+                      Dr. Ambrose asks
+                    </p>
+                    <p className="mt-1 text-sm font-black">{followUp}</p>
+                    <label className="sr-only" htmlFor="viva-follow-up">
+                      Your follow-up answer
+                    </label>
+                    <Textarea
+                      id="viva-follow-up"
+                      value={followUpDraft}
+                      maxLength={MAX_ANSWER}
+                      disabled={pending}
+                      onChange={(event) => setFollowUpDraft(event.target.value)}
+                      rows={3}
+                      placeholder="Your answer…"
+                      className="mt-3 min-h-20 rounded-[16px] border-0 bg-card px-4 py-3 text-sm font-semibold focus-visible:ring-2 focus-visible:ring-pink"
+                    />
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={pending || !draft.trim()}
+                    className="clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {pending
+                      ? "Dr. Ambrose is considering…"
+                      : followUp
+                        ? "Submit both answers"
+                        : "Submit answer"}
+                    {pending ? (
+                      <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Send className="size-4" aria-hidden="true" />
+                    )}
+                  </button>
+                  <span className="text-[11px] font-bold tabular-nums text-muted-foreground">
+                    {draft.length}/{MAX_ANSWER}
+                  </span>
+                </div>
+              </form>
+            )}
+          </div>
 
           {error && (
             <div

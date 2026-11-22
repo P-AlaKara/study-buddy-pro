@@ -4,6 +4,7 @@
 // on the server); Free-form written answers are marked by the server against
 // the rubric while the viva runs.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { logProblem } from "@/lib/log-problem";
 import { recordOsceAttempt } from "../osce-attempts.functions.js";
 import {
@@ -11,6 +12,7 @@ import {
   gradeOsceTaskViva,
   startOsceTaskSession,
 } from "../osce-task.functions.js";
+import { taskHint } from "../hints.js";
 import { saveOsceAttempt } from "../progress.js";
 import { clearRun, newAttemptId, readRun, writeRun } from "../run-storage.js";
 import type { StationEvaluation } from "../evaluation.js";
@@ -27,6 +29,7 @@ import {
   finishTask,
   finishTaskViva,
   markEvaluationRequested,
+  MAX_TASK_HINTS,
   openTaskSection,
   saveSectionText,
   skipTaskReading,
@@ -36,8 +39,12 @@ import {
   type TaskState,
 } from "../task-engine.js";
 import type { OsceTaskStation } from "../task-schema.js";
+import { studentErrorMessage } from "../student-error.js";
+import { useOsceTourClockPaused } from "../tour/osce-tour.js";
 import { DoorScreen } from "./door-screen.js";
 import { ExaminerViva, type VivaTextAnswer } from "./examiner-viva.js";
+import type { HintOutcome } from "./hint-button.js";
+import { StationControlsProvider } from "./station-chrome.js";
 import { StationDebrief, type AttemptSaveState } from "./station-debrief.js";
 import { TaskStationRoom } from "./task-station-room.js";
 
@@ -45,9 +52,7 @@ interface TaskRunExtra {
   sessionId: string | null;
 }
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong. Please try again.";
-}
+const errorMessage = (error: unknown) => studentErrorMessage(error);
 
 export function TaskRunner({
   station,
@@ -85,8 +90,13 @@ export function TaskRunner({
   const [serverEvaluation, setServerEvaluation] = useState<StationEvaluation | null>(null);
   const draftsRef = useRef<Record<string, string>>({});
   const recordedRef = useRef(false);
+  const quittingRef = useRef(false);
+  const navigate = useNavigate();
+  // The onboarding tour pauses every clock while it is open over the station.
+  const tourPaused = useOsceTourClockPaused();
 
   useEffect(() => {
+    if (quittingRef.current) return;
     writeRun({
       version: 1,
       stationId: station.id,
@@ -101,6 +111,7 @@ export function TaskRunner({
 
   // Reading countdown, then one ticker for the task and viva clocks.
   useEffect(() => {
+    if (tourPaused) return undefined;
     if (state.phase === "door" && state.readingSecondsRemaining > 0) {
       const timer = setInterval(
         () => setState((current) => advanceTaskReading(current, station, 1)),
@@ -116,7 +127,7 @@ export function TaskRunner({
       return () => clearInterval(timer);
     }
     return undefined;
-  }, [pending, state.phase, state.readingSecondsRemaining, station]);
+  }, [pending, state.phase, state.readingSecondsRemaining, station, tourPaused]);
 
   const answersForMarking = useCallback(() => {
     const answers: Record<string, string> = {};
@@ -258,32 +269,83 @@ export function TaskRunner({
     onRestart();
   }
 
+  /** One contextual Practice hint; nothing is recorded unless a hint is given. */
+  async function requestHint(drafts: Record<string, string>): Promise<HintOutcome> {
+    const hint = taskHint(state, station, drafts);
+    if (!hint) {
+      return {
+        kind: "none",
+        text:
+          state.hintsUsed.length >= MAX_TASK_HINTS
+            ? "No hints remaining for this attempt."
+            : "You've made a start on every section that has a hint left. Review your answers before you finish.",
+      };
+    }
+    setState((current) => {
+      try {
+        return takeTaskHint(current, station, hint.sectionId);
+      } catch {
+        return current; // the task ended in the meantime
+      }
+    });
+    const elsewhere = hint.sectionId !== state.activeSectionId;
+    return {
+      kind: "hint",
+      focus: hint.focus,
+      text: hint.text,
+      cost: station.hintCost,
+      ...(elsewhere
+        ? {
+            action: {
+              label: `Go to ${hint.focus}`,
+              run: () =>
+                setState((current) =>
+                  current.phase === "task"
+                    ? openTaskSection(current, station, hint.sectionId)
+                    : current,
+                ),
+            },
+          }
+        : {}),
+    };
+  }
+
+  /** Quit Station (confirmed): discard this attempt and go back to station selection. */
+  function quitStation() {
+    quittingRef.current = true;
+    clearRun(station.id);
+    void navigate({ to: "/osce" });
+  }
+  const stationControls = { onQuit: quitStation };
+
   if (state.phase === "door") {
     return (
-      <DoorScreen
-        note={{
-          type: station.type,
-          title: station.title,
-          setting: station.setting,
-          candidateInstructions: station.candidateInstructions,
-          stationTask: station.stationTask,
-          restrictions: station.restrictions,
-          taskSeconds: station.taskSeconds,
-          vivaSeconds: station.vivaSeconds,
-        }}
-        mode={mode}
-        format={state.format}
-        readingSecondsRemaining={state.readingSecondsRemaining}
-        entering={entering}
-        onSkipReading={() => setState((current) => skipTaskReading(current, station))}
-        onEnter={() => void enter()}
-      />
+      <StationControlsProvider value={stationControls}>
+        <DoorScreen
+          note={{
+            type: station.type,
+            title: station.title,
+            setting: station.setting,
+            candidateInstructions: station.candidateInstructions,
+            stationTask: station.stationTask,
+            restrictions: station.restrictions,
+            taskSeconds: station.taskSeconds,
+            vivaSeconds: station.vivaSeconds,
+          }}
+          mode={mode}
+          format={state.format}
+          readingSecondsRemaining={state.readingSecondsRemaining}
+          entering={entering}
+          onSkipReading={() => setState((current) => skipTaskReading(current, station))}
+          onEnter={() => void enter()}
+        />
+      </StationControlsProvider>
     );
   }
 
   if (state.phase === "task") {
     return (
-      <>
+      <StationControlsProvider value={stationControls}>
         {notice && (
           <div
             className="mx-auto mb-3 max-w-7xl rounded-2xl bg-yellow-soft px-4 py-3 text-sm font-bold"
@@ -302,32 +364,34 @@ export function TaskRunner({
           }
           onSaveText={handleSaveText}
           onDraftsChange={handleDrafts}
-          onHint={(id) => setState((current) => takeTaskHint(current, station, id))}
+          onHint={requestHint}
           onFinish={handleFinish}
         />
-      </>
+      </StationControlsProvider>
     );
   }
 
   if (state.phase === "viva") {
     return (
-      <ExaminerViva
-        stationTitle={station.title}
-        stationType={station.type}
-        mode={mode}
-        format={state.format}
-        questions={station.examinerQuestions}
-        answers={state.examinerAnswers}
-        answerStyle={state.format === "free_form" && sessionId ? "text" : "options"}
-        vivaSecondsRemaining={state.vivaSecondsRemaining}
-        pending={pending}
-        error={vivaError}
-        onAnswerOptions={(questionId, ids) =>
-          setState((current) => answerTaskViva(current, station, questionId, ids))
-        }
-        onAnswerText={answerVivaText}
-        onFinishEarly={() => setState((current) => finishTaskViva(current, station))}
-      />
+      <StationControlsProvider value={stationControls}>
+        <ExaminerViva
+          stationTitle={station.title}
+          stationType={station.type}
+          mode={mode}
+          format={state.format}
+          questions={station.examinerQuestions}
+          answers={state.examinerAnswers}
+          answerStyle={state.format === "free_form" && sessionId ? "text" : "options"}
+          vivaSecondsRemaining={state.vivaSecondsRemaining}
+          pending={pending}
+          error={vivaError}
+          onAnswerOptions={(questionId, ids) =>
+            setState((current) => answerTaskViva(current, station, questionId, ids))
+          }
+          onAnswerText={answerVivaText}
+          onFinishEarly={() => setState((current) => finishTaskViva(current, station))}
+        />
+      </StationControlsProvider>
     );
   }
 

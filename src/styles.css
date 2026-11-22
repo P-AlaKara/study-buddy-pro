@@ -1351,6 +1351,72 @@ body:has(.case-immersive) .feedback-fab {
   }
 }
 
+/* OSCE tour: same mechanics as the case tour, in Medley's clay style. The
+   layer lets clicks through; blockers decide what is clickable (everything is
+   blocked on explanatory steps, everything except the target on "your turn"
+   steps). Sits above sheets, popovers and dialogs (z-50/60/70). */
+.osce-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.osce-tour-blocker {
+  position: fixed;
+  pointer-events: auto;
+  background: transparent;
+  transition: background-color 200ms ease;
+}
+.osce-tour-blocker[data-dim="true"] {
+  background: oklch(0.29 0.035 274 / 0.5);
+  backdrop-filter: blur(2px);
+}
+.osce-tour-spotlight {
+  position: fixed;
+  border-radius: 1.5rem;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px oklch(1 0 0 / 0.95),
+    0 0 0 7px color-mix(in oklab, var(--pink) 80%, transparent),
+    0 0 0 200vmax oklch(0.29 0.035 274 / 0.5);
+  transition:
+    top 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    left 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    width 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.osce-tour-card {
+  position: fixed;
+  pointer-events: auto;
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  border-radius: 26px;
+  padding: 1rem 1.1rem 1.05rem;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow:
+    0 2px 4px oklch(0.43 0.035 280 / 10%),
+    0 24px 60px -18px oklch(0.29 0.035 274 / 55%),
+    inset 0 2px 1px oklch(1 0 0 / 85%);
+  animation: osce-tour-in 220ms ease-out both;
+  transition:
+    top 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    left 260ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+@keyframes osce-tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .osce-tour-spotlight,
+  .osce-tour-card {
+    transition: none;
+    animation: none;
+  }
+}
+
 /* Clinical-actions dock over the foot of the bed */
 .case-dock {
   position: relative;

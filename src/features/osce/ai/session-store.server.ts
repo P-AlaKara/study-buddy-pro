@@ -104,16 +104,18 @@ export async function reserveLlmCall(db: any, session: any, userId: string, kind
   if (error) {
     const message = String(error.message);
     if (message.includes("session_call_limit")) {
-      throw new Error(`This station has reached its ${SESSION_CALL_LIMIT}-call AI limit.`);
+      throw new Error(
+        `This attempt has reached its limit of ${SESSION_CALL_LIMIT} responses. You can continue with Guided prompts.`,
+      );
     }
     if (message.includes("hourly_call_limit")) {
       throw new Error(
-        `The ${USER_HOURLY_CALL_LIMIT}-call hourly AI limit has been reached. Please try again later.`,
+        `You've reached the hourly practice limit (${USER_HOURLY_CALL_LIMIT} responses). Please try again later.`,
       );
     }
     if (message.includes("voice_hourly_limit") || message.includes("voice_daily_limit")) {
       throw new Error(
-        "You've reached the live-voice limit for now. Guided and Free-form practice are still available.",
+        "You've reached the Voice limit for now. Guided and Free-form practice are still available.",
       );
     }
     console.error("[OSCE] reserve_osce_ai_call RPC failed", {
@@ -122,7 +124,7 @@ export async function reserveLlmCall(db: any, session: any, userId: string, kind
       code: error.code,
       message: error.message,
     });
-    throw new Error("The AI usage limit could not be checked.");
+    throw new Error("Your practice limit could not be checked. Please try again.");
   }
   session.llm_call_count = data;
 }

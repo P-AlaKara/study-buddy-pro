@@ -1,6 +1,6 @@
 // Active History Taking / Counselling station (Guided and Free-form).
 // The patient's latest line stays in focus; the transcript opens on demand.
-import { Check, ChevronUp, Lightbulb, MessageCircleMore } from "lucide-react";
+import { Check, ChevronUp, MessageCircleMore } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   Sheet,
@@ -20,9 +20,11 @@ import type {
   OsceMode,
   OsceStation,
 } from "../schema.js";
+import { useOsceTourPage } from "../tour/osce-tour.js";
 import { ConversationHistoryButton, ConversationHistorySheet } from "./conversation-history.js";
 import { conversationTranscript, useConversationHistory } from "./transcript.js";
 import { FreeFormPanel } from "./free-form-panel.js";
+import { HintButton, type HintOutcome } from "./hint-button.js";
 import { QuestionMenu } from "./question-menu.js";
 import {
   FinishButton,
@@ -78,7 +80,7 @@ export function ConsultationRoom({
   onFreeFormRetry,
   onFreeFormEdit,
   onEnd,
-  onNudge,
+  onHint,
   onActivity,
 }: {
   game: OsceState;
@@ -101,13 +103,21 @@ export function ConsultationRoom({
   onFreeFormRetry: () => void;
   onFreeFormEdit: () => void;
   onEnd: () => void;
-  onNudge: () => void;
+  /** Request one contextual hint (Practice) or coach tip (Learn). */
+  onHint: () => Promise<HintOutcome>;
   onActivity: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const history = useConversationHistory();
   const nextNudge = station.nudges[game.nudgesUsed.length];
   const busy = pendingCardId !== null || freeFormPending;
+  useOsceTourPage({
+    page: "station",
+    stationKind: "conversation",
+    stationType: station.type,
+    format: interactionMode === "free_form" ? "free_form" : "guided",
+    mode,
+  });
   const warning =
     game.remainingSeconds <= 30 ? "final" : game.remainingSeconds <= 120 ? "warning" : "default";
   const transcript = conversationTranscript(game);
@@ -125,20 +135,19 @@ export function ConsultationRoom({
   const panelTitle =
     station.type === "communication" ? "Talk with your patient" : "Interview the simulated patient";
 
-  const nudgeButton =
-    mode !== "exam" && nextNudge ? (
-      <button
-        type="button"
+  const hintButton =
+    mode !== "exam" ? (
+      <HintButton
+        mode={mode}
+        used={game.nudgesUsed.length}
+        total={station.nudges.length}
+        nextCost={mode === "learn" ? 0 : (nextNudge?.pointCost ?? 0)}
         disabled={busy}
-        onClick={() => {
+        onRequest={() => {
           onActivity();
-          onNudge();
+          return onHint();
         }}
-        className="clay-button inline-flex items-center gap-1.5 whitespace-nowrap bg-lavender-soft px-3.5 py-2 text-xs font-black disabled:opacity-50"
-      >
-        <Lightbulb className="size-4" aria-hidden="true" />
-        {mode === "learn" ? "Coach tip" : `Hint · −${nextNudge.pointCost}`}
-      </button>
+      />
     ) : null;
 
   const panel = (compact: boolean) => (
@@ -192,15 +201,24 @@ export function ConsultationRoom({
         }
         action={
           <>
-            {nudgeButton}
-            <FinishButton compact label="Finish task" onClick={onEnd} disabled={busy} />
+            {hintButton}
+            <FinishButton
+              compact
+              label="Finish task"
+              onClick={onEnd}
+              disabled={busy}
+              tourId="station-finish"
+            />
           </>
         }
       />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="space-y-4">
-          <section className="clay-card relative overflow-hidden bg-gradient-to-br from-blue-soft via-lavender-soft/60 to-pink-soft p-4 md:p-6">
+          <section
+            data-osce-tour="station-patient"
+            className="clay-card relative overflow-hidden bg-gradient-to-br from-blue-soft via-lavender-soft/60 to-pink-soft p-4 md:p-6"
+          >
             <div className="pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-mint-soft/80" />
             <div className="relative grid grid-cols-2 items-end gap-3 md:grid-cols-[12rem_minmax(0,1fr)_8.5rem] md:gap-5">
               <div className="col-start-1 row-start-2 md:row-start-1">
@@ -306,6 +324,7 @@ export function ConsultationRoom({
 
       <button
         type="button"
+        data-osce-tour="station-interaction"
         onClick={() => {
           onActivity();
           setMenuOpen(true);
@@ -408,6 +427,7 @@ function InteractionPanel({
     <section
       className={compact ? "" : "clay-card bg-card p-4 md:p-5"}
       aria-label="What will you say or do?"
+      data-osce-tour={compact ? undefined : "station-interaction"}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -441,7 +461,9 @@ function InteractionPanel({
               ))}
             </div>
           )}
-          <ConversationHistoryButton count={historyCount} onOpen={onOpenHistory} compact />
+          <span data-osce-tour={compact ? undefined : "station-history"} className="inline-flex">
+            <ConversationHistoryButton count={historyCount} onOpen={onOpenHistory} compact />
+          </span>
         </div>
       </div>
 

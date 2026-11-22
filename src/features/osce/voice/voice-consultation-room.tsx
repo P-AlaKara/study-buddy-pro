@@ -22,6 +22,7 @@ import {
   ConversationHistorySheet,
 } from "../components/conversation-history.js";
 import { useConversationHistory, type TranscriptEntry } from "../components/transcript.js";
+import { HintButton, type HintOutcome } from "../components/hint-button.js";
 import {
   FinishButton,
   ScratchNotes,
@@ -29,6 +30,7 @@ import {
   StationRules,
   StationTimer,
 } from "../components/station-chrome.js";
+import { useOsceTourPage } from "../tour/osce-tour.js";
 import type { RealtimeVoice } from "./use-realtime-voice.js";
 
 const WAVE_BARS = 28;
@@ -72,6 +74,8 @@ export function VoiceConsultationRoom({
   onEnd,
   onRetryAssessment,
   onSwitchToGuided,
+  hintsUsed,
+  onHint,
 }: {
   station: OsceStation;
   mode: OsceMode;
@@ -87,8 +91,18 @@ export function VoiceConsultationRoom({
   onEnd: () => void;
   onRetryAssessment: () => void;
   onSwitchToGuided: () => void;
+  hintsUsed: number;
+  onHint: () => Promise<HintOutcome>;
 }) {
   const sheet = useConversationHistory();
+  useOsceTourPage({
+    page: "station",
+    stationKind: "conversation",
+    stationType: station.type,
+    format: "voice",
+    mode,
+  });
+  const nextNudge = station.nudges[hintsUsed];
   const firstName =
     station.patient.name.replace(/^(Mr|Mrs|Ms|Dr)\s+/, "").split(" ")[0] ?? "The patient";
   const started = voice.transcript.length > 0;
@@ -118,7 +132,25 @@ export function VoiceConsultationRoom({
           <StationTimer seconds={remainingSeconds} label="Consultation time" relaxed={paused} />
         }
         action={
-          <FinishButton compact label="End consultation" onClick={onEnd} disabled={assessing} />
+          <>
+            {mode !== "exam" && (
+              <HintButton
+                mode={mode}
+                used={hintsUsed}
+                total={station.nudges.length}
+                nextCost={mode === "learn" ? 0 : (nextNudge?.pointCost ?? 0)}
+                disabled={assessing}
+                onRequest={onHint}
+              />
+            )}
+            <FinishButton
+              compact
+              label="End consultation"
+              onClick={onEnd}
+              disabled={assessing}
+              tourId="station-finish"
+            />
+          </>
         }
       />
 
@@ -130,7 +162,10 @@ export function VoiceConsultationRoom({
           >
             <div className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-mint-soft/70" />
             <div className="relative grid items-center gap-4 md:grid-cols-[15rem_minmax(0,1fr)_10rem]">
-              <figure className="rounded-[26px] bg-card/80 p-3 text-center shadow-sm">
+              <figure
+                data-osce-tour="station-patient"
+                className="rounded-[26px] bg-card/80 p-3 text-center shadow-sm"
+              >
                 <div className={`osce-voice-patient ${studentSpeaking ? "is-listening" : ""}`}>
                   <PatientAvatar
                     patient={station.patient}
@@ -221,7 +256,11 @@ export function VoiceConsultationRoom({
             </div>
           </section>
 
-          <section className="clay-card bg-card p-4 md:p-5" aria-labelledby="voice-controls-title">
+          <section
+            data-osce-tour="station-voice-controls"
+            className="clay-card bg-card p-4 md:p-5"
+            aria-labelledby="voice-controls-title"
+          >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">
@@ -231,11 +270,13 @@ export function VoiceConsultationRoom({
                   Your conversation
                 </h2>
               </div>
-              <ConversationHistoryButton
-                count={voice.transcript.length}
-                onOpen={sheet.show}
-                compact
-              />
+              <span data-osce-tour="station-history" className="inline-flex">
+                <ConversationHistoryButton
+                  count={voice.transcript.length}
+                  onOpen={sheet.show}
+                  compact
+                />
+              </span>
             </div>
 
             {(voice.status === "idle" || voice.status === "error") && (

@@ -20,6 +20,7 @@ import {
   type OsceMode,
   type OsceStationType,
 } from "@/features/osce/schema";
+import { OsceTourButton, useOsceTourPage } from "@/features/osce/tour/osce-tour";
 import { useLocalOsceProgress, useOsceAttemptSummaries } from "@/features/osce/use-osce-data";
 
 export const Route = createFileRoute("/osce/library/$stationType")({
@@ -59,6 +60,8 @@ function ScenarioLibrary() {
   const minMinutes = Math.min(...durations);
   const maxMinutes = Math.max(...durations);
 
+  useOsceTourPage({ page: "library", stationType: type });
+
   const visible = scenarios.filter(
     (station) =>
       (difficulty === "all" || station.scenario.difficulty === difficulty) &&
@@ -67,16 +70,19 @@ function ScenarioLibrary() {
 
   return (
     <main className="mx-auto max-w-6xl space-y-4 pb-8">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex items-center gap-1 text-xs font-black text-muted-foreground"
-      >
-        <Link to="/osce" className="hover:text-foreground">
-          OSCE
-        </Link>
-        <ChevronRight className="size-3.5" aria-hidden="true" />
-        <span className="text-foreground">{meta.label}</span>
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex items-center gap-1 text-xs font-black text-muted-foreground"
+        >
+          <Link to="/osce" className="hover:text-foreground">
+            OSCE
+          </Link>
+          <ChevronRight className="size-3.5" aria-hidden="true" />
+          <span className="text-foreground">{meta.label}</span>
+        </nav>
+        <OsceTourButton />
+      </div>
 
       <section
         className={`clay-card relative overflow-hidden bg-gradient-to-br p-6 md:p-8 ${meta.hero}`}
@@ -121,7 +127,7 @@ function ScenarioLibrary() {
             <h2 id="choose-title" className="text-lg font-black">
               Choose a scenario
             </h2>
-            <div className="flex flex-wrap items-center gap-2">
+            <div data-osce-tour="library-filters" className="flex flex-wrap items-center gap-2">
               <div
                 className="inline-flex rounded-full bg-muted p-1 shadow-inner"
                 role="group"
@@ -159,8 +165,8 @@ function ScenarioLibrary() {
             </div>
           </div>
 
-          <ul className="mt-4 space-y-3">
-            {visible.map((station) => {
+          <ul data-osce-tour="library-list" className="mt-4 space-y-3">
+            {visible.map((station, position) => {
               const best = bestStationResult(local.stations[station.id]);
               const server = summaries.data?.find((summary) => summary.stationId === station.id);
               const attempts = Math.max(
@@ -176,7 +182,7 @@ function ScenarioLibrary() {
                   ? best.key.split(":")
                   : [server?.bestMode, server?.bestFormat];
               return (
-                <li key={station.id}>
+                <li key={station.id} data-osce-tour={position === 0 ? "library-card" : undefined}>
                   <Link
                     to="/osce/$stationId"
                     params={{ stationId: station.id }}

@@ -14,6 +14,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { OsceTourButton, useOsceTourPage } from "../tour/osce-tour.js";
 
 type MicState = "unknown" | "requesting" | "granted" | "denied" | "missing" | "unsupported";
 
@@ -113,13 +114,21 @@ export function VoiceCheck({
   }
 
   const blocked = micState === "denied" || micState === "missing" || micState === "unsupported";
+  useOsceTourPage({ page: "voice_check", stationKind: "conversation", format: "voice" });
 
   return (
     <main className="mx-auto max-w-4xl space-y-4 pb-8">
-      <section className="clay-card overflow-hidden bg-card" aria-labelledby="voice-check-title">
+      <div className="flex justify-end">
+        <OsceTourButton />
+      </div>
+      <section
+        data-osce-tour="voice-check"
+        className="clay-card overflow-hidden bg-card"
+        aria-labelledby="voice-check-title"
+      >
         <div className="bg-gradient-to-br from-pink-soft via-card to-lavender-soft p-6 md:p-8">
           <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">
-            Live voice · Before you begin
+            Voice · Before you begin
           </p>
           <h1 id="voice-check-title" className="mt-1 text-2xl font-black md:text-3xl">
             Get ready to speak with {patientName}

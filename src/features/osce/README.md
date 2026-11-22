@@ -14,6 +14,44 @@ Journey: hub (`/osce`) → scenario library (`/osce/library/$stationType`) → s
 (`/osce/$stationId`: setup → voice readiness check for voice → door note → task → examiner viva →
 debrief). An in-progress attempt is kept in `sessionStorage` (`run-storage.ts`) so a reload resumes it.
 
+- **Quit Station** (header, door → viva): confirmed in a dialog, then the runner clears the stored
+  run, ends any voice connection (client + `endOsceVoiceCall`) and returns to `/osce`. Nothing is
+  recorded for a quit attempt; completed attempts are untouched.
+- **Retry station** (debrief): remounts the runner with a new attempt ID, same mode and format, from
+  the door note; hints reset. The previous result stays saved.
+- **Student-facing copy** describes formats (Guided, Free-form, Voice), not the technology behind
+  them; `student-error.ts` replaces internal error text that mentions it. The voice privacy notice
+  on the readiness check is deliberately kept.
+
+## Hints (`hints.ts`)
+
+Practice mode: up to three hints per attempt (Learn: three free coach tips; Exam: none), via one
+`HintButton` in the station header with a small popover. A hint is only recorded when one is given.
+
+- Conversation: `conversationHint` suggests the next useful card — a pending patient question, an
+  open cue, then the model consultation order — skipping anything done or already hinted (the card
+  is stored on the nudge). Only the card's wording is shown, never checklist coaching lines (some
+  carry the reasoning under test). Free-form asks the server (`requestOsceAiNudge`), which uses the
+  grounded hint as focus and fallback; Voice sends the transcript so far (`requestOsceVoiceHint`).
+- Task stations: `taskHint` gives the authored hint for the current section, or the next section
+  the student hasn't finished; capped by `MAX_TASK_HINTS`.
+- Scoring is unchanged: each Practice hint costs its station's authored nudge tier / `hintCost`.
+
+## Onboarding tour (`tour/`)
+
+A first-run tour that follows the student through the real pages. `OsceTourProvider` sits in the
+`/osce` layout; each screen calls `useOsceTourPage(...)` and marks controls with `data-osce-tour`
+anchors (keep them when moving controls; a step without a visible anchor shows centred). Steps are
+in `tour-steps.ts` and adapt to station kind, format and mode. "Wait" steps leave only the
+highlighted control clickable and advance when the page changes; "interactive" steps keep Next.
+
+- Starts by itself once per account (localStorage `medley-osce-tour:<userId>`) on the hub, library
+  or setup; progress lives in sessionStorage. Replay: **Take a tour** (hub, library, setup, debrief)
+  or **Tour** in station headers.
+- Every runner clock checks `useOsceTourClockPaused()`, so reading, task, voice and viva time stop
+  while the tour is open on a timed page. Starting the tour by hand during an Exam-mode station
+  shows a notice instead (opening it would pause the clock).
+
 ## Content
 
 Station content is plain data, independent of the UI:

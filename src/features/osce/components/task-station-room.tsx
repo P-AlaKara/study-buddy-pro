@@ -9,10 +9,13 @@ import type { OsceMode } from "../schema.js";
 import {
   guidedItemFraction,
   MAX_SECTION_TEXT,
+  MAX_TASK_HINTS,
   touchedTaskSections,
   type TaskState,
 } from "../task-engine.js";
 import type { OsceTaskStation, TaskRubricItem } from "../task-schema.js";
+import { useOsceTourPage } from "../tour/osce-tour.js";
+import { HintButton, type HintOutcome } from "./hint-button.js";
 import { MaterialsPanel } from "./materials-panel.js";
 import {
   FinishButton,
@@ -43,19 +46,27 @@ export function TaskStationRoom({
   onAnswer: (itemId: string, optionIds: string[]) => void;
   onSaveText: (sectionId: string, text: string) => void;
   onDraftsChange: (drafts: Record<string, string>) => void;
-  onHint: (sectionId: string) => void;
+  /** Request one contextual Practice hint, given the current written drafts. */
+  onHint: (drafts: Record<string, string>) => Promise<HintOutcome>;
   onFinish: (drafts: Record<string, string>) => void;
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(state.freeText).map(([id, entry]) => [id, entry.text])),
   );
+  useOsceTourPage({
+    page: "station",
+    stationKind: "task",
+    stationType: station.type,
+    format: state.format,
+    mode,
+  });
   const section =
     station.sections.find((entry) => entry.id === state.activeSectionId) ?? station.sections[0]!;
   const sectionIndex = station.sections.indexOf(section);
   const touched = touchedTaskSections(state, station);
   for (const [id, text] of Object.entries(drafts)) if (text.trim()) touched.add(id);
   const items = station.rubric.items.filter((item) => item.sectionId === section.id);
-  const hintUsed = state.hintsUsed.some((hint) => hint.sectionId === section.id);
+  const sectionHint = state.hintsUsed.some((hint) => hint.sectionId === section.id);
   const warning =
     mode === "learn"
       ? "default"
@@ -97,7 +108,20 @@ export function TaskStationRoom({
             relaxed={mode === "learn"}
           />
         }
-        action={<FinishButton compact label="Finish task" onClick={finish} />}
+        action={
+          <>
+            {mode === "practice" && (
+              <HintButton
+                mode={mode}
+                used={state.hintsUsed.length}
+                total={MAX_TASK_HINTS}
+                nextCost={station.hintCost}
+                onRequest={() => onHint(drafts)}
+              />
+            )}
+            <FinishButton compact label="Finish task" onClick={finish} tourId="station-finish" />
+          </>
+        }
       />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
@@ -146,7 +170,11 @@ export function TaskStationRoom({
             </div>
           </section>
 
-          <section className="clay-card bg-card p-4 md:p-5" aria-labelledby="workspace-title">
+          <section
+            data-osce-tour="station-materials"
+            className="clay-card bg-card p-4 md:p-5"
+            aria-labelledby="workspace-title"
+          >
             <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">
               {station.workspaceEyebrow}
             </p>
@@ -176,7 +204,11 @@ export function TaskStationRoom({
             </div>
           </section>
 
-          <section className="clay-card bg-card p-4 md:p-5" aria-labelledby="tasks-title">
+          <section
+            data-osce-tour="station-sections"
+            className="clay-card bg-card p-4 md:p-5"
+            aria-labelledby="tasks-title"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="tasks-title" className="text-base font-black">
                 Complete the station tasks
@@ -215,24 +247,11 @@ export function TaskStationRoom({
             </div>
 
             <div className="mt-3" role="tabpanel" aria-label={section.title}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-black">{section.title}</h3>
-                  <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
-                    {section.prompt}
-                  </p>
-                </div>
-                {mode === "practice" && (
-                  <button
-                    type="button"
-                    disabled={hintUsed}
-                    onClick={() => onHint(section.id)}
-                    className="clay-button inline-flex items-center gap-1.5 bg-lavender-soft px-3 py-1.5 text-[11px] font-black disabled:opacity-60"
-                  >
-                    <Lightbulb className="size-3.5" aria-hidden="true" />
-                    {hintUsed ? "Hint used" : `Hint · −${station.hintCost}`}
-                  </button>
-                )}
+              <div>
+                <h3 className="text-sm font-black">{section.title}</h3>
+                <p className="mt-0.5 text-xs font-semibold text-muted-foreground">
+                  {section.prompt}
+                </p>
               </div>
               {mode === "learn" && (
                 <p className="mt-3 rounded-2xl bg-mint-soft p-3 text-xs font-bold leading-relaxed">
@@ -240,10 +259,13 @@ export function TaskStationRoom({
                   {section.teachingPoint}
                 </p>
               )}
-              {hintUsed && mode === "practice" && (
-                <p className="mt-3 rounded-2xl bg-lavender-soft p-3 text-xs font-bold leading-relaxed">
-                  <span className="font-black">Hint: </span>
-                  {section.hint}
+              {sectionHint && mode === "practice" && (
+                <p className="mt-3 flex gap-2 rounded-2xl bg-lavender-soft p-3 text-xs font-bold leading-relaxed">
+                  <Lightbulb className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="font-black">Hint: </span>
+                    {section.hint}
+                  </span>
                 </p>
               )}
 
