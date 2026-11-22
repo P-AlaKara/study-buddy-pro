@@ -17,7 +17,6 @@ import {
   planGenerationBatches,
   selectRelevantUnits,
   toFlashcard,
-  verdictToCorrect,
   type ObjectiveRecord,
   type QuestionRecord,
 } from "../src/features/exam-generator/pipeline.js";
@@ -429,29 +428,44 @@ test("accountCoverage finds gaps; finalizeStatuses marks 0-count objectives unas
 });
 
 // --- MCQ + written grading -------------------------------------------------
-test("gradeMcq is case-insensitive and safe on nulls; verdictToCorrect maps verdicts", () => {
+test("gradeMcq is case-insensitive and safe on nulls", () => {
   assert.equal(gradeMcq("A", "a"), true);
   assert.equal(gradeMcq("A", "B"), false);
   assert.equal(gradeMcq("A", null), false);
   assert.equal(gradeMcq(null, "A"), false);
-  assert.equal(verdictToCorrect("correct"), true);
-  assert.equal(verdictToCorrect("incorrect"), false);
-  assert.equal(verdictToCorrect("partially_correct"), null);
 });
 
 test("written grading schema + prompt are well-formed", () => {
+  // A written grade must say whether the answer shows sufficient understanding:
+  // that judgement (not the verdict label) decides whether it counts as correct.
   assert.ok(
+    writtenGradeSchema.safeParse({
+      verdict: "partially_correct",
+      sufficient_understanding: true,
+      feedback: "Mention preload.",
+    }).success,
+  );
+  assert.equal(
     writtenGradeSchema.safeParse({ verdict: "partially_correct", feedback: "Mention preload." })
       .success,
+    false,
   );
-  assert.equal(writtenGradeSchema.safeParse({ verdict: "maybe", feedback: "x" }).success, false);
+  assert.equal(
+    writtenGradeSchema.safeParse({
+      verdict: "maybe",
+      sufficient_understanding: false,
+      feedback: "x",
+    }).success,
+    false,
+  );
   const prompt = buildGradingPrompt({
     question: "Define preload.",
     modelAnswer: "EDV stretch.",
     rubric: [{ point: "Stretch", marks: 1 }],
     studentAnswer: "the stretch",
   });
-  assert.match(prompt, /MODEL ANSWER/);
+  assert.match(prompt, /EXPECTED ANSWER/);
+  assert.match(prompt, /sufficient_understanding/);
   assert.match(prompt, /MARKING RUBRIC/);
   assert.match(prompt, /the stretch/);
 });
@@ -511,6 +525,28 @@ test("computeResultsSummary aggregates deterministically and ranks weak topics f
   assert.equal(s.score, 67); // 2 of 3 graded correct
   assert.equal(s.savedFlashcards, 2);
   assert.equal(s.topicPerformance[0]!.topic, "Arrhythmia"); // 0% — weakest first
+});
+
+test("computeResultsSummary withholds an overall verdict while written answers are ungraded", () => {
+  const questions = [
+    { id: "1", type: "mcq" as const, topic: "HF" },
+    { id: "2", type: "short" as const, topic: "HF" },
+    { id: "3", type: "long" as const, topic: "HF" },
+  ];
+  const pending = computeResultsSummary(questions, [
+    { questionId: "1", selectedOption: "A", responseText: null, isCorrect: true },
+    { questionId: "2", selectedOption: null, responseText: "answer", isCorrect: null },
+    { questionId: "3", selectedOption: null, responseText: "answer", isCorrect: null },
+  ]);
+  assert.match(pending.message, /Grade your 2 remaining written answers/);
+
+  const graded = computeResultsSummary(questions, [
+    { questionId: "1", selectedOption: "A", responseText: null, isCorrect: true },
+    { questionId: "2", selectedOption: null, responseText: "answer", isCorrect: true },
+    { questionId: "3", selectedOption: null, responseText: "answer", isCorrect: true },
+  ]);
+  assert.equal(graded.score, 100);
+  assert.doesNotMatch(graded.message, /remaining written/);
 });
 
 test("computeResultsSummary handles a fully unanswered exam without dividing by zero", () => {

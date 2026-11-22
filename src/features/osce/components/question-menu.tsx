@@ -1,23 +1,7 @@
 import { Check, Clock3, MessageCircleMore } from "lucide-react";
 import type { OsceState } from "../engine.js";
 import { getAvailableCards } from "../engine.js";
-import {
-  OSCE_CATEGORIES,
-  type OsceCard,
-  type OsceCategory,
-  type OsceMode,
-  type OsceStation,
-} from "../schema.js";
-
-const CATEGORY_LABELS: Record<OsceCategory, string> = {
-  opening: "Opening",
-  presenting_complaint: "Presenting complaint",
-  history_of_symptom: "History of pain / symptom",
-  past_and_drug_history: "Past & drug history",
-  family_and_social: "Family & social",
-  communicate: "Communicate",
-  closing: "Closing",
-};
+import type { OsceCard, OsceCategory, OsceMode, OsceStation } from "../schema.js";
 
 export function QuestionMenu({
   game,
@@ -49,17 +33,20 @@ export function QuestionMenu({
     ),
   ]);
   const curveballPending = game.curveball.status === "pending";
-  const visibleCategories = curveballPending ? (["communicate"] as const) : OSCE_CATEGORIES;
+  const visibleCategories = station.categories;
 
   const cards = curveballPending
     ? availableCards
-    : game.cardOrder[category]
+    : (game.cardOrder[category] ?? [])
         .map((id) => station.cards.find((card) => card.id === id))
         .filter((card): card is OsceCard => Boolean(card))
         .filter((card) => availableIds.has(card.id) || usedIds.has(card.id));
 
   return (
-    <section className={compact ? "" : "clay-card bg-card p-4 md:p-5"} aria-label="Question menu">
+    <section
+      className={showHeading && !compact ? "clay-card bg-card p-4 md:p-5" : ""}
+      aria-label="Question menu"
+    >
       {showHeading && (
         <div className="flex items-center justify-between gap-3">
           <div>
@@ -75,13 +62,19 @@ export function QuestionMenu({
         </div>
       )}
 
+      {curveballPending && !showHeading && (
+        <p className="mt-2 rounded-2xl bg-yellow-soft px-3 py-2 text-xs font-black">
+          The patient has asked you a direct question — choose how to respond.
+        </p>
+      )}
+
       {!curveballPending && (
         <div
           className="mt-4 flex gap-2 overflow-x-auto pb-2"
           role="tablist"
           aria-label="Question categories"
         >
-          {visibleCategories.map((item) => (
+          {visibleCategories.map(({ id: item, label }) => (
             <button
               key={item}
               type="button"
@@ -94,7 +87,7 @@ export function QuestionMenu({
                   : "bg-muted text-muted-foreground hover:bg-pink-soft hover:text-foreground"
               }`}
             >
-              {CATEGORY_LABELS[item]}
+              {label}
             </button>
           ))}
         </div>

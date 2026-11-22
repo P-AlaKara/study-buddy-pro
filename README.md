@@ -48,11 +48,11 @@ The product is designed around active recall, deliberate practice, immediate fee
 
 ### OSCE practice
 
-- A timed door-note stage followed by a simulated consultation and examiner questions.
-- **Learn**, **Practice**, and **Exam** modes for different levels of guidance.
-- Structured question choices, patient responses, visible time management, and station progression.
-- Debriefs across relevant domains such as information gathering, clinical reasoning, rapport, and time management.
-- Critical-fail handling and saved progress for realistic, repeatable station practice.
+- Five station types: **History Taking**, **Communication & Counselling**, **Data Interpretation**, **Clinical Reasoning & Management**, and **Clinical Handover & Case Presentation** (SBAR or traditional case presentation).
+- The real OSCE sequence: station setup, a door note with separate reading time, a timed task, an examiner viva with Dr. Ambrose within station time, and a rubric-based marksheet debrief.
+- **Learn**, **Practice**, and **Exam** modes, and three interaction formats: **Guided** (works without AI), **Free-form** (typed, AI-marked against the rubric), and **Live voice** (a spoken one-on-one consultation for History Taking and Counselling).
+- Marks come only from explicit, station-specific rubrics. AI-awarded marks quote the student's own words as evidence and flag uncertain judgements; safety concerns are reported separately from the score.
+- Every attempt is recorded with its mode and interaction format, so assisted and unassisted scores are never compared like-for-like.
 
 ### Exam Generator
 
@@ -122,7 +122,7 @@ Only text-based documents are supported; scanned or image-only files are clearly
 - **Interface:** Tailwind CSS, Radix UI primitives, Lucide icons, and Recharts
 - **Data and authentication:** application-owned accounts (Argon2id hashing + app-signed session cookies) on Supabase PostgreSQL and Storage, with all access through server functions
 - **Document extraction:** PDF.js (PDF) and fflate (PPTX), in the browser
-- **AI assistance:** OpenAI for the Exam Generator and Gemini for OSCE, both with structured, Zod-validated output
+- **AI assistance:** OpenAI for the Exam Generator; Gemini (or OpenAI) for OSCE text marking; OpenAI Realtime for OSCE live voice. All with structured, Zod-validated output
 - **Validation and testing:** Zod, TypeScript-based validators, and deterministic engine tests
 - **Deployment:** Vercel, via TanStack Start's Nitro `vercel` preset (Build Output API)
 
@@ -145,7 +145,7 @@ npm install
 npm run dev
 ```
 
-Set the Supabase values in `.env` before starting the app. Never expose `SUPABASE_SECRET_KEY` in client-side code or commit real credentials. `OPENAI_API_KEY` (and the optional `OPENAI_MODEL*` overrides) power the Exam Generator; `GEMINI_API_KEY` and `GEMINI_MODEL` remain server-side settings for OSCE AI features. All model keys stay server-side. `CONTENT_CREATOR_EMAILS` (comma-separated sign-in emails) opens the case studio at `/manage/cases` to those accounts only; leave it empty to keep the studio closed.
+Set the Supabase values in `.env` before starting the app. Never expose `SUPABASE_SECRET_KEY` in client-side code or commit real credentials. `OPENAI_API_KEY` (and the optional `OPENAI_MODEL*` overrides) power the Exam Generator; `GEMINI_API_KEY` and `GEMINI_MODEL` remain server-side settings for OSCE AI features; OSCE live voice uses `OPENAI_API_KEY` (see `src/features/osce/README.md` for the optional OSCE model overrides). All model keys stay server-side. `CONTENT_CREATOR_EMAILS` (comma-separated sign-in emails) opens the case studio at `/manage/cases` to those accounts only; leave it empty to keep the studio closed.
 
 The Exam Generator (shown as **Exam Generator** in the navigation) is always enabled. If you ever need to take it offline, set `EXAM_GENERATOR_ENABLED` to `false` in `src/features/exam-generator/feature-flag.ts` and rebuild. It is deliberately a code constant rather than an environment variable so a stale value in a deployment environment can never hide or expose it unexpectedly.
 

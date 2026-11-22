@@ -1,23 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCircle2,
-  Clock3,
-  LoaderCircle,
-  RotateCcw,
-  Share2,
-  Sparkles,
-  Target,
-  XCircle,
-} from "lucide-react";
-import { DrAmbrose, type AmbroseExpression } from "@/features/case-challenge/components/dr-ambrose";
-import { createOsceDebrief, type ChecklistReviewItem, type TimelineReview } from "../debrief.js";
-import { formatOsceClock, type GlobalRating, type OsceState } from "../engine.js";
-import { OSCE_RATING_LABELS } from "../progress.js";
+import { useState } from "react";
+import { AlertTriangle, Check, Clock3, Share2 } from "lucide-react";
+import { DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
+import { createOsceDebrief, type TimelineReview } from "../debrief.js";
+import { formatOsceClock, type OsceState } from "../engine.js";
+import { evaluateConversationAttempt, FORMAT_LABELS } from "../evaluation.js";
 import type { OsceAiNarrative } from "../osce-ai.functions.js";
 import type { OsceMode, OsceStation } from "../schema.js";
 
@@ -27,20 +13,19 @@ const MODE_LABELS: Record<OsceMode, string> = {
   exam: "Exam",
 };
 
-export function StationComplete({
+/**
+ * Conversation-station review shown beneath the rubric marksheet: how the
+ * consultation unfolded, cues, rapport, an expert model run and the examiner's
+ * reactions and answers.
+ */
+export function ConversationReview({
   game,
   station,
-  onRetry,
   aiNarrative = null,
-  aiFeedbackStatus = "idle",
-  onRetryAiFeedback,
 }: {
   game: OsceState;
   station: OsceStation;
-  onRetry: () => void;
   aiNarrative?: OsceAiNarrative | null;
-  aiFeedbackStatus?: "idle" | "loading" | "complete" | "failed";
-  onRetryAiFeedback?: () => void;
 }) {
   const [shareStatus, setShareStatus] = useState<"idle" | "shared" | "copied" | "downloaded">(
     "idle",
@@ -48,15 +33,13 @@ export function StationComplete({
   const result = game.finalResult;
   if (!result) return null;
   const debrief = createOsceDebrief(game, station, aiNarrative);
-  const outcome = outcomePresentation(result.rating);
-  const nextMode: OsceMode | null =
-    game.mode === "learn" ? "practice" : game.mode === "practice" ? "exam" : null;
+  const hasVoice = game.interactions.some((interaction) => interaction.source === "voice");
 
   async function shareResult() {
+    const marks = evaluateConversationAttempt(game, station);
     const text = [
       `Medley OSCE — ${station.title}`,
-      `${MODE_LABELS[game.mode]}: ${OSCE_RATING_LABELS[result!.rating]} (${result!.score.composite}%)`,
-      `Checklist ${result!.score.checklist}% · Communication ${result!.score.communication}% · Examiner ${result!.score.examinerQuestions}%`,
+      `${MODE_LABELS[game.mode]} · ${FORMAT_LABELS[marks.format]}: ${marks.marksAwarded}/${marks.marksAvailable} marks (${marks.percent}%)`,
       "Educational practice only.",
     ].join("\n");
 
@@ -88,128 +71,30 @@ export function StationComplete({
   }
 
   return (
-    <main className="osce-shell osce-debrief mx-auto max-w-7xl space-y-5 pb-8">
-      <Link
-        to="/osce"
-        className="inline-flex items-center gap-2 text-sm font-black text-muted-foreground hover:text-mint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" /> OSCE hub
-      </Link>
-
-      <section
-        className={`clay-card grid items-center gap-5 overflow-hidden p-6 md:grid-cols-[minmax(0,1fr)_17rem] md:p-8 ${outcome.className}`}
-      >
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em]">
-            {outcome.icon} {MODE_LABELS[game.mode]} station complete
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-mint">
+            Consultation review
           </p>
-          <h1 className="mt-2 text-3xl font-black md:text-4xl">
-            {OSCE_RATING_LABELS[result.rating]}
-          </h1>
-          <p className="mt-3 max-w-2xl font-bold leading-relaxed">{result.ratingReason}</p>
-          {aiNarrative?.ratingReason && (
-            <p className="mt-3 max-w-2xl rounded-2xl bg-white/65 p-3 text-sm font-semibold leading-relaxed">
-              <span className="font-black">AI evidence note: </span>
-              {aiNarrative.ratingReason}
-            </p>
-          )}
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
-            <Score label="Overall" value={result.score.composite} />
-            <Score label="Checklist" value={result.score.checklist} />
-            <Score label="Communication" value={result.score.communication} />
-            <Score label="Time use" value={result.score.timeManagement} />
-            <Score label="Examiner" value={result.score.examinerQuestions} />
-          </div>
-          {result.criticalFailIds.length > 0 && (
-            <div className="mt-5 rounded-2xl border border-red-200 bg-white/70 p-4">
-              <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-red-800">
-                <AlertTriangle className="size-4" aria-hidden="true" /> Critical safety issue
-              </p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-bold text-red-950">
-                {result.criticalFailIds.map((id) => (
-                  <li key={id}>
-                    {station.criticalFails.find((failure) => failure.id === id)?.label ?? id}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <h2 className="mt-1 text-2xl font-black">How your consultation unfolded</h2>
         </div>
-        <div>
-          <div className="osce-examiner-bubble mb-2 rounded-2xl bg-white/85 p-4 text-sm font-bold leading-relaxed shadow-sm">
-            {outcome.coachLine}
-          </div>
-          <DrAmbrose expression={outcome.expression} className="mx-auto w-48 max-w-full" />
-        </div>
-      </section>
-
-      {aiFeedbackStatus === "loading" && (
-        <div className="clay-card flex items-center gap-3 bg-lavender-soft p-4" role="status">
-          <LoaderCircle className="size-5 animate-spin text-lavender" aria-hidden="true" />
-          <div>
-            <p className="text-sm font-black">Preparing evidence-based AI feedback</p>
-            <p className="text-xs font-bold text-muted-foreground">
-              Your deterministic scores and full debrief are already available below.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {aiFeedbackStatus === "failed" && (
-        <div className="clay-card flex flex-wrap items-center justify-between gap-3 bg-yellow-soft p-4">
-          <div>
-            <p className="text-sm font-black">AI narrative is temporarily unavailable</p>
-            <p className="text-xs font-bold text-muted-foreground">
-              The scored debrief remains complete and unchanged.
-            </p>
-          </div>
-          {onRetryAiFeedback && (
-            <button
-              type="button"
-              onClick={onRetryAiFeedback}
-              className="clay-button inline-flex items-center gap-2 bg-card px-4 py-2.5 text-xs font-black"
-            >
-              <RotateCcw className="size-4" aria-hidden="true" /> Retry AI feedback
-            </button>
-          )}
-        </div>
-      )}
-
-      <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="checklist-title">
-        <SectionHeading
-          eyebrow="Checklist reveal"
-          title="What you found — and what you missed"
-          id="checklist-title"
-          aside={`${result.score.checklistEarnedWeight}/${result.score.checklistTotalWeight} weighted marks`}
-        />
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
-          {debrief.checklistDomains.map((domain) => (
-            <article key={domain.domain} className="rounded-[24px] bg-muted/60 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h3 className="font-black">{domain.label}</h3>
-                  <p className="text-[11px] font-bold text-muted-foreground">
-                    {domain.foundCount} of {domain.items.length} secured
-                  </p>
-                </div>
-                <span className="rounded-full bg-card px-3 py-1.5 font-mono text-sm font-black shadow-sm">
-                  {domain.score}%
-                </span>
-              </div>
-              {aiNarrative?.domainComments[domain.domain] && (
-                <p className="mt-3 rounded-2xl bg-card/80 p-3 text-xs font-semibold leading-relaxed text-muted-foreground">
-                  {aiNarrative.domainComments[domain.domain]}
-                </p>
-              )}
-              <ul className="mt-3 space-y-2">
-                {domain.items.map((entry) => (
-                  <ChecklistRow key={entry.item.id} entry={entry} />
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </section>
+        <button
+          type="button"
+          onClick={shareResult}
+          aria-live="polite"
+          className="clay-button inline-flex items-center gap-2 bg-lavender-soft px-4 py-2.5 text-xs font-black text-lavender"
+        >
+          <Share2 className="size-4" aria-hidden="true" />
+          {shareStatus === "idle"
+            ? "Share result card"
+            : shareStatus === "copied"
+              ? "Result copied"
+              : shareStatus === "downloaded"
+                ? "Result downloaded"
+                : "Result shared"}
+        </button>
+      </div>
 
       <section
         className="clay-card overflow-hidden bg-card p-5 md:p-6"
@@ -217,9 +102,9 @@ export function StationComplete({
       >
         <SectionHeading
           eyebrow="Consultation replay"
-          title="How the station unfolded"
+          title="Timeline"
           id="timeline-title"
-          aside={`${formatOsceClock(station.clockSeconds - game.remainingSeconds)} used · ${result.score.wastedSeconds}s wasted`}
+          aside={`${formatOsceClock(station.clockSeconds - game.remainingSeconds)} used${result.score.wastedSeconds ? ` · ${result.score.wastedSeconds}s on poor technique` : ""}`}
         />
         <DebriefTimeline timeline={debrief.timeline} />
       </section>
@@ -240,11 +125,11 @@ export function StationComplete({
                     <CueStatus status={cue.status} />
                   </div>
                   <p className="mt-2 text-xs font-bold leading-relaxed text-muted-foreground">
-                    Ideal response: {cue.idealResponseLabel}
+                    A strong response: {cue.idealResponseLabel}
                   </p>
                   {cue.triggeredAtSecond !== null && (
                     <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                      Dropped at {formatElapsed(cue.triggeredAtSecond)}
+                      Raised at {formatElapsed(cue.triggeredAtSecond)}
                       {cue.resolvedAtSecond !== null
                         ? ` · resolved at ${formatElapsed(cue.resolvedAtSecond)}`
                         : ""}
@@ -267,35 +152,14 @@ export function StationComplete({
         </div>
 
         <div className="space-y-5">
-          <section className="clay-card bg-yellow-soft p-5 md:p-6" aria-labelledby="coaching-title">
-            <SectionHeading
-              eyebrow="Focused coaching"
-              title="Three things to take forward"
-              id="coaching-title"
-            />
-            <ol className="mt-4 space-y-3">
-              {(aiNarrative?.coachingLines ?? debrief.coachingLines).map((line, index) => (
-                <li
-                  key={line}
-                  className="flex gap-3 rounded-2xl bg-card/80 p-3 text-sm font-bold leading-relaxed"
-                >
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-yellow text-xs font-black">
-                    {index + 1}
-                  </span>
-                  {line}
-                </li>
-              ))}
-            </ol>
-          </section>
-
           <section
             className="clay-card bg-lavender-soft p-5 md:p-6"
             aria-labelledby="model-run-title"
           >
             <SectionHeading eyebrow="Expert comparison" title="Model run" id="model-run-title" />
             <p className="mt-2 text-xs font-bold leading-relaxed text-muted-foreground">
-              One efficient order—not the only safe approach. Your action number appears where you
-              chose the same card.
+              One efficient order — not the only safe approach.
+              {hasVoice ? "" : " Your action number appears where you made the same move."}
             </p>
             <ol
               className="mt-4 max-h-[34rem] space-y-2 overflow-y-auto pr-1"
@@ -312,11 +176,13 @@ export function StationComplete({
                     <p className="mt-1 text-[11px] font-semibold leading-relaxed text-muted-foreground">
                       {step.reason}
                     </p>
-                    <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-lavender">
-                      {step.chosenAtAction
-                        ? `You chose this at action ${step.chosenAtAction}`
-                        : "Not chosen"}
-                    </p>
+                    {!hasVoice && (
+                      <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-lavender">
+                        {step.chosenAtAction
+                          ? `You did this at action ${step.chosenAtAction}`
+                          : "Not covered"}
+                      </p>
+                    )}
                   </div>
                 </li>
               ))}
@@ -325,71 +191,72 @@ export function StationComplete({
         </div>
       </div>
 
-      <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="ambrose-replay-title">
-        <SectionHeading
-          eyebrow="Examiner replay"
-          title="What Dr. Ambrose was thinking"
-          id="ambrose-replay-title"
-          aside={`${game.examinerReactions.length} logged reactions`}
-        />
-        <p className="mt-2 max-w-3xl text-xs font-bold leading-relaxed text-muted-foreground">
-          His signals were deliberately imperfect. Genuine reactions appeared about 80% of the time,
-          and some neutral actions received noise reactions.
-        </p>
-        <div
-          className="mt-5 overflow-x-auto pb-3"
-          tabIndex={0}
-          aria-label="Scrollable examiner reaction replay"
-        >
-          <ol className="flex min-w-max gap-3">
-            {game.examinerReactions.map((reaction) => (
-              <li key={reaction.id} className="w-48 shrink-0 rounded-[22px] bg-muted/60 p-3">
-                <div className="flex items-center gap-2">
-                  <DrAmbrose
-                    expression={reaction.expression}
-                    accessory="clipboard"
-                    variant="logo"
-                    className="w-16 shrink-0"
-                  />
-                  <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-                      Action {reaction.actionNumber}
-                    </p>
-                    <p className="text-sm font-black">{formatExpression(reaction.expression)}</p>
+      {game.examinerReactions.length > 0 && (
+        <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="ambrose-replay-title">
+          <SectionHeading
+            eyebrow="Examiner replay"
+            title="What Dr. Ambrose was thinking"
+            id="ambrose-replay-title"
+            aside={`${game.examinerReactions.length} reactions`}
+          />
+          <p className="mt-2 max-w-3xl text-xs font-bold leading-relaxed text-muted-foreground">
+            Like real examiners, Dr. Ambrose wasn't always readable — some reactions weren't about
+            your action at all.
+          </p>
+          <div
+            className="mt-5 overflow-x-auto pb-3"
+            tabIndex={0}
+            aria-label="Scrollable examiner reaction replay"
+          >
+            <ol className="flex min-w-max gap-3">
+              {game.examinerReactions.map((reaction) => (
+                <li key={reaction.id} className="w-48 shrink-0 rounded-[22px] bg-muted/60 p-3">
+                  <div className="flex items-center gap-2">
+                    <DrAmbrose
+                      expression={reaction.expression}
+                      accessory="clipboard"
+                      variant="logo"
+                      className="w-16 shrink-0"
+                    />
+                    <div>
+                      <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                        Action {reaction.actionNumber}
+                      </p>
+                      <p className="text-sm font-black">{formatExpression(reaction.expression)}</p>
+                    </div>
                   </div>
-                </div>
-                <p className="mt-2 line-clamp-2 text-[11px] font-bold leading-relaxed">
-                  {station.cards.find((card) => card.id === reaction.cardId)?.label ??
-                    (
-                      game.interactions.find(
-                        (interaction) =>
-                          interaction.source !== "nudge" && interaction.id === reaction.actionId,
-                      ) as { studentText?: string } | undefined
-                    )?.studentText ??
-                    reaction.cardId}
-                </p>
-                <span
-                  className={`mt-2 inline-flex rounded-full px-2 py-1 text-[9px] font-black uppercase tracking-wider ${
-                    reaction.isNoise ? "bg-pink-soft text-red-800" : "bg-mint-soft text-mint"
-                  }`}
-                >
-                  {reaction.isNoise ? "Noise" : formatCause(reaction.cause)}
-                </span>
-                <p className="mt-2 text-[11px] font-semibold leading-relaxed text-muted-foreground">
-                  {reaction.causeLabel}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+                  <p className="mt-2 line-clamp-2 text-[11px] font-bold leading-relaxed">
+                    {station.cards.find((card) => card.id === reaction.cardId)?.label ??
+                      (
+                        game.interactions.find(
+                          (interaction) =>
+                            interaction.source !== "nudge" && interaction.id === reaction.actionId,
+                        ) as { studentText?: string } | undefined
+                      )?.studentText ??
+                      reaction.cardId}
+                  </p>
+                  <span
+                    className={`mt-2 inline-flex rounded-full px-2 py-1 text-[9px] font-black uppercase tracking-wider ${
+                      reaction.isNoise ? "bg-pink-soft text-red-800" : "bg-mint-soft text-mint"
+                    }`}
+                  >
+                    {reaction.isNoise ? "Not about you" : formatCause(reaction.cause)}
+                  </span>
+                  <p className="mt-2 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+                    {reaction.causeLabel}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
 
       <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="examiner-review-title">
         <SectionHeading
           eyebrow="Examiner questions"
           title="Answers and explanations"
           id="examiner-review-title"
-          aside={`${result.score.examinerQuestions}%`}
         />
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           {debrief.examinerQuestions.map(
@@ -400,12 +267,12 @@ export function StationComplete({
                     {index + 1}
                   </span>
                   <span className="rounded-full bg-card px-2.5 py-1 font-mono text-xs font-black">
-                    {answer?.scorePercent ?? 0}%
+                    {answer?.unanswered ? "Not answered" : `${answer?.scorePercent ?? 0}%`}
                   </span>
                 </div>
                 <h3 className="mt-3 text-sm font-black leading-relaxed">{question.prompt}</h3>
                 <AnswerList label="Your answer" values={selectedLabels} />
-                <AnswerList label="Keyed answer" values={correctLabels} correct />
+                <AnswerList label="Key points" values={correctLabels} correct />
                 <p className="mt-3 border-t border-border/60 pt-3 text-xs font-semibold leading-relaxed text-muted-foreground">
                   {question.explanation}
                 </p>
@@ -414,97 +281,6 @@ export function StationComplete({
           )}
         </div>
       </section>
-
-      <div className="clay-card flex flex-col gap-3 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="clay-button inline-flex items-center gap-2 bg-muted px-5 py-3 text-sm font-black"
-          >
-            <RotateCcw className="size-4" aria-hidden="true" /> Retry
-          </button>
-          <button
-            type="button"
-            onClick={shareResult}
-            aria-live="polite"
-            className="clay-button inline-flex items-center gap-2 bg-lavender-soft px-5 py-3 text-sm font-black text-lavender"
-          >
-            <Share2 className="size-4" aria-hidden="true" />
-            {shareStatus === "idle"
-              ? "Share result card"
-              : shareStatus === "copied"
-                ? "Result copied"
-                : shareStatus === "downloaded"
-                  ? "Result downloaded"
-                  : "Result shared"}
-          </button>
-          <Link
-            to="/osce"
-            className="inline-flex items-center gap-2 rounded-full bg-blue-soft px-5 py-3 text-sm font-black transition-transform active:scale-95"
-          >
-            <ArrowLeft className="size-4" aria-hidden="true" /> Back to hub
-          </Link>
-        </div>
-        {nextMode && (
-          <Link
-            to="/osce/$stationId"
-            params={{ stationId: station.id }}
-            search={{ mode: nextMode }}
-            className="clay-button inline-flex items-center justify-center gap-2 bg-pink px-5 py-3 text-sm font-black text-primary-foreground"
-          >
-            Try {MODE_LABELS[nextMode]} <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        )}
-      </div>
-
-      <p className="text-center text-xs font-bold text-muted-foreground">
-        Educational use only, not medical advice · Clinical content requires qualified clinician
-        review.
-      </p>
-    </main>
-  );
-}
-
-function outcomePresentation(rating: GlobalRating): {
-  className: string;
-  expression: AmbroseExpression;
-  coachLine: string;
-  icon: ReactNode;
-} {
-  if (rating === "excellent" || rating === "good") {
-    return {
-      className: "bg-mint-soft text-foreground",
-      expression: "proud",
-      coachLine:
-        "That was a purposeful consultation. Review the missed details, then see whether you can preserve the structure under more pressure.",
-      icon: <Sparkles className="size-4" aria-hidden="true" />,
-    };
-  }
-  if (rating === "pass") {
-    return {
-      className: "bg-blue-soft text-foreground",
-      expression: "encouraging",
-      coachLine:
-        "You reached a safe pass. The replay below shows where a little more structure and cue awareness can make it convincing.",
-      icon: <CheckCircle2 className="size-4" aria-hidden="true" />,
-    };
-  }
-  return {
-    className:
-      rating === "borderline" ? "bg-yellow-soft text-foreground" : "bg-pink-soft text-foreground",
-    expression: "concerned",
-    coachLine:
-      "Use this as a rehearsal, not a verdict. Start with the safety-critical misses, then practise one cleaner structure on the next run.",
-    icon: <Target className="size-4" aria-hidden="true" />,
-  };
-}
-
-function Score({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-2xl bg-white/75 p-3 text-center shadow-sm">
-      <p className="font-mono text-2xl font-black">{value}%</p>
-      <p className="text-[9px] font-black uppercase tracking-wider opacity-65">{label}</p>
     </div>
   );
 }
@@ -530,43 +306,6 @@ function SectionHeading({
       </div>
       {aside && <p className="text-xs font-black text-muted-foreground">{aside}</p>}
     </div>
-  );
-}
-
-function ChecklistRow({ entry }: { entry: ChecklistReviewItem }) {
-  const timestamp = entry.status === "penalised" ? entry.penalisedAtSecond : entry.achievedAtSecond;
-  return (
-    <li className="flex items-start gap-2 rounded-2xl bg-card/85 p-2.5 text-xs shadow-sm">
-      <span
-        className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ${
-          entry.status === "found"
-            ? "bg-mint text-white"
-            : entry.status === "penalised"
-              ? "bg-yellow text-foreground"
-              : "bg-pink-soft text-red-800"
-        }`}
-        aria-hidden="true"
-      >
-        {entry.status === "found" ? (
-          <Check className="size-3" />
-        ) : entry.status === "penalised" ? (
-          <AlertTriangle className="size-3" />
-        ) : (
-          <XCircle className="size-3" />
-        )}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-bold leading-relaxed">{entry.item.label}</span>
-        <span className="mt-0.5 block text-[9px] font-black uppercase tracking-wider text-muted-foreground">
-          {entry.status === "found"
-            ? `Found at ${formatElapsed(timestamp ?? 0)}`
-            : entry.status === "penalised"
-              ? `Mark lost at ${formatElapsed(timestamp ?? 0)} after poor technique`
-              : "Missed"}
-          {entry.item.criticalFailIfMissing ? " · safety critical" : ""}
-        </span>
-      </span>
-    </li>
   );
 }
 

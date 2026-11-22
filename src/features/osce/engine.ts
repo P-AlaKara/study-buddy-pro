@@ -1,12 +1,12 @@
 import {
-  OSCE_CATEGORIES,
   POOR_TECHNIQUE_STYLES,
+  examinerQuestionMarks,
   type ExaminerQuestion,
   type OsceCard,
   type OsceCategory,
   type OsceInputKind,
+  type OsceInteractionFormat,
   type OsceInteractionRating,
-  type OsceChecklistItem,
   type OsceMode,
   type OsceStation,
   type PatientExpression,
@@ -25,7 +25,8 @@ export type GlobalRating = "clear_fail" | "borderline" | "pass" | "good" | "exce
 export type ClockWarning = "two_minutes" | "thirty_seconds" | "final_bell";
 export type CurveballStatus = "dormant" | "pending" | "responded";
 export type CueStatus = "active" | "picked" | "missed";
-export type ChecklistDomain = OsceChecklistItem["domain"];
+export type ChecklistDomain = string;
+export type VivaEndReason = "answered" | "student" | "time";
 
 export type OsceTimelineEventType =
   | "door"
@@ -40,6 +41,8 @@ export type OsceTimelineEventType =
   | "nudge"
   | "consultation_ended"
   | "examiner_answer"
+  | "viva_ended"
+  | "voice_evaluated"
   | "result";
 
 export interface OsceTimelineEvent {
@@ -108,8 +111,51 @@ export interface NudgeConsultationInteraction {
   elapsedSecond: number;
 }
 
+/** One spoken exchange from a live-voice consultation (rated after the task). */
+export interface VoiceConsultationInteraction {
+  id: string;
+  source: "voice";
+  actionNumber: number;
+  turn: number;
+  studentText: string;
+  patientResponse: string;
+  interactionRating: OsceInteractionRating;
+  elapsedSecond: number;
+}
+
 export type OsceConsultationInteraction =
-  GuidedConsultationInteraction | FreeFormConsultationInteraction | NudgeConsultationInteraction;
+  | GuidedConsultationInteraction
+  | FreeFormConsultationInteraction
+  | NudgeConsultationInteraction
+  | VoiceConsultationInteraction;
+
+/** A transcript line from a live-voice consultation. */
+export interface VoiceTranscriptTurn {
+  turn: number;
+  speaker: "student" | "patient";
+  text: string;
+  atSecond: number;
+}
+
+/**
+ * Validated, ID-checked evaluation of a voice transcript. The server builds it
+ * from model output after verifying every evidence quote against the
+ * transcript; the engine applies it deterministically.
+ */
+export interface VoiceConsultationEvaluation {
+  evaluationId: string;
+  transcript: VoiceTranscriptTurn[];
+  elapsedSeconds: number;
+  awards: Array<{ itemId: string; turn: number; quote: string; uncertain: boolean }>;
+  penalties: Array<{ itemId: string; turn: number; quote: string }>;
+  turnRatings: Array<{ turn: number; rating: OsceInteractionRating }>;
+  factsDisclosed: string[];
+  matchedCardIds: string[];
+  cues: Array<{ cueId: string; raisedAtTurn: number; pickedUpAtTurn: number | null }>;
+  curveball: { askedAtTurn: number | null; responseCardId: string | null };
+  unverified: Array<{ itemId: string; reason: string }>;
+  endConsultation: boolean;
+}
 
 export interface FreeFormInteractionEffect {
   interactionId: string;
@@ -185,6 +231,16 @@ export interface ExaminerAnswer {
   selectedOptionIds: string[];
   scorePercent: number;
   answeredAtSecond: number;
+  /** Free-text viva answers (AI formats). */
+  responseText?: string;
+  followUpPrompt?: string | null;
+  followUpText?: string | null;
+  awardedPointIds?: string[];
+  evidence?: Array<{ pointId: string; quote: string }>;
+  feedback?: string;
+  uncertain?: boolean;
+  /** Unanswered when the viva clock ran out or the student finished early. */
+  unanswered?: boolean;
 }
 
 export interface ScoreBreakdown {
@@ -245,6 +301,17 @@ export interface OsceState {
   timeline: OsceTimelineEvent[];
   finalResult: OsceResult | null;
   sequence: number;
+  /** How the attempt is conducted (absent on legacy states: treated as guided). */
+  format?: OsceInteractionFormat;
+  /** Viva clock (absent on legacy states: initialised on entering the viva). */
+  vivaSecondsRemaining?: number;
+  vivaEndReason?: VivaEndReason | null;
+  /** Verified AI evidence per checklist item (voice and free-form). */
+  aiEvidence?: Record<string, { quote: string; uncertain: boolean }>;
+  /** Authored cards a voice evaluation matched (coverage only). */
+  voiceMatchedCardIds?: string[];
+  /** Possible evidence the evaluator offered but that could not be verified. */
+  unverifiedEvidence?: Array<{ itemId: string; reason: string }>;
 }
 
 export class OsceEngineError extends Error {
@@ -256,14 +323,6 @@ export class OsceEngineError extends Error {
 
 const poorStyles = new Set<string>(POOR_TECHNIQUE_STYLES);
 const SENSITIVE_RAPPORT_THRESHOLD = 55;
-const DOMAINS: ChecklistDomain[] = [
-  "opening_and_consent",
-  "history_content",
-  "risk_and_red_flags",
-  "ice",
-  "communication",
-  "closing_and_safety",
-];
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.min(maximum, Math.max(minimum, value));
@@ -309,7 +368,7 @@ function createCardOrder(
   sessionSeed: number,
 ): Record<OsceCategory, string[]> {
   return Object.fromEntries(
-    OSCE_CATEGORIES.map((category) => {
+    station.categories.map(({ id: category }) => {
       const ids = station.cards.filter((card) => card.category === category).map((card) => card.id);
       return [
         category,
@@ -346,6 +405,7 @@ function completedCardIds(state: OsceState): Set<string> {
     ...state.interactions.flatMap((interaction) =>
       interaction.source === "free_form" ? interaction.matchedCardIds : [],
     ),
+    ...(state.voiceMatchedCardIds ?? []),
   ]);
 }
 
@@ -376,6 +436,7 @@ export function createInitialOsceState(
   station: OsceStation,
   mode: OsceMode,
   sessionSeed: number,
+  format: OsceInteractionFormat = "guided",
 ): OsceState {
   if (!Number.isInteger(sessionSeed)) {
     throw new OsceEngineError("A whole-number session seed is required.");
@@ -434,6 +495,10 @@ export function createInitialOsceState(
     ],
     finalResult: null,
     sequence: 1,
+    format,
+    vivaSecondsRemaining: station.vivaSeconds,
+    vivaEndReason: null,
+    aiEvidence: {},
   };
 }
 
@@ -515,11 +580,12 @@ export function getAvailableCards(
   const candidates = station.cards.filter(
     (card) => (!category || card.category === category) && isCardAvailable(state, station, card),
   );
+  const categoryOrder = station.categories.map((entry) => entry.id);
   return candidates.sort((first, second) => {
     if (first.category !== second.category) {
-      return OSCE_CATEGORIES.indexOf(first.category) - OSCE_CATEGORIES.indexOf(second.category);
+      return categoryOrder.indexOf(first.category) - categoryOrder.indexOf(second.category);
     }
-    const order = state.cardOrder[first.category];
+    const order = state.cardOrder[first.category] ?? [];
     return order.indexOf(first.id) - order.indexOf(second.id);
   });
 }
@@ -577,6 +643,7 @@ function endRoom(state: OsceState, station: OsceStation, reason: Exclude<EndReas
   state.phase = "examiner_questions";
   state.endReason = reason;
   state.idleRealSeconds = 0;
+  state.vivaSecondsRemaining = state.vivaSecondsRemaining ?? station.vivaSeconds;
   evaluateMissingCriticalFails(state, station);
   appendTimeline(state, {
     elapsedSecond: elapsedSecond(state, station),
@@ -728,9 +795,9 @@ function triggerAuthoredCue(state: OsceState, station: OsceStation, card: OsceCa
 function determineExpression(state: OsceState, card: OsceCard): PatientExpression {
   if (card.rapportDelta <= -9 || card.style === "judgmental") return "irritated";
   if (state.curveball.status === "pending") return "worried";
-  if (card.id === "cue_father_pickup") return "tearful";
+  if (card.expression === "tearful") return "tearful";
   if (state.rapport < 35) return "guarded";
-  if (card.id === "symptom_pain_at_rest") return "anxious";
+  if (card.expression) return card.expression;
   if (card.style === "empathic" && state.rapport > 65) return "relieved";
   if (card.category === "history_of_symptom") return "in_pain";
   return state.rapport > 65 ? "relieved" : "neutral";
@@ -1067,12 +1134,7 @@ export function selectOsceCard(state: OsceState, station: OsceStation, cardId: s
     id: `guided:${card.id}:${actionNumber}`,
     source: "guided",
     actionNumber,
-    inputKind:
-      card.id === "opening_hand_hygiene"
-        ? "clinical_action"
-        : card.label.trim().endsWith("?")
-          ? "question"
-          : "statement",
+    inputKind: card.inputKind ?? (card.label.trim().endsWith("?") ? "question" : "statement"),
     studentText: card.label,
     patientResponse: reply,
     cardId: card.id,
@@ -1282,7 +1344,7 @@ export function requestContextualNudge(
   return next;
 }
 
-function scoreExaminerQuestion(
+export function scoreExaminerQuestion(
   question: ExaminerQuestion,
   selectedOptionIds: readonly string[],
 ): number {
@@ -1307,7 +1369,7 @@ function checklistDomainScores(
   station: OsceStation,
 ): Record<ChecklistDomain, number> {
   return Object.fromEntries(
-    DOMAINS.map((domain) => {
+    station.rubricDomains.map(({ id: domain }) => {
       const items = station.checklist.filter((item) => item.domain === domain);
       const total = items.reduce((sum, item) => sum + item.weight, 0);
       const earned = items.reduce(
@@ -1342,7 +1404,13 @@ export function calculateOsceResult(state: OsceState, station: OsceStation): Osc
   const checklist = Math.round((checklistEarnedWeight / checklistTotalWeight) * 100);
   const domainScores = checklistDomainScores(state, station);
   const rapport = state.rapport;
-  const communication = Math.round(domainScores.communication * 0.65 + rapport * 0.35);
+  const communicationDomain =
+    domainScores["communication"] ??
+    Math.round(
+      Object.values(domainScores).reduce((sum, value) => sum + value, 0) /
+        Math.max(1, Object.keys(domainScores).length),
+    );
+  const communication = Math.round(communicationDomain * 0.65 + rapport * 0.35);
 
   const keyItems = station.checklist.filter(
     (item) => item.criticalFailIfMissing || item.weight >= 4,
@@ -1431,6 +1499,96 @@ export function calculateOsceResult(state: OsceState, station: OsceStation): Osc
   };
 }
 
+function vivaRemaining(state: OsceState, station: OsceStation): number {
+  return state.vivaSecondsRemaining ?? station.vivaSeconds;
+}
+
+function assertVivaActive(state: OsceState): void {
+  if (state.phase !== "examiner_questions" || state.status !== "active") {
+    throw new OsceEngineError("Examiner questions are not currently active.");
+  }
+}
+
+function vivaElapsedSecond(state: OsceState, station: OsceStation): number {
+  return (
+    station.clockSeconds -
+    state.remainingSeconds +
+    (station.vivaSeconds - vivaRemaining(state, station))
+  );
+}
+
+function completeStation(next: OsceState, station: OsceStation, reason: VivaEndReason): void {
+  for (const question of station.examinerQuestions) {
+    if (next.examinerAnswers.some((answer) => answer.questionId === question.id)) continue;
+    next.examinerAnswers.push({
+      questionId: question.id,
+      selectedOptionIds: [],
+      scorePercent: 0,
+      answeredAtSecond: vivaElapsedSecond(next, station),
+      unanswered: true,
+    });
+  }
+  next.vivaEndReason = reason;
+  if (reason !== "answered") {
+    appendTimeline(next, {
+      elapsedSecond: vivaElapsedSecond(next, station),
+      type: "viva_ended",
+      title: reason === "time" ? "Viva time called" : "Viva finished early",
+      detail:
+        reason === "time"
+          ? "The station bell ended the examiner viva."
+          : "The student finished the viva before all questions were answered.",
+    });
+  }
+  next.phase = "debrief";
+  next.status = "complete";
+  next.finalResult = calculateOsceResult(next, station);
+  appendTimeline(next, {
+    elapsedSecond: vivaElapsedSecond(next, station),
+    type: "result",
+    title: "Station complete",
+    detail: next.finalResult.rating,
+  });
+}
+
+function recordExaminerAnswer(
+  state: OsceState,
+  station: OsceStation,
+  question: ExaminerQuestion,
+  answer: Omit<ExaminerAnswer, "answeredAtSecond" | "questionId">,
+): OsceState {
+  const next = cloneState(state);
+  next.examinerAnswers.push({
+    ...answer,
+    questionId: question.id,
+    answeredAtSecond: vivaElapsedSecond(next, station),
+  });
+  appendTimeline(next, {
+    elapsedSecond: vivaElapsedSecond(next, station),
+    type: "examiner_answer",
+    title: question.prompt,
+    detail: `${answer.scorePercent}% for this examiner question.`,
+  });
+  if (next.examinerAnswers.length === station.examinerQuestions.length) {
+    completeStation(next, station, "answered");
+  }
+  return next;
+}
+
+function findOpenQuestion(
+  state: OsceState,
+  station: OsceStation,
+  questionId: string,
+): ExaminerQuestion {
+  assertVivaActive(state);
+  if (state.examinerAnswers.some((answer) => answer.questionId === questionId)) {
+    throw new OsceEngineError("This examiner question has already been answered.");
+  }
+  const question = station.examinerQuestions.find((entry) => entry.id === questionId);
+  if (!question) throw new OsceEngineError(`Unknown examiner question: ${questionId}.`);
+  return question;
+}
+
 export function answerExaminerQuestion(
   state: OsceState,
   station: OsceStation,
@@ -1438,14 +1596,7 @@ export function answerExaminerQuestion(
   selectedOptionIds: string[],
 ): OsceState {
   assertState(state, station);
-  if (state.phase !== "examiner_questions" || state.status !== "active") {
-    throw new OsceEngineError("Examiner questions are not currently active.");
-  }
-  if (state.examinerAnswers.some((answer) => answer.questionId === questionId)) {
-    throw new OsceEngineError("This examiner question has already been answered.");
-  }
-  const question = station.examinerQuestions.find((entry) => entry.id === questionId);
-  if (!question) throw new OsceEngineError(`Unknown examiner question: ${questionId}.`);
+  const question = findOpenQuestion(state, station, questionId);
   const uniqueSelections = [...new Set(selectedOptionIds)];
   if (!uniqueSelections.length) throw new OsceEngineError("Select at least one answer option.");
   if (question.type === "single" && uniqueSelections.length !== 1) {
@@ -1455,32 +1606,286 @@ export function answerExaminerQuestion(
   if (uniqueSelections.some((id) => !optionIds.has(id))) {
     throw new OsceEngineError("The answer includes an unknown option.");
   }
+  return recordExaminerAnswer(state, station, question, {
+    selectedOptionIds: uniqueSelections,
+    scorePercent: scoreExaminerQuestion(question, uniqueSelections),
+  });
+}
+
+/** A validated free-text viva grade (marking-point IDs already checked). */
+export interface ExaminerTextGrade {
+  questionId: string;
+  responseText: string;
+  followUpPrompt: string | null;
+  followUpText: string | null;
+  awardedPointIds: string[];
+  evidence: Array<{ pointId: string; quote: string }>;
+  feedback: string;
+  uncertain: boolean;
+  /** Marks awarded for this question, computed from the marking points. */
+  marksAwarded: number;
+}
+
+export function answerExaminerQuestionText(
+  state: OsceState,
+  station: OsceStation,
+  grade: ExaminerTextGrade,
+): OsceState {
+  assertState(state, station);
+  const question = findOpenQuestion(state, station, grade.questionId);
+  const marks = examinerQuestionMarks(question);
+  return recordExaminerAnswer(state, station, question, {
+    selectedOptionIds: [],
+    scorePercent: Math.round(clamp(grade.marksAwarded / Math.max(marks, 0.0001), 0, 1) * 100),
+    responseText: grade.responseText,
+    followUpPrompt: grade.followUpPrompt,
+    followUpText: grade.followUpText,
+    awardedPointIds: grade.awardedPointIds,
+    evidence: grade.evidence,
+    feedback: grade.feedback,
+    uncertain: grade.uncertain,
+  });
+}
+
+/** Viva clock: runs in Practice and Exam; Learn mode pauses it. */
+export function advanceVivaTime(
+  state: OsceState,
+  station: OsceStation,
+  realSeconds: number,
+): OsceState {
+  assertState(state, station);
+  if (state.phase !== "examiner_questions" || state.status !== "active") return state;
+  if (realSeconds < 0) throw new OsceEngineError("Viva time cannot move backwards.");
+  if (state.mode === "learn" || realSeconds === 0) return state;
+  const next = cloneState(state);
+  next.vivaSecondsRemaining = Math.max(0, vivaRemaining(next, station) - realSeconds);
+  if (next.vivaSecondsRemaining === 0) completeStation(next, station, "time");
+  return next;
+}
+
+export function finishViva(state: OsceState, station: OsceStation): OsceState {
+  assertState(state, station);
+  assertVivaActive(state);
+  const next = cloneState(state);
+  completeStation(next, station, "student");
+  return next;
+}
+
+/** Live voice runs on real time: no simulated card costs or idle drift. */
+export function advanceRealTime(
+  state: OsceState,
+  station: OsceStation,
+  realSeconds: number,
+): OsceState {
+  assertState(state, station);
+  assertRoomActive(state);
+  if (realSeconds < 0) throw new OsceEngineError("Station time cannot move backwards.");
+  if (realSeconds === 0) return state;
+  const next = cloneState(state);
+  const previousRemaining = next.remainingSeconds;
+  next.remainingSeconds = Math.max(0, next.remainingSeconds - Math.floor(realSeconds));
+  next.idleRealSeconds = 0;
+  processClockTransitions(next, station, previousRemaining);
+  return next;
+}
+
+/** Mark the timed curveball as asked in a voice consultation (stage direction sent). */
+export function triggerCurveballForVoice(state: OsceState, station: OsceStation): OsceState {
+  assertState(state, station);
+  if (state.curveball.status !== "dormant" || state.phase !== "room") return state;
+  const next = cloneState(state);
+  activateCurveball(next, station, "clock");
+  return next;
+}
+
+const VOICE_RAPPORT_DELTA: Record<OsceInteractionRating, number> = { good: 4, neutral: 0, bad: -8 };
+
+/**
+ * Apply a server-validated voice evaluation. Clock time is taken from the
+ * evaluation (real elapsed seconds); every ID has already been checked by the
+ * server, and is re-checked here so the engine can never award unknown items.
+ */
+export function applyVoiceEvaluation(
+  state: OsceState,
+  station: OsceStation,
+  evaluation: VoiceConsultationEvaluation,
+): OsceState {
+  assertState(state, station);
+  assertRoomActive(state);
+  const checklistIds = new Set(station.checklist.map((item) => item.id));
+  const factIds = new Set(Object.keys(station.facts));
+  const cardIds = new Set(station.cards.map((card) => card.id));
+  const cueIds = new Set(station.cues.map((cue) => cue.id));
+  validateEffectIds(
+    evaluation.awards.map((award) => award.itemId),
+    checklistIds,
+    "checklist",
+  );
+  validateEffectIds(
+    evaluation.penalties.map((penalty) => penalty.itemId),
+    checklistIds,
+    "checklist",
+  );
+  const factsDisclosed = validateEffectIds(evaluation.factsDisclosed, factIds, "fact");
+  const matchedCardIds = validateEffectIds(evaluation.matchedCardIds, cardIds, "card");
+  validateEffectIds(
+    evaluation.cues.map((cue) => cue.cueId),
+    cueIds,
+    "cue",
+  );
+  const curveballCard = evaluation.curveball.responseCardId;
+  if (curveballCard !== null && !station.curveball.responseCardIds.includes(curveballCard)) {
+    throw new OsceEngineError("Unknown curveball response card ID.");
+  }
 
   const next = cloneState(state);
-  const scorePercent = scoreExaminerQuestion(question, uniqueSelections);
-  next.examinerAnswers.push({
-    questionId,
-    selectedOptionIds: uniqueSelections,
-    scorePercent,
-    answeredAtSecond: elapsedSecond(next, station),
-  });
-  appendTimeline(next, {
-    elapsedSecond: elapsedSecond(next, station),
-    type: "examiner_answer",
-    title: question.prompt,
-    detail: `${scorePercent}% for this examiner question.`,
-  });
+  const transcript = [...evaluation.transcript].sort((left, right) => left.turn - right.turn);
+  const secondOfTurn = (turn: number) =>
+    Math.min(
+      station.clockSeconds,
+      transcript.find((entry) => entry.turn === turn)?.atSecond ?? evaluation.elapsedSeconds,
+    );
+  const previousRemaining = next.remainingSeconds;
+  next.remainingSeconds = Math.max(
+    0,
+    Math.min(next.remainingSeconds, station.clockSeconds - Math.floor(evaluation.elapsedSeconds)),
+  );
+  const baseAction = studentInteractionCount(next);
+  const ratings = new Map(evaluation.turnRatings.map((entry) => [entry.turn, entry.rating]));
+  const studentTurns = transcript.filter((entry) => entry.speaker === "student");
+  const actionOfTurn = new Map<number, number>();
 
-  if (next.examinerAnswers.length === station.examinerQuestions.length) {
-    next.phase = "debrief";
-    next.status = "complete";
-    next.finalResult = calculateOsceResult(next, station);
-    appendTimeline(next, {
-      elapsedSecond: elapsedSecond(next, station),
-      type: "result",
-      title: "Global rating",
-      detail: next.finalResult.rating,
+  studentTurns.forEach((entry, index) => {
+    const actionNumber = baseAction + index + 1;
+    actionOfTurn.set(entry.turn, actionNumber);
+    const reply = transcript.find(
+      (candidate) => candidate.speaker === "patient" && candidate.turn > entry.turn,
+    );
+    const rating = ratings.get(entry.turn) ?? "neutral";
+    const before = next.rapport;
+    next.rapport = clamp(next.rapport + VOICE_RAPPORT_DELTA[rating], 0, 100);
+    next.interactions.push({
+      id: `voice:${evaluation.evaluationId}:${entry.turn}`,
+      source: "voice",
+      actionNumber,
+      turn: entry.turn,
+      studentText: entry.text,
+      patientResponse: reply?.text ?? "",
+      interactionRating: rating,
+      elapsedSecond: Math.min(station.clockSeconds, entry.atSecond),
+    });
+    if (next.rapport !== before) {
+      next.rapportHistory.push({
+        elapsedSecond: Math.min(station.clockSeconds, entry.atSecond),
+        actionNumber,
+        value: next.rapport,
+        delta: next.rapport - before,
+        reason: entry.text.length > 80 ? `${entry.text.slice(0, 77)}…` : entry.text,
+        cardId: null,
+      });
+    }
+  });
+  const actionAt = (turn: number) =>
+    actionOfTurn.get(turn) ??
+    actionOfTurn.get(studentTurns.filter((entry) => entry.turn <= turn).at(-1)?.turn ?? -1) ??
+    baseAction;
+
+  next.aiEvidence = { ...(next.aiEvidence ?? {}) };
+  for (const award of evaluation.awards) {
+    if (!next.checklistAchievements[award.itemId]) {
+      next.checklistAchievements[award.itemId] = {
+        checklistItemId: award.itemId,
+        cardId: `voice:${evaluation.evaluationId}:${award.turn}`,
+        actionNumber: actionAt(award.turn),
+        elapsedSecond: secondOfTurn(award.turn),
+      };
+    }
+    next.aiEvidence[award.itemId] = { quote: award.quote, uncertain: award.uncertain };
+  }
+  for (const penalty of evaluation.penalties) {
+    next.checklistPenalties.push({
+      checklistItemId: penalty.itemId,
+      cardId: `voice:${evaluation.evaluationId}:${penalty.turn}`,
+      actionNumber: actionAt(penalty.turn),
+      elapsedSecond: secondOfTurn(penalty.turn),
     });
   }
+  next.revealedFactIds = [...new Set([...next.revealedFactIds, ...factsDisclosed])];
+  next.voiceMatchedCardIds = [...new Set([...(next.voiceMatchedCardIds ?? []), ...matchedCardIds])];
+  next.unverifiedEvidence = [...(next.unverifiedEvidence ?? []), ...evaluation.unverified];
+
+  for (const cue of evaluation.cues) {
+    if (next.cueStates.some((entry) => entry.cueId === cue.cueId)) continue;
+    const authored = station.cues.find((entry) => entry.id === cue.cueId)!;
+    const picked = cue.pickedUpAtTurn !== null;
+    next.cueStates.push({
+      cueId: cue.cueId,
+      status: picked ? "picked" : "missed",
+      triggeredAtAction: actionAt(cue.raisedAtTurn),
+      triggeredAtSecond: secondOfTurn(cue.raisedAtTurn),
+      actionsRemaining: 0,
+      resolvedAtAction: picked ? actionAt(cue.pickedUpAtTurn!) : actionAt(cue.raisedAtTurn) + 1,
+      resolvedAtSecond: picked ? secondOfTurn(cue.pickedUpAtTurn!) : secondOfTurn(cue.raisedAtTurn),
+    });
+    appendTimeline(next, {
+      elapsedSecond: secondOfTurn(cue.raisedAtTurn),
+      type: picked ? "cue_picked" : "cue_missed",
+      title: picked ? "Patient cue picked up" : "Patient cue missed",
+      detail: authored.patientLine,
+      cueId: cue.cueId,
+    });
+    if (!picked) next.rapport = clamp(next.rapport - authored.missedRapportPenalty, 0, 100);
+  }
+
+  if (evaluation.curveball.askedAtTurn !== null || next.curveball.status === "pending") {
+    if (next.curveball.status === "dormant") {
+      next.curveball = {
+        status: "pending",
+        triggeredAtSecond: secondOfTurn(evaluation.curveball.askedAtTurn ?? 0),
+        triggeredBy: "clock",
+        responseCardId: null,
+      };
+    }
+    if (curveballCard) {
+      next.curveball.status = "responded";
+      next.curveball.responseCardId = curveballCard;
+    }
+  }
+  for (const failure of station.criticalFails) {
+    if (
+      failure.trigger === "action" &&
+      curveballCard &&
+      failure.triggeredBy.includes(curveballCard)
+    ) {
+      addCriticalFail(next, station, failure.id);
+    }
+  }
+
+  for (const entry of studentTurns) {
+    appendTimeline(next, {
+      elapsedSecond: Math.min(station.clockSeconds, entry.atSecond),
+      type: "action",
+      title: entry.text,
+      detail:
+        transcript.find(
+          (candidate) => candidate.speaker === "patient" && candidate.turn > entry.turn,
+        )?.text ?? "",
+      checklistItemIds: evaluation.awards
+        .filter((award) => award.turn === entry.turn)
+        .map((award) => award.itemId),
+    });
+  }
+  appendTimeline(next, {
+    elapsedSecond: Math.min(station.clockSeconds, Math.floor(evaluation.elapsedSeconds)),
+    type: "voice_evaluated",
+    title: "Voice consultation assessed",
+    detail: `${evaluation.awards.length} marking points evidenced from ${studentTurns.length} spoken turns.`,
+  });
+  next.timeline.sort((left, right) => left.elapsedSecond - right.elapsedSecond);
+  next.latestPatientLine =
+    transcript.filter((entry) => entry.speaker === "patient").at(-1)?.text ??
+    next.latestPatientLine;
+  processClockTransitions(next, station, previousRemaining);
+  if (evaluation.endConsultation && next.phase === "room") endRoom(next, station, "student");
   return next;
 }

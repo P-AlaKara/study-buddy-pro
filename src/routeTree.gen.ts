@@ -38,6 +38,7 @@ import { Route as QuizIndexRouteImport } from './routes/quiz.index'
 import { Route as QuizPlayRouteImport } from './routes/quiz.play'
 import { Route as UsmleIndexRouteImport } from './routes/usmle.index'
 import { Route as UsmleCoachIdRouteImport } from './routes/usmle.$coachId'
+import { Route as OsceLibraryStationTypeRouteImport } from './routes/osce.library.$stationType'
 import { Route as UsmleClassClassIdRouteImport } from './routes/usmle.class.$classId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -185,6 +186,11 @@ const UsmleCoachIdRoute = UsmleCoachIdRouteImport.update({
   path: '/$coachId',
   getParentRoute: () => UsmleRoute,
 } as any)
+const OsceLibraryStationTypeRoute = OsceLibraryStationTypeRouteImport.update({
+  id: '/library/$stationType',
+  path: '/library/$stationType',
+  getParentRoute: () => OsceRoute,
+} as any)
 const UsmleClassClassIdRoute = UsmleClassClassIdRouteImport.update({
   id: '/class/$classId',
   path: '/class/$classId',
@@ -221,6 +227,7 @@ export interface FileRoutesByFullPath {
   '/osce/': typeof OsceIndexRoute
   '/quiz/': typeof QuizIndexRoute
   '/usmle/': typeof UsmleIndexRoute
+  '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
 }
 export interface FileRoutesByTo {
@@ -247,6 +254,7 @@ export interface FileRoutesByTo {
   '/osce': typeof OsceIndexRoute
   '/quiz': typeof QuizIndexRoute
   '/usmle': typeof UsmleIndexRoute
+  '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
 }
 export interface FileRoutesById {
@@ -280,6 +288,7 @@ export interface FileRoutesById {
   '/osce/': typeof OsceIndexRoute
   '/quiz/': typeof QuizIndexRoute
   '/usmle/': typeof UsmleIndexRoute
+  '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
 }
 export interface FileRouteTypes {
@@ -314,6 +323,7 @@ export interface FileRouteTypes {
     | '/osce/'
     | '/quiz/'
     | '/usmle/'
+    | '/osce/library/$stationType'
     | '/usmle/class/$classId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -340,6 +350,7 @@ export interface FileRouteTypes {
     | '/osce'
     | '/quiz'
     | '/usmle'
+    | '/osce/library/$stationType'
     | '/usmle/class/$classId'
   id:
     | '__root__'
@@ -372,6 +383,7 @@ export interface FileRouteTypes {
     | '/osce/'
     | '/quiz/'
     | '/usmle/'
+    | '/osce/library/$stationType'
     | '/usmle/class/$classId'
   fileRoutesById: FileRoutesById
 }
@@ -598,6 +610,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsmleCoachIdRouteImport
       parentRoute: typeof UsmleRoute
     }
+    '/osce/library/$stationType': {
+      id: '/osce/library/$stationType'
+      path: '/library/$stationType'
+      fullPath: '/osce/library/$stationType'
+      preLoaderRoute: typeof OsceLibraryStationTypeRouteImport
+      parentRoute: typeof OsceRoute
+    }
     '/usmle/class/$classId': {
       id: '/usmle/class/$classId'
       path: '/class/$classId'
@@ -653,11 +672,13 @@ const FlashcardsRouteWithChildren = FlashcardsRoute._addFileChildren(
 interface OsceRouteChildren {
   OsceStationIdRoute: typeof OsceStationIdRoute
   OsceIndexRoute: typeof OsceIndexRoute
+  OsceLibraryStationTypeRoute: typeof OsceLibraryStationTypeRoute
 }
 
 const OsceRouteChildren: OsceRouteChildren = {
   OsceStationIdRoute: OsceStationIdRoute,
   OsceIndexRoute: OsceIndexRoute,
+  OsceLibraryStationTypeRoute: OsceLibraryStationTypeRoute,
 }
 
 const OsceRouteWithChildren = OsceRoute._addFileChildren(OsceRouteChildren)

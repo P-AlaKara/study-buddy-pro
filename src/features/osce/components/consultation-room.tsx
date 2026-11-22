@@ -1,13 +1,7 @@
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Clock3,
-  Flag,
-  Lightbulb,
-  MessageCircleMore,
-} from "lucide-react";
-import { useState } from "react";
+// Active History Taking / Counselling station (Guided and Free-form).
+// The patient's latest line stays in focus; the transcript opens on demand.
+import { Check, ChevronUp, Lightbulb, MessageCircleMore } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
   Sheet,
   SheetContent,
@@ -17,21 +11,57 @@ import {
 } from "@/components/ui/sheet";
 import { DrAmbrose, type AmbroseExpression } from "@/features/case-challenge/components/dr-ambrose";
 import { PatientAvatar } from "@/features/case-challenge/components/patient-avatar";
-import { formatOsceClock, type OsceState } from "../engine.js";
+import type { OsceState } from "../engine.js";
 import type {
   OsceCard,
   OsceCategory,
+  OsceInteractionFormat,
   OsceInteractionMode,
   OsceMode,
   OsceStation,
 } from "../schema.js";
+import { ConversationHistoryButton, ConversationHistorySheet } from "./conversation-history.js";
+import { conversationTranscript, useConversationHistory } from "./transcript.js";
 import { FreeFormPanel } from "./free-form-panel.js";
 import { QuestionMenu } from "./question-menu.js";
+import {
+  FinishButton,
+  MeetExaminerBar,
+  ProgressChecklist,
+  ScratchNotes,
+  StationHeader,
+  StationRules,
+  StationTimer,
+} from "./station-chrome.js";
+
+const EXPRESSION_LABEL: Record<string, string> = {
+  neutral: "Calm",
+  guarded: "Guarded",
+  anxious: "Anxious",
+  in_pain: "In pain",
+  relieved: "Relieved",
+  tearful: "Tearful",
+  worried: "Worried",
+  irritated: "Irritated",
+};
+
+/** Animate the patient's mouth briefly while a new reply is "spoken". */
+function useSpeakingPulse(line: string, busy: boolean): boolean {
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => {
+    if (busy || !line) return;
+    setSpeaking(true);
+    const timer = setTimeout(() => setSpeaking(false), Math.min(4200, 600 + line.length * 38));
+    return () => clearTimeout(timer);
+  }, [busy, line]);
+  return speaking;
+}
 
 export function ConsultationRoom({
   game,
   station,
   mode,
+  format,
   interactionMode,
   category,
   pendingCardId,
@@ -54,6 +84,7 @@ export function ConsultationRoom({
   game: OsceState;
   station: OsceStation;
   mode: OsceMode;
+  format: OsceInteractionFormat;
   interactionMode: OsceInteractionMode;
   category: OsceCategory;
   pendingCardId: string | null;
@@ -74,106 +105,132 @@ export function ConsultationRoom({
   onActivity: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const history = useConversationHistory();
   const nextNudge = station.nudges[game.nudgesUsed.length];
   const busy = pendingCardId !== null || freeFormPending;
   const warning =
-    game.remainingSeconds <= 30 ? "final" : game.remainingSeconds <= 120 ? "soon" : null;
+    game.remainingSeconds <= 30 ? "final" : game.remainingSeconds <= 120 ? "warning" : "default";
+  const transcript = conversationTranscript(game);
+  const speaking = useSpeakingPulse(game.latestPatientLine, busy);
+  const touched = new Set([
+    ...game.completedActions.map((action) => action.category),
+    ...game.interactions.flatMap((interaction) =>
+      interaction.source === "free_form"
+        ? interaction.matchedCardIds.map(
+            (id) => station.cards.find((card) => card.id === id)?.category ?? "",
+          )
+        : [],
+    ),
+  ]);
+  const panelTitle =
+    station.type === "communication" ? "Talk with your patient" : "Interview the simulated patient";
 
-  function chooseFromMobile(card: OsceCard) {
-    setMenuOpen(false);
-    onChoose(card);
-  }
+  const nudgeButton =
+    mode !== "exam" && nextNudge ? (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          onActivity();
+          onNudge();
+        }}
+        className="clay-button inline-flex items-center gap-1.5 whitespace-nowrap bg-lavender-soft px-3.5 py-2 text-xs font-black disabled:opacity-50"
+      >
+        <Lightbulb className="size-4" aria-hidden="true" />
+        {mode === "learn" ? "Coach tip" : `Hint · −${nextNudge.pointCost}`}
+      </button>
+    ) : null;
+
+  const panel = (compact: boolean) => (
+    <InteractionPanel
+      game={game}
+      station={station}
+      mode={mode}
+      format={format}
+      title={panelTitle}
+      interactionMode={interactionMode}
+      category={category}
+      pendingCardId={pendingCardId}
+      busy={busy}
+      freeFormPending={freeFormPending}
+      freeFormDraft={freeFormDraft}
+      freeFormError={freeFormError}
+      historyCount={transcript.length}
+      onOpenHistory={history.show}
+      onInteractionModeChange={onInteractionModeChange}
+      onCategoryChange={(nextCategory: OsceCategory) => {
+        onActivity();
+        onCategoryChange(nextCategory);
+      }}
+      onChoose={(card) => {
+        if (compact) setMenuOpen(false);
+        onChoose(card);
+      }}
+      onFreeFormDraftChange={onFreeFormDraftChange}
+      onFreeFormSubmit={onFreeFormSubmit}
+      onFreeFormRetry={onFreeFormRetry}
+      onFreeFormEdit={onFreeFormEdit}
+      compact={compact}
+    />
+  );
 
   return (
     <main className="osce-shell osce-room mx-auto max-w-7xl pb-24 lg:pb-8">
-      <header
-        className={`osce-room-header sticky top-2 z-30 mb-4 flex flex-wrap items-center gap-3 rounded-[24px] p-3.5 shadow-lg backdrop-blur-md md:p-4 ${
-          warning === "final"
-            ? "bg-pink text-primary-foreground"
-            : warning === "soon"
-              ? "bg-yellow-soft"
-              : "bg-card/95"
-        }`}
-      >
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-black uppercase tracking-wider">
-            <span className="rounded-full bg-background/70 px-2.5 py-1 text-foreground">
-              {mode}
-            </span>
-            <span className="truncate text-current/70">{station.title}</span>
-          </div>
-          {warning && (
-            <p className="mt-1 text-xs font-black" role="status">
-              {warning === "final" ? "Final 30 seconds" : "Two minutes remaining"}
-            </p>
-          )}
-        </div>
-        <div
-          className="flex items-center gap-2 rounded-2xl bg-background/85 px-4 py-2 text-foreground shadow-inner"
-          aria-label={`${formatOsceClock(game.remainingSeconds)} remaining`}
-          aria-live="polite"
-        >
-          <Clock3 className="size-5" aria-hidden="true" />
-          <span className="font-mono text-2xl font-black tabular-nums">
-            {formatOsceClock(game.remainingSeconds)}
-          </span>
-        </div>
-        {mode !== "exam" && nextNudge && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              onActivity();
-              onNudge();
-            }}
-            className="clay-button inline-flex items-center gap-1.5 bg-lavender-soft px-4 py-2.5 text-xs font-black disabled:opacity-50"
-          >
-            <Lightbulb className="size-4" aria-hidden="true" />
-            {mode === "learn" ? "Coach tip" : `Nudge · −${nextNudge.pointCost}`}
-          </button>
-        )}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onEnd}
-          className="rounded-full bg-foreground px-4 py-2.5 text-xs font-black text-background transition-transform active:scale-95 disabled:opacity-50"
-        >
-          <Flag className="mr-1.5 inline size-3.5" aria-hidden="true" /> End consultation
-        </button>
-      </header>
+      <StationHeader
+        mode={mode}
+        type={station.type}
+        title={station.title}
+        stage="station"
+        format={format}
+        tone={warning}
+        timer={
+          <StationTimer
+            seconds={game.remainingSeconds}
+            label="Consultation time"
+            relaxed={mode === "learn"}
+          />
+        }
+        action={
+          <>
+            {nudgeButton}
+            <FinishButton compact label="Finish task" onClick={onEnd} disabled={busy} />
+          </>
+        }
+      />
 
-      <div className={`grid gap-4 ${mode === "learn" ? "xl:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="space-y-4">
-          <section className="clay-card relative overflow-hidden bg-blue-soft p-4 md:p-6">
-            <div className="pointer-events-none absolute -right-16 -top-16 size-52 rounded-full bg-pink-soft/80" />
+          <section className="clay-card relative overflow-hidden bg-gradient-to-br from-blue-soft via-lavender-soft/60 to-pink-soft p-4 md:p-6">
             <div className="pointer-events-none absolute -bottom-20 left-1/3 size-48 rounded-full bg-mint-soft/80" />
-
-            <div className="relative grid grid-cols-2 items-end gap-3 md:grid-cols-[14rem_minmax(0,1fr)_11rem] md:gap-5">
+            <div className="relative grid grid-cols-2 items-end gap-3 md:grid-cols-[12rem_minmax(0,1fr)_8.5rem] md:gap-5">
               <div className="col-start-1 row-start-2 md:row-start-1">
                 <PatientAvatar
                   patient={station.patient}
                   expression={game.patientExpression}
                   respiratoryRate={18}
-                  className="max-w-36 md:max-w-52"
+                  reaction={speaking ? "ask" : null}
+                  className="max-w-32 md:max-w-44"
                 />
                 <div className="-mt-1 text-center">
-                  <p className="text-sm font-black">{station.patient.name}</p>
-                  <p className="text-xs font-bold text-muted-foreground">
-                    {station.patient.age} · {station.patient.sex}
+                  <p className="text-sm font-black">
+                    {station.patient.name} · {station.patient.age}
+                  </p>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {station.patient.role ?? "Simulated patient"}
                   </p>
                 </div>
               </div>
 
               <div className="col-span-2 col-start-1 row-start-1 self-center md:col-span-1 md:col-start-2">
                 <div
-                  className="osce-patient-bubble case-speech-bubble min-h-32 rounded-[26px] bg-card p-5 md:min-h-44 md:p-6"
+                  className="osce-patient-bubble case-speech-bubble min-h-28 rounded-[26px] bg-card p-5 md:min-h-36 md:p-6"
                   aria-live="polite"
                 >
                   <p className="text-[10px] font-black uppercase tracking-[0.16em] text-mint">
-                    Patient
+                    Patient · {EXPRESSION_LABEL[game.patientExpression] ?? "Calm"}
                   </p>
                   {busy ? (
-                    <div className="flex min-h-20 flex-col items-center justify-center text-center">
+                    <div className="flex min-h-16 flex-col items-center justify-center text-center">
                       <span className="flex gap-1.5" aria-label="Patient is answering">
                         {[0, 1, 2].map((index) => (
                           <span
@@ -207,7 +264,7 @@ export function ConsultationRoom({
                 <DrAmbrose
                   expression={examinerExpression}
                   accessory="clipboard"
-                  className="mx-auto w-24 md:w-40"
+                  className="mx-auto w-20 md:w-28"
                 />
                 <div className="-mt-1 text-center">
                   <p className="text-xs font-black">Dr. Ambrose</p>
@@ -219,35 +276,32 @@ export function ConsultationRoom({
             </div>
           </section>
 
-          <ConsultationHistory game={game} />
-
+          <div className="hidden lg:block">{panel(false)}</div>
           <div className="hidden lg:block">
-            <InteractionPanel
-              game={game}
-              station={station}
-              mode={mode}
-              interactionMode={interactionMode}
-              category={category}
-              pendingCardId={pendingCardId}
-              busy={busy}
-              freeFormPending={freeFormPending}
-              freeFormDraft={freeFormDraft}
-              freeFormError={freeFormError}
-              onInteractionModeChange={onInteractionModeChange}
-              onCategoryChange={(nextCategory: OsceCategory) => {
-                onActivity();
-                onCategoryChange(nextCategory);
-              }}
-              onChoose={onChoose}
-              onFreeFormDraftChange={onFreeFormDraftChange}
-              onFreeFormSubmit={onFreeFormSubmit}
-              onFreeFormRetry={onFreeFormRetry}
-              onFreeFormEdit={onFreeFormEdit}
-            />
+            <MeetExaminerBar vivaSeconds={station.vivaSeconds} onFinish={onEnd} disabled={busy} />
           </div>
         </div>
 
-        {mode === "learn" && <LearnChecklist game={game} station={station} />}
+        <aside className="space-y-4">
+          {mode === "learn" ? (
+            <LearnChecklist game={game} station={station} />
+          ) : (
+            <ProgressChecklist
+              caption="sections touched"
+              items={station.categories.map((entry) => ({
+                id: entry.id,
+                label: entry.label,
+                done: touched.has(entry.id),
+              }))}
+            />
+          )}
+          <ScratchNotes storageKey={`medley-osce-notes:${station.id}`} />
+          <StationRules
+            mode={mode}
+            taskSeconds={station.clockSeconds}
+            vivaSeconds={station.vivaSeconds}
+          />
+        </aside>
       </div>
 
       <button
@@ -268,38 +322,33 @@ export function ConsultationRoom({
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent
           side="bottom"
-          className="max-h-[72dvh] overflow-y-auto rounded-t-[28px] border-0 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden"
+          className="max-h-[78dvh] overflow-y-auto rounded-t-[28px] border-0 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden"
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>Question menu</SheetTitle>
+            <SheetTitle>What will you say or do?</SheetTitle>
             <SheetDescription>Choose what to say or do next.</SheetDescription>
           </SheetHeader>
           <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
-          <InteractionPanel
-            game={game}
-            station={station}
-            mode={mode}
-            interactionMode={interactionMode}
-            category={category}
-            pendingCardId={pendingCardId}
-            busy={busy}
-            freeFormPending={freeFormPending}
-            freeFormDraft={freeFormDraft}
-            freeFormError={freeFormError}
-            onInteractionModeChange={onInteractionModeChange}
-            onCategoryChange={(nextCategory: OsceCategory) => {
-              onActivity();
-              onCategoryChange(nextCategory);
-            }}
-            onChoose={chooseFromMobile}
-            onFreeFormDraftChange={onFreeFormDraftChange}
-            onFreeFormSubmit={onFreeFormSubmit}
-            onFreeFormRetry={onFreeFormRetry}
-            onFreeFormEdit={onFreeFormEdit}
-            compact
-          />
+          {panel(true)}
+          <div className="mt-4 flex justify-end">
+            <FinishButton
+              label="Finish task · Meet examiner"
+              onClick={() => {
+                setMenuOpen(false);
+                onEnd();
+              }}
+              disabled={busy}
+            />
+          </div>
         </SheetContent>
       </Sheet>
+
+      <ConversationHistorySheet
+        open={history.open}
+        onOpenChange={history.setOpen}
+        entries={transcript}
+        speakerName={station.patient.name}
+      />
 
       <p className="mt-5 text-center text-xs font-bold text-muted-foreground">
         Educational use only, not medical advice
@@ -312,6 +361,8 @@ function InteractionPanel({
   game,
   station,
   mode,
+  format,
+  title,
   interactionMode,
   category,
   pendingCardId,
@@ -319,6 +370,8 @@ function InteractionPanel({
   freeFormPending,
   freeFormDraft,
   freeFormError,
+  historyCount,
+  onOpenHistory,
   onInteractionModeChange,
   onCategoryChange,
   onChoose,
@@ -331,6 +384,8 @@ function InteractionPanel({
   game: OsceState;
   station: OsceStation;
   mode: OsceMode;
+  format: OsceInteractionFormat;
+  title: string;
   interactionMode: OsceInteractionMode;
   category: OsceCategory;
   pendingCardId: string | null;
@@ -338,6 +393,8 @@ function InteractionPanel({
   freeFormPending: boolean;
   freeFormDraft: string;
   freeFormError: string | null;
+  historyCount: number;
+  onOpenHistory: () => void;
   onInteractionModeChange: (mode: OsceInteractionMode) => void;
   onCategoryChange: (category: OsceCategory) => void;
   onChoose: (card: OsceCard) => void;
@@ -348,34 +405,43 @@ function InteractionPanel({
   compact?: boolean;
 }) {
   return (
-    <section className={compact ? "" : "space-y-3"} aria-label="Consultation interaction mode">
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 ${compact ? "mb-3" : "clay-card bg-card p-4"}`}
-      >
-        <p className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-pink">
-          <MessageCircleMore className="size-4" aria-hidden="true" /> What will you say or do?
-        </p>
-        <div
-          className="inline-flex rounded-full bg-muted p-1 shadow-inner"
-          role="group"
-          aria-label="Interaction mode"
-        >
-          {(["guided", "free_form"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              disabled={busy}
-              aria-pressed={interactionMode === item}
-              onClick={() => onInteractionModeChange(item)}
-              className={`rounded-full px-4 py-2 text-xs font-black transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink disabled:opacity-50 ${
-                interactionMode === item
-                  ? "bg-foreground text-background shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
+    <section
+      className={compact ? "" : "clay-card bg-card p-4 md:p-5"}
+      aria-label="What will you say or do?"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.16em] text-pink">
+            <MessageCircleMore className="size-4" aria-hidden="true" /> What will you say or do?
+          </p>
+          <h2 className="mt-0.5 text-base font-black">{title}</h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {format === "free_form" && (
+            <div
+              className="inline-flex rounded-full bg-muted p-1 shadow-inner"
+              role="group"
+              aria-label="Interaction mode"
             >
-              {item === "guided" ? "Guided" : "Free-form"}
-            </button>
-          ))}
+              {(["free_form", "guided"] as const).map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={interactionMode === item}
+                  onClick={() => onInteractionModeChange(item)}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-black transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink disabled:opacity-50 ${
+                    interactionMode === item
+                      ? "bg-foreground text-background shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {item === "guided" ? "Guided prompts" : "Type freely"}
+                </button>
+              ))}
+            </div>
+          )}
+          <ConversationHistoryButton count={historyCount} onOpen={onOpenHistory} compact />
         </div>
       </div>
 
@@ -392,91 +458,42 @@ function InteractionPanel({
           showHeading={false}
         />
       ) : (
-        <FreeFormPanel
-          value={freeFormDraft}
-          pending={freeFormPending}
-          error={freeFormError}
-          onChange={onFreeFormDraftChange}
-          onSubmit={onFreeFormSubmit}
-          onRetry={onFreeFormRetry}
-          onEdit={onFreeFormEdit}
-          compact={compact}
-        />
+        <div className="mt-4">
+          <FreeFormPanel
+            value={freeFormDraft}
+            pending={freeFormPending}
+            error={freeFormError}
+            onChange={onFreeFormDraftChange}
+            onSubmit={onFreeFormSubmit}
+            onRetry={onFreeFormRetry}
+            onEdit={onFreeFormEdit}
+            compact
+          />
+        </div>
       )}
     </section>
-  );
-}
-
-function ConsultationHistory({ game }: { game: OsceState }) {
-  if (!game.interactions.length) return null;
-  return (
-    <details className="group clay-card bg-card p-4">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mint">
-        <span>
-          <span className="block text-xs font-black uppercase tracking-[0.16em] text-mint">
-            Consultation history
-          </span>
-          <span className="mt-0.5 block text-xs font-bold text-muted-foreground">
-            {game.interactions.length} recorded interaction
-            {game.interactions.length === 1 ? "" : "s"}
-          </span>
-        </span>
-        <ChevronDown
-          className="size-5 transition-transform group-open:rotate-180"
-          aria-hidden="true"
-        />
-      </summary>
-      <ol className="mt-4 max-h-80 space-y-3 overflow-y-auto pr-1">
-        {game.interactions.map((interaction) => {
-          if (interaction.source === "nudge") {
-            return (
-              <li key={interaction.id} className="rounded-2xl bg-yellow-soft p-3 text-sm">
-                <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">
-                  Coach nudge
-                </p>
-                <p className="mt-1 font-semibold leading-relaxed">{interaction.text}</p>
-              </li>
-            );
-          }
-          return (
-            <li key={interaction.id} className="space-y-2 rounded-2xl bg-muted/65 p-3 text-sm">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-wider text-pink">
-                  You · {interaction.inputKind.replace("_", " ")}
-                </p>
-                <p className="mt-1 font-bold leading-relaxed">{interaction.studentText}</p>
-              </div>
-              <div className="border-l-2 border-mint pl-3">
-                <p className="text-[10px] font-black uppercase tracking-wider text-mint">Patient</p>
-                <p className="mt-1 font-semibold leading-relaxed text-muted-foreground">
-                  {interaction.patientResponse}
-                </p>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </details>
   );
 }
 
 function LearnChecklist({ game, station }: { game: OsceState; station: OsceStation }) {
   const penalties = new Set(game.checklistPenalties.map((penalty) => penalty.checklistItemId));
   return (
-    <aside className="clay-card h-fit bg-mint-soft p-4 xl:sticky xl:top-28">
-      <p className="text-xs font-black uppercase tracking-[0.16em] text-mint">Learn checklist</p>
-      <h2 className="mt-1 text-lg font-black">Your live structure</h2>
-      <p className="mt-1 text-xs font-bold text-muted-foreground">
-        Visible only in Learn mode. A crossed item was later undermined by poor technique.
+    <aside className="clay-card h-fit bg-mint-soft p-4">
+      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-800">
+        Learn checklist
       </p>
-      <div className="mt-4 max-h-[65dvh] space-y-2 overflow-y-auto pr-1">
+      <h2 className="mt-1 text-sm font-black">Your live structure</h2>
+      <p className="mt-1 text-[11px] font-bold text-muted-foreground">
+        A crossed item was undermined by poor technique.
+      </p>
+      <div className="mt-3 max-h-[52dvh] space-y-1.5 overflow-y-auto pr-1">
         {station.checklist.map((item) => {
           const found = Boolean(game.checklistAchievements[item.id]);
           const penalised = penalties.has(item.id);
           return (
             <div
               key={item.id}
-              className={`flex items-start gap-2 rounded-2xl p-2.5 text-xs font-bold ${
+              className={`flex items-start gap-2 rounded-2xl p-2 text-[11px] font-bold ${
                 found && !penalised
                   ? "bg-card text-foreground shadow-sm"
                   : "bg-background/55 text-muted-foreground"

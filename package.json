@@ -13,9 +13,10 @@
     "test:case-engine": "tsc --outDir /tmp/study-buddy-case-engine-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-case-engine.ts && node /tmp/study-buddy-case-engine-tests/scripts/test-case-engine.js",
     "test:osce-validator": "tsc --outDir /tmp/study-buddy-osce-validator-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-osce-validator.ts && node /tmp/study-buddy-osce-validator-tests/scripts/test-osce-validator.js",
     "test:osce-engine": "tsc --outDir /tmp/study-buddy-osce-engine-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-osce-engine.ts && node /tmp/study-buddy-osce-engine-tests/scripts/test-osce-engine.js",
+    "test:osce-stations": "tsc --outDir /tmp/study-buddy-osce-station-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-osce-stations.ts && NODE_PATH=\"$PWD/node_modules\" node /tmp/study-buddy-osce-station-tests/scripts/test-osce-stations.js",
     "test:exams": "tsc --outDir /tmp/study-buddy-exams-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-exams.ts && NODE_PATH=\"$PWD/node_modules\" node /tmp/study-buddy-exams-tests/scripts/test-exams.js",
     "test:auth": "tsc --outDir /tmp/study-buddy-auth-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-auth.ts && NODE_PATH=\"$PWD/node_modules\" node /tmp/study-buddy-auth-tests/scripts/test-auth.js",
-    "test": "npm run validate:cases && npm run test:case-engine && npm run validate:osce && npm run test:osce-validator && npm run test:osce-engine && npm run test:exams && npm run test:auth",
+    "test": "npm run validate:cases && npm run test:case-engine && npm run validate:osce && npm run test:osce-validator && npm run test:osce-engine && npm run test:osce-stations && npm run test:exams && npm run test:auth",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

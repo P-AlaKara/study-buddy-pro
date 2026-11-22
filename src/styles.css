@@ -1851,6 +1851,80 @@ body:has(.case-immersive) .feedback-fab {
   background: var(--yellow-soft);
   transform: rotate(45deg);
 }
+/* Live-voice consultation: waveform driven by --wave-level (0–1), a gentle
+   listening nod on the patient, and a pulse on the student tile. */
+.osce-voice-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 3.25rem;
+}
+.osce-voice-wave span {
+  width: 5px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--pink) 55%, white);
+  transform: scaleY(calc(1 + var(--wave-level, 0) * 7 * (0.35 + 0.65 * sin(var(--i) * 0.7))));
+  transition:
+    transform 110ms ease-out,
+    background-color 200ms ease;
+  animation: osce-wave-idle 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -90ms);
+}
+.osce-voice-wave.is-patient span {
+  background: var(--mint);
+  animation: none;
+}
+.osce-voice-wave.is-student span {
+  background: var(--lavender);
+  animation: none;
+}
+.osce-voice-patient {
+  transform-origin: 50% 85%;
+}
+.osce-voice-patient.is-listening {
+  animation: osce-listening-nod 2.8s ease-in-out infinite;
+}
+.osce-voice-you {
+  position: relative;
+  box-shadow:
+    inset 0 2px 5px oklch(0.43 0.035 280 / 10%),
+    0 0 0 calc(var(--mic-level, 0) * 14px) color-mix(in oklab, var(--lavender) 35%, transparent);
+  transition: box-shadow 110ms ease-out;
+}
+@keyframes osce-wave-idle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes osce-listening-nod {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+  80% {
+    transform: rotate(-1.2deg) translateY(1px);
+  }
+  90% {
+    transform: rotate(0.6deg) translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .osce-voice-wave span {
+    transform: none;
+    animation: none;
+  }
+  .osce-voice-patient.is-listening {
+    animation: none;
+  }
+}
+
 .osce-debrief-timeline {
   position: relative;
 }

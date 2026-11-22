@@ -1,4 +1,4 @@
-import { CARD_STYLES, OSCE_CATEGORIES, POOR_TECHNIQUE_STYLES, type OsceStation } from "./schema.js";
+import { CARD_STYLES, POOR_TECHNIQUE_STYLES, REALTIME_VOICES, type OsceStation } from "./schema.js";
 
 export interface OsceValidationIssue {
   path: string;
@@ -97,14 +97,61 @@ export function validateOsceStation(station: OsceStation): OsceValidationIssue[]
     });
   }
 
-  for (const category of OSCE_CATEGORIES) {
+  const categoryIds = new Set(station.categories.map((category) => category.id));
+  const domainIds = new Set(station.rubricDomains.map((domain) => domain.id));
+  for (const id of duplicates(station.categories.map((category) => category.id))) {
+    issues.push({ path: "categories", message: `Duplicate category ID: ${id}.` });
+  }
+  for (const { id: category } of station.categories) {
     const count = station.cards.filter((card) => card.category === category).length;
-    if (count < 6 || count > 12) {
+    if (count < 4 || count > 12) {
       issues.push({
         path: `cards.${category}`,
-        message: `Category must contain 6-12 cards; found ${count}.`,
+        message: `Category must contain 4-12 cards; found ${count}.`,
       });
     }
+  }
+  for (const card of station.cards) {
+    if (!categoryIds.has(card.category)) {
+      issues.push({
+        path: `cards.${card.id}.category`,
+        message: `Unknown category: ${card.category}.`,
+      });
+    }
+  }
+  for (const item of station.checklist) {
+    if (!domainIds.has(item.domain)) {
+      issues.push({
+        path: `checklist.${item.id}.domain`,
+        message: `Unknown rubric domain: ${item.domain}.`,
+      });
+    }
+  }
+  for (const domain of station.rubricDomains) {
+    if (!station.checklist.some((item) => item.domain === domain.id)) {
+      issues.push({
+        path: `rubricDomains.${domain.id}`,
+        message: "Rubric domain has no checklist items.",
+      });
+    }
+  }
+  if (station.vivaSeconds < 30) {
+    issues.push({ path: "vivaSeconds", message: "The examiner viva needs at least 30 seconds." });
+  }
+  if (!REALTIME_VOICES.includes(station.voice.voice)) {
+    issues.push({
+      path: "voice.voice",
+      message: `Unknown realtime voice: ${station.voice.voice}.`,
+    });
+  }
+  if (!station.restrictions.length || !station.stationTask.trim()) {
+    issues.push({
+      path: "stationTask",
+      message: "Door note needs a station task and restrictions.",
+    });
+  }
+  if (!station.scenario.objectives.length) {
+    issues.push({ path: "scenario.objectives", message: "List at least one learning objective." });
   }
 
   for (const item of station.checklist) {

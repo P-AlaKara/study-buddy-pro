@@ -1,40 +1,75 @@
-import { Bell, Clock3, DoorOpen, FileText, Stethoscope } from "lucide-react";
-import type { OsceMode, OsceStation } from "../schema.js";
+import { Bell, Clock3, DoorOpen, FileText, Mic, Stethoscope } from "lucide-react";
+import { formatOsceClock } from "../engine.js";
+import type { OsceInteractionFormat, OsceMode, OsceStationType } from "../schema.js";
+import { FormatChip, StationStepper } from "./station-chrome.js";
+import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta.js";
 
-const MODE_COPY: Record<OsceMode, { label: string; detail: string }> = {
-  learn: { label: "Learn", detail: "Live checklist, relaxed clock and coaching" },
-  practice: { label: "Practice", detail: "Hidden checklist, timed room and optional nudges" },
-  exam: { label: "Exam", detail: "Strict clock, hidden checklist and no nudges" },
-};
+export interface DoorNote {
+  type: OsceStationType;
+  title: string;
+  setting: string;
+  candidateInstructions: string;
+  stationTask: string;
+  restrictions: string[];
+  taskSeconds: number;
+  vivaSeconds: number;
+}
 
 export function DoorScreen({
-  station,
+  note,
   mode,
+  format,
   readingSecondsRemaining,
+  entering = false,
   onSkipReading,
   onEnter,
 }: {
-  station: OsceStation;
+  note: DoorNote;
   mode: OsceMode;
+  format: OsceInteractionFormat;
   readingSecondsRemaining: number;
+  entering?: boolean;
   onSkipReading: () => void;
   onEnter: () => void;
 }) {
   const readingComplete = readingSecondsRemaining <= 0;
-  const minutes = Math.floor(readingSecondsRemaining / 60);
-  const seconds = String(readingSecondsRemaining % 60).padStart(2, "0");
+  const meta = STATION_TYPE_META[note.type];
+  const totalMinutes = Math.round((note.taskSeconds + note.vivaSeconds) / 60);
 
   return (
-    <main className="osce-shell mx-auto max-w-5xl pb-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-pink">OSCE station</p>
-          <h1 className="mt-1 text-2xl font-black md:text-3xl">Outside the consultation room</h1>
+    <main className="osce-shell mx-auto max-w-6xl pb-8">
+      <header className="osce-room-header mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[24px] bg-card/95 px-4 py-3 shadow-lg">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+            {MODE_COPY[mode].label} · {meta.label}
+          </p>
+          <p className="truncate text-sm font-black md:text-base">{note.title}</p>
         </div>
-        <span className="rounded-full bg-lavender-soft px-4 py-2 text-xs font-black uppercase tracking-wider">
-          {MODE_COPY[mode].label} mode
-        </span>
-      </div>
+        <div className="hidden md:block">
+          <StationStepper stage="door" />
+        </div>
+        <FormatChip format={format} />
+        <div
+          className={`flex items-center gap-2 rounded-2xl px-3 py-1.5 shadow-inner ${readingComplete ? "bg-mint-soft" : "bg-yellow-soft"}`}
+          role="timer"
+          aria-live="polite"
+          aria-label={`Reading time ${formatOsceClock(readingSecondsRemaining)}`}
+        >
+          <Clock3 className="size-4" aria-hidden="true" />
+          <span className="font-mono text-xl font-black tabular-nums">
+            {formatOsceClock(readingSecondsRemaining)}
+          </span>
+        </div>
+        {!readingComplete && (
+          <button
+            type="button"
+            onClick={onSkipReading}
+            className="rounded-full px-2 py-1 text-xs font-black text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Skip reading
+          </button>
+        )}
+      </header>
 
       <section className="osce-door-card clay-card overflow-hidden bg-card">
         <div className="grid md:grid-cols-[0.8fr_1.2fr]">
@@ -45,73 +80,71 @@ export function DoorScreen({
               </div>
               <span className="absolute right-5 top-1/2 size-3 rounded-full bg-yellow shadow-sm" />
             </div>
-            <span className="absolute bottom-5 left-5 rounded-full bg-card/90 px-3 py-1.5 text-xs font-extrabold shadow-sm">
-              {station.setting}
+            <span className="absolute bottom-5 left-5 right-5 truncate rounded-full bg-card/90 px-3 py-1.5 text-center text-xs font-extrabold shadow-sm">
+              {note.setting}
             </span>
           </div>
 
           <div className="p-6 md:p-8">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">
-                  Candidate instructions
-                </p>
-                <h2 className="mt-2 font-display text-2xl font-black">{station.title}</h2>
-              </div>
-              <div
-                className={`shrink-0 rounded-2xl px-4 py-3 text-center shadow-inner ${readingComplete ? "bg-mint-soft" : "bg-yellow-soft"}`}
-                aria-live="polite"
-              >
-                <Clock3 className="mx-auto size-4" aria-hidden="true" />
-                <p className="mt-1 font-mono text-xl font-black">
-                  {minutes}:{seconds}
-                </p>
-                <p className="text-[10px] font-black uppercase tracking-wider">
-                  {readingComplete ? "Ready" : "Reading"}
-                </p>
-              </div>
-            </div>
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-muted-foreground">
+              Candidate instructions
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-black md:text-3xl">{note.title}</h1>
 
-            <p className="mt-5 text-base font-semibold leading-relaxed text-foreground/85">
-              {station.candidateInstructions}
+            <p className="mt-4 text-base font-semibold leading-relaxed text-foreground/85">
+              {note.candidateInstructions}
             </p>
 
             <div className="mt-5 rounded-2xl bg-blue-soft p-4">
               <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-foreground/70">
-                <FileText className="size-4" aria-hidden="true" /> Examiner&apos;s note
+                <FileText className="size-4" aria-hidden="true" /> Your task
               </p>
-              <p className="mt-1 text-sm font-bold">{station.examinerNote}</p>
+              <p className="mt-1 text-sm font-bold">{note.stationTask}</p>
+              {note.restrictions.length > 0 && (
+                <ul className="mt-2 space-y-1 text-sm font-semibold text-foreground/75">
+                  {note.restrictions.map((restriction) => (
+                    <li key={restriction} className="flex gap-2">
+                      <span
+                        className="mt-2 size-1.5 shrink-0 rounded-full bg-pink"
+                        aria-hidden="true"
+                      />
+                      {restriction}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            <div className="mt-4 flex flex-wrap gap-3 text-xs font-extrabold text-muted-foreground">
+            <div className="mt-4 flex flex-wrap gap-2 text-xs font-extrabold text-muted-foreground">
               <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
-                <Stethoscope className="size-3.5" aria-hidden="true" /> Focused history
+                <Stethoscope className="size-3.5" aria-hidden="true" /> {meta.label}
               </span>
               <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
-                <Clock3 className="size-3.5" aria-hidden="true" /> {station.clockSeconds / 60}{" "}
-                minutes
+                <Clock3 className="size-3.5" aria-hidden="true" /> {totalMinutes}-minute station
               </span>
+              <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+                Examiner questions included
+              </span>
+              {format === "voice" && (
+                <span className="flex items-center gap-1.5 rounded-full bg-pink-soft px-3 py-1.5 text-rose-800">
+                  <Mic className="size-3.5" aria-hidden="true" /> Live voice
+                </span>
+              )}
             </div>
 
-            <p className="mt-5 text-sm font-bold text-muted-foreground">{MODE_COPY[mode].detail}</p>
-
-            <div className="mt-5 flex flex-wrap items-center gap-3">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={onEnter}
-                className={`clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground ${readingComplete ? "osce-enter-ready" : ""}`}
+                disabled={entering}
+                className={`clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground disabled:opacity-60 ${readingComplete ? "osce-enter-ready" : ""}`}
               >
-                <Bell className="osce-bell size-5" aria-hidden="true" /> Enter the room
+                <Bell className="osce-bell size-5" aria-hidden="true" />
+                {entering ? "Preparing the station…" : "Enter the station"}
               </button>
-              {!readingComplete && (
-                <button
-                  type="button"
-                  onClick={onSkipReading}
-                  className="rounded-full bg-muted px-5 py-3 text-sm font-extrabold transition-transform active:scale-95"
-                >
-                  Skip reading time
-                </button>
-              )}
+              <p className="text-xs font-bold text-muted-foreground">
+                Reading time is separate from the station timer.
+              </p>
             </div>
           </div>
         </div>

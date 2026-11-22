@@ -2,6 +2,10 @@ import * as assert from "node:assert/strict";
 import { createOsceDebrief } from "../src/features/osce/debrief.js";
 import {
   advanceIdleTime,
+  advanceVivaTime,
+  answerExaminerQuestionText,
+  applyVoiceEvaluation,
+  finishViva,
   advanceReadingCountdown,
   applyFreeFormInteraction,
   answerExaminerQuestion,
@@ -22,12 +26,14 @@ import {
 } from "../src/features/osce/engine.js";
 import { resolveExaminerReaction } from "../src/features/osce/reaction-config.js";
 import {
+  LEGACY_OSCE_PROGRESS_STORAGE_KEY,
   listOsceProgress,
   loadOsceProgress,
   OSCE_PROGRESS_STORAGE_KEY,
   recommendedOsceMode,
-  saveOsceResult,
+  saveOsceAttempt,
 } from "../src/features/osce/progress.js";
+import { evaluateConversationAttempt } from "../src/features/osce/evaluation.js";
 import { CHEST_TIGHTNESS_STATION as station } from "../src/features/osce/stations/chest-tightness-on-the-stairs.js";
 import type { OsceMode } from "../src/features/osce/schema.js";
 
@@ -587,7 +593,7 @@ test("builds a complete debrief with domain, cue, question, timeline and model-r
   );
 });
 
-test("persists the best OSCE rating per mode while counting every attempt", () => {
+test("persists the best result per mode and interaction format, and migrates v1 progress", () => {
   const values = new Map<string, string>();
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
@@ -595,34 +601,142 @@ test("persists the best OSCE rating per mode while counting every attempt", () =
       values.set(key, value);
     },
   };
-  const excellent = runEfficientSession().finalResult;
-  assert.ok(excellent);
-  let progress = saveOsceResult(station.id, "learn", excellent, storage, "2026-01-01T00:00:00Z");
-  assert.equal(progress.stations[station.id]?.learn?.bestRating, "excellent");
-  assert.equal(progress.stations[station.id]?.learn?.attempts, 1);
-
-  const worse = structuredClone(excellent);
-  worse.rating = "clear_fail";
-  worse.score.composite = 100;
-  progress = saveOsceResult(station.id, "learn", worse, storage, "2026-01-02T00:00:00Z");
-  assert.equal(progress.stations[station.id]?.learn?.bestRating, "excellent");
-  assert.equal(progress.stations[station.id]?.learn?.attempts, 2);
-  assert.equal(progress.stations[station.id]?.learn?.completedAt, "2026-01-01T00:00:00Z");
+  const outcome = {
+    ...evaluateConversationAttempt(runEfficientSession(), station),
+    mode: "learn" as const,
+  };
+  let progress = saveOsceAttempt(outcome, storage, "2026-01-01T00:00:00Z");
+  assert.equal(
+    progress.stations[station.id]?.results["learn:guided"]?.bestPercent,
+    outcome.percent,
+  );
+  progress = saveOsceAttempt(
+    { ...outcome, percent: 10, marksAwarded: 5 },
+    storage,
+    "2026-01-02T00:00:00Z",
+  );
+  const learnGuided = progress.stations[station.id]?.results["learn:guided"];
+  assert.equal(learnGuided?.bestPercent, outcome.percent);
+  assert.equal(learnGuided?.attempts, 2);
+  assert.equal(learnGuided?.bestAt, "2026-01-01T00:00:00Z");
+  progress = saveOsceAttempt(
+    { ...outcome, format: "free_form", percent: 40 },
+    storage,
+    "2026-01-03T00:00:00Z",
+  );
+  assert.equal(progress.stations[station.id]?.attempts, 3);
+  assert.equal(progress.stations[station.id]?.results["learn:free_form"]?.bestPercent, 40);
   assert.deepEqual(loadOsceProgress(storage), progress);
   assert.equal(recommendedOsceMode(progress.stations[station.id]), "practice");
-  assert.deepEqual(listOsceProgress(progress), [
-    {
-      id: `${station.id}:learn`,
-      stationId: station.id,
-      mode: "learn",
-      score: excellent.score.composite,
-      attempts: 2,
-      completedAt: "2026-01-01T00:00:00Z",
-    },
-  ]);
+  assert.equal(listOsceProgress(progress).length, 2);
 
   storage.setItem(OSCE_PROGRESS_STORAGE_KEY, "not-json");
-  assert.deepEqual(loadOsceProgress(storage), { version: 1, stations: {} });
+  assert.deepEqual(loadOsceProgress(storage), { version: 2, stations: {} });
+
+  const legacy = new Map<string, string>([
+    [
+      LEGACY_OSCE_PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        version: 1,
+        stations: {
+          [station.id]: {
+            practice: {
+              bestRating: "good",
+              bestComposite: 74,
+              attempts: 3,
+              completedAt: "2025-12-01T00:00:00Z",
+            },
+          },
+        },
+      }),
+    ],
+  ]);
+  const migrated = loadOsceProgress({
+    getItem: (key: string) => legacy.get(key) ?? null,
+    setItem: () => undefined,
+  });
+  assert.equal(migrated.stations[station.id]?.results["practice:legacy"]?.bestPercent, 74);
+  assert.equal(migrated.stations[station.id]?.attempts, 3);
+});
+
+test("runs the viva on its own clock and scores unanswered questions as zero", () => {
+  let state = endConsultation(room("practice"), station);
+  assert.equal(state.vivaSecondsRemaining, station.vivaSeconds);
+  state = answerExaminerQuestion(state, station, "exam_driving", ["stop_driving"]);
+  state = advanceVivaTime(state, station, station.vivaSeconds);
+  assert.equal(state.phase, "debrief");
+  assert.equal(state.vivaEndReason, "time");
+  assert.equal(state.examinerAnswers.filter((answer) => answer.unanswered).length, 2);
+  const marks = evaluateConversationAttempt(state, station);
+  assert.equal(marks.viva.answered, 1);
+
+  const learn = endConsultation(room("learn"), station);
+  assert.equal(advanceVivaTime(learn, station, 999).phase, "examiner_questions");
+  const early = finishViva(learn, station);
+  assert.equal(early.vivaEndReason, "student");
+  assert.equal(early.status, "complete");
+});
+
+test("records free-text viva grades from marking points", () => {
+  const state = endConsultation(room("exam"), station);
+  const next = answerExaminerQuestionText(state, station, {
+    questionId: "exam_driving",
+    responseText: "He must stop driving the bus until he has been assessed.",
+    followUpPrompt: null,
+    followUpText: null,
+    awardedPointIds: ["stop_driving"],
+    evidence: [{ pointId: "stop_driving", quote: "stop driving the bus" }],
+    feedback: "Clear and safe.",
+    uncertain: false,
+    marksAwarded: 3,
+  });
+  const answer = next.examinerAnswers.at(-1);
+  assert.equal(answer?.scorePercent, 100);
+  assert.equal(answer?.responseText?.startsWith("He must stop"), true);
+});
+
+test("applies a validated voice evaluation using real elapsed time", () => {
+  const state = room("practice");
+  const next = applyVoiceEvaluation(state, station, {
+    evaluationId: "eval-1",
+    elapsedSeconds: 200,
+    transcript: [
+      { turn: 1, speaker: "student", text: "Hello, I'm Sam, a medical student.", atSecond: 2 },
+      { turn: 2, speaker: "patient", text: "Morning, doctor.", atSecond: 5 },
+      {
+        turn: 3,
+        speaker: "student",
+        text: "Has it ever happened while you were resting?",
+        atSecond: 40,
+      },
+      { turn: 4, speaker: "patient", text: "Yes, two days ago sitting at home.", atSecond: 45 },
+    ],
+    awards: [
+      { itemId: "open_introduce", turn: 1, quote: "I'm Sam, a medical student", uncertain: false },
+      { itemId: "risk_pain_rest", turn: 3, quote: "while you were resting", uncertain: true },
+    ],
+    penalties: [],
+    turnRatings: [
+      { turn: 1, rating: "good" },
+      { turn: 3, rating: "good" },
+    ],
+    factsDisclosed: ["red_flag_rest_pain"],
+    matchedCardIds: ["opening_introduce", "symptom_pain_at_rest"],
+    cues: [],
+    curveball: { askedAtTurn: null, responseCardId: null },
+    unverified: [{ itemId: "risk_smoking", reason: "not found" }],
+    endConsultation: true,
+  });
+  assert.equal(next.phase, "examiner_questions");
+  assert.equal(next.remainingSeconds, station.clockSeconds - 200);
+  assert.equal(next.rapport, 58);
+  assert.ok(next.checklistAchievements["risk_pain_rest"]);
+  assert.equal(next.aiEvidence?.["risk_pain_rest"]?.uncertain, true);
+  assert.equal(next.interactions.filter((entry) => entry.source === "voice").length, 2);
+  assert.ok(!next.criticalFailIds.includes("critical_missed_rest_pain"));
+  const marks = evaluateConversationAttempt(next, station);
+  assert.equal(marks.uncertainCount, 2);
+  assert.ok(marks.formatsUsed.includes("voice"));
 });
 
 test("caps strong checklist performance at Borderline when rapport is poor", () => {

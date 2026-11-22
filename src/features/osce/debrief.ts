@@ -14,24 +14,6 @@ import type {
   OsceStation,
 } from "./schema.js";
 
-export const CHECKLIST_DOMAINS: readonly ChecklistDomain[] = [
-  "opening_and_consent",
-  "history_content",
-  "risk_and_red_flags",
-  "ice",
-  "communication",
-  "closing_and_safety",
-];
-
-export const CHECKLIST_DOMAIN_LABELS: Record<ChecklistDomain, string> = {
-  opening_and_consent: "Opening and consent",
-  history_content: "History content",
-  risk_and_red_flags: "Risk and red flags",
-  ice: "Ideas, concerns and expectations",
-  communication: "Communication",
-  closing_and_safety: "Closing and safety",
-};
-
 export type ChecklistReviewStatus = "found" | "missed" | "penalised";
 
 export interface ChecklistReviewItem {
@@ -132,12 +114,12 @@ export function createOsceDebrief(
   if (!state.finalResult) throw new Error("The OSCE debrief is only available after scoring.");
 
   const allChecklistItems = station.checklist.map((item) => checklistReview(state, item));
-  const checklistDomains = CHECKLIST_DOMAINS.map((domain) => {
+  const checklistDomains = station.rubricDomains.map(({ id: domain, label }) => {
     const items = allChecklistItems.filter((entry) => entry.item.domain === domain);
     return {
       domain,
-      label: CHECKLIST_DOMAIN_LABELS[domain],
-      score: state.finalResult!.score.domainScores[domain],
+      label,
+      score: state.finalResult!.score.domainScores[domain] ?? 0,
       foundCount: items.filter((entry) => entry.status === "found").length,
       items,
     };
@@ -185,9 +167,9 @@ export function createOsceDebrief(
     return {
       question,
       answer,
-      selectedLabels: question.options
-        .filter((option) => selected.has(option.id))
-        .map((option) => option.text),
+      selectedLabels: answer?.responseText
+        ? [answer.responseText, answer.followUpText ?? ""].filter(Boolean)
+        : question.options.filter((option) => selected.has(option.id)).map((option) => option.text),
       correctLabels: question.options
         .filter((option) => option.correct)
         .map((option) => option.text),

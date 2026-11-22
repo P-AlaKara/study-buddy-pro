@@ -76,15 +76,31 @@ function fact(
 }
 
 export const CHEST_TIGHTNESS_STATION: OsceStation = {
+  kind: "conversation",
   id: "osce_hx_001",
   type: "history_taking",
   reviewStatus: "needs_clinician_review",
   title: "Chest Tightness on the Stairs",
   setting: "Medical outpatient clinic",
+  scenario: {
+    specialty: "Medicine",
+    system: "Cardiovascular",
+    difficulty: "intermediate",
+    summary:
+      "Mr Daniel Otieno, 54, attends an outpatient clinic with three weeks of chest tightness he thinks is indigestion.",
+    objectives: [
+      "Structure a focused chest-pain history",
+      "Recognise unstable features and cardiovascular risk",
+      "Respond to cues and give an honest, safe explanation",
+    ],
+  },
   clockSeconds: 480,
   readingSeconds: 60,
+  vivaSeconds: 120,
   candidateInstructions:
     "You are a medical student in an outpatient clinic. Take a focused history from Mr Daniel Otieno, who has attended because of chest tightness. Do not examine the patient. You will be asked three questions by the examiner when the consultation ends.",
+  stationTask: "Take a focused history of the presenting complaint.",
+  restrictions: ["Do not examine the patient.", "No investigation results are available."],
   examinerNote: "Candidates should not examine the patient in this station.",
   patient: {
     name: "Mr Daniel Otieno",
@@ -247,6 +263,23 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
       "ideas_concerns_expectations",
     ),
   },
+  categories: [
+    { id: "opening", label: "Opening" },
+    { id: "presenting_complaint", label: "Presenting complaint" },
+    { id: "history_of_symptom", label: "History of symptom" },
+    { id: "past_and_drug_history", label: "Past & drug history" },
+    { id: "family_and_social", label: "Family & social" },
+    { id: "communicate", label: "Communicate" },
+    { id: "closing", label: "Closing" },
+  ],
+  rubricDomains: [
+    { id: "opening_and_consent", label: "Introduction and consent" },
+    { id: "history_content", label: "History structure and relevant questions" },
+    { id: "risk_and_red_flags", label: "Red flags and risk factors" },
+    { id: "ice", label: "Patient perspective (ideas, concerns, expectations)" },
+    { id: "communication", label: "Communication and rapport" },
+    { id: "closing_and_safety", label: "Summary and safe next steps" },
+  ],
   clinicalInterpretation: {
     intendedDiagnosis:
       "Crescendo angina with a recent episode at rest, concerning for unstable angina or acute coronary syndrome.",
@@ -279,6 +312,7 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
       category: "opening",
       label: "Clean your hands before greeting the patient.",
       style: "closed",
+      inputKind: "clinical_action",
       qualityTag: "professional opening",
       timeCostSec: 8,
       replies: {
@@ -582,6 +616,7 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
       satisfies: ["risk_pain_rest"],
       rapportDelta: 1,
       examinerReaction: "slight_frown",
+      expression: "anxious",
     }),
     card({
       id: "symptom_syncope_palpitations",
@@ -1037,6 +1072,7 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
       satisfies: ["comm_cue_father", "comm_empathy"],
       rapportDelta: 10,
       examinerReaction: "impressed",
+      expression: "tearful",
     }),
     card({
       id: "cue_income_pickup",
@@ -1627,6 +1663,7 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
   examinerQuestions: [
     {
       id: "exam_differential",
+      focus: "differentials",
       prompt:
         "Which diagnoses are most important to consider from this history? Select all that apply.",
       type: "multi",
@@ -1662,6 +1699,7 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
     },
     {
       id: "exam_investigations",
+      focus: "investigations",
       prompt:
         "Which immediate assessments or investigations are appropriate today? Select all that apply.",
       type: "multi",
@@ -1694,6 +1732,7 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
     },
     {
       id: "exam_driving",
+      focus: "safety",
       prompt: "What is the most important immediate safety consideration related to his job?",
       type: "single",
       options: [
@@ -1812,9 +1851,22 @@ export const CHEST_TIGHTNESS_STATION: OsceStation = {
       borderlineIfCommunicationBelow: 40,
     },
   },
+  standardSetting: { passMarkApproved: false },
   idleDrift: {
     startsAfterRealSeconds: 20,
     realSecondsPerSimulatedSecond: 2,
     pausedInLearn: true,
+  },
+  voice: {
+    voice: "ash",
+    speakingStyle:
+      "A practical Kenyan bus driver in his fifties. Speaks plainly in short sentences, downplays symptoms at first, and becomes quietly anxious when his heart or his father is mentioned.",
+    expressionCues: [
+      { expression: "worried", keywords: ["heart", "father", "die", "dying", "scared", "afraid"] },
+      { expression: "anxious", keywords: ["resting", "sitting at home", "fifteen minutes"] },
+      { expression: "in_pain", keywords: ["tight", "pressure", "band"] },
+      { expression: "relieved", keywords: ["thank you", "that helps", "okay, doctor"] },
+      { expression: "guarded", keywords: ["indigestion", "probably nothing", "i'm fine"] },
+    ],
   },
 };

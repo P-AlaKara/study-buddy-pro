@@ -49,7 +49,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { ActingStudent } from "@/components/study-app";
 import { listOsceProgress, loadOsceProgress } from "@/features/osce/progress";
-import { OSCE_STATIONS } from "@/features/osce/stations";
+import { OSCE_SCENARIOS } from "@/features/osce/catalog";
+import { STATION_TYPE_META } from "@/features/osce/components/station-type-meta";
 import type { Json } from "@/integrations/supabase/types";
 
 const LEVELS = [0, 250, 600, 1100, 1800, 2700, 3800, 5100, 6600, 8300, 10200];
@@ -226,12 +227,14 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
     const timer = window.setTimeout(async () => {
       setLoading(true);
       const searchText = query.trim().toLowerCase();
-      const matchingStations = OSCE_STATIONS.filter((station) =>
+      const matchingStations = OSCE_SCENARIOS.filter((station) =>
         [
           station.title,
           station.setting,
-          station.type.replaceAll("_", " "),
-          station.patient.name,
+          STATION_TYPE_META[station.type].label,
+          station.scenario.specialty,
+          station.scenario.system,
+          station.kind === "conversation" ? station.patient.name : "",
         ].some((value) => value.toLowerCase().includes(searchText)),
       ).slice(0, 6);
       const result = await searchLibrary({ data: { term: searchText } });
@@ -269,8 +272,8 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
             items: matchingStations.map((station) => ({
               id: station.id,
               title: station.title,
-              detail: `History taking · ${station.setting}`,
-              href: `/osce/${station.id}?mode=learn`,
+              detail: `${STATION_TYPE_META[station.type].label} · ${station.setting}`,
+              href: `/osce/${station.id}`,
             })),
           },
           {
