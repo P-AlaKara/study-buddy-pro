@@ -17,7 +17,7 @@ export const Route = createFileRoute("/labs/anatomy")({
       {
         name: "description",
         content:
-          "Explore an interactive, university-level 3D human anatomy model: search structures, toggle systems, isolate and explode the body.",
+          "Explore an interactive 3D human anatomy model by body region, system or search: peel back layers, follow related anatomy, and separate structures to see how they fit together.",
       },
     ],
   }),

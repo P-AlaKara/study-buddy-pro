@@ -1,300 +1,569 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "@tanstack/react-router";
 import {
-  ArrowUpRight,
-  ChevronRight,
-  Focus,
+  Compass,
   HeartPulse,
   Info,
-  Layers3,
-  Loader2,
-  Pause,
+  Map as MapIcon,
+  PanelLeftOpen,
+  PanelRightOpen,
   RotateCcw,
-  RotateCw,
-  Search,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ATLAS_MANIFEST_URL } from "./config";
+import { ATLAS_MANIFEST_URL, SUPPLEMENT_MANIFEST_URLS } from "./config";
+import type { Atlas, SupplementManifest, SystemId } from "./engine/anatomy";
+import { mergeAtlas } from "./catalog/merge";
+import type { LabelSpec, LoadStatus, ViewerHandle, ViewInsets } from "./engine/viewer-types";
+import { buildCatalog, getStructure, resolveSameSide, type Catalog } from "./catalog/catalog";
+import { buildSearchIndex, type SearchIndex } from "./catalog/search";
+import { isLateralRegion, type SideFilter } from "./catalog/regions";
+import { CONTENT_RECORDS } from "./content/records";
+import { registerContentReferences } from "./content/resolve";
 import {
-  EXPLANATIONS,
-  SYSTEMS,
-  explanation,
-  type Atlas,
-  type Concept,
-  type SceneState,
-  type SystemId,
-  type View,
-} from "./engine/anatomy";
+  contextParts,
+  createWorkspaceReducer,
+  INITIAL_WORKSPACE,
+  inventoryParts,
+  resolveRender,
+  scenePartSet,
+  spatialSupport,
+  type WorkspaceAction,
+  type WorkspaceState,
+} from "./state/workspace";
+import {
+  regionScene,
+  sceneCrumbs,
+  sceneForStructure,
+  structureScene,
+  systemScene,
+} from "./state/scenes";
+import { BodyMap } from "./ui/body-map";
+import { InfoPanel } from "./ui/info-panel";
+import { LeftPanel, type LeftTab } from "./ui/left-panel";
+import type { ExplorerActions } from "./ui/types";
+import { ModeDock, OrientationCube, SceneStatus, ViewToolbar } from "./ui/viewport-controls";
 import { AnatomyCredits } from "./credits";
 import { AnatomyTour } from "./tour";
+import { hasSeenTour } from "./tour-storage";
 import "./anatomy-lab.css";
 
-// The Three.js engine (and the `three` bundle) only loads once the atlas is ready,
-// keeping it out of the initial route chunk.
-const AnatomyScene = lazy(() => import("./engine/scene"));
+// The Three.js engine (and the `three` bundle) only loads when the first scene opens; the body map
+// landing needs no geometry at all.
+const loadViewer = () => import("./engine/scene");
+const AnatomyViewer = lazy(loadViewer);
 
-// New sessions open on an empty stage — no systems, no selection, explode at zero — so the
-// student chooses where to begin instead of facing the whole body at once.
-const INITIAL: SceneState = {
-  explode: 0,
-  visible: [],
-  selected: [],
-  isolateSet: [],
-  isolate: false,
-  view: "three-quarter",
-  rotate: false,
-  reset: 0,
-};
-
-const DEFAULT_SUGGESTIONS = [
-  "heart",
-  "brain",
-  "liver",
-  "stomach",
-  "spleen",
-  "pancreas",
-  "urinary bladder",
-  "trachea",
-];
-
-const ORGAN_PRESET: SystemId[] = [
-  "cardiac",
-  "respiratory",
-  "digestive",
-  "urinary",
-  "endocrine",
-  "reproductive",
-];
-
-const VIEW_LABELS: Record<View, string> = {
-  "three-quarter": "¾",
-  front: "F",
-  side: "S",
-  back: "B",
-};
+type CameraIntent = { focus?: string[]; frame?: boolean; context?: boolean };
 
 export function AnatomyLab() {
-  const searchInput = useRef<HTMLInputElement>(null);
-  const [atlas, setAtlas] = useState<Atlas | null>(null);
-  const [state, setState] = useState<SceneState>(INITIAL);
-  const [progress, setProgress] = useState(0);
-  const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
-  const [chosen, setChosen] = useState<Concept | null>(null);
-  const [credits, setCredits] = useState(false);
-  const [mobilePanel, setMobilePanel] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
   const isMobile = useIsMobile();
+  const searchRef = useRef<HTMLInputElement>(null);
+  const viewer = useRef<ViewerHandle | null>(null);
+  const [atlas, setAtlas] = useState<Atlas | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [index, setIndex] = useState<SearchIndex | null>(null);
+  const [manifestError, setManifestError] = useState("");
+  const [viewerError, setViewerError] = useState<{
+    kind: "webgl" | "context";
+    message: string;
+  } | null>(null);
+  const [viewerKey, setViewerKey] = useState(0);
+  const [viewerReady, setViewerReady] = useState(false);
+  // The renderer mounts with the first scene and then stays mounted (hidden under the body map),
+  // so opening panels or returning to the map never tears down loaded geometry.
+  const [viewerWanted, setViewerWanted] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [load, setLoad] = useState<LoadStatus>({ pending: 0, required: 0, failed: false });
+  const [credits, setCredits] = useState(false);
+  const [tour, setTour] = useState(false);
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<LeftTab>("regions");
+  const [leftOpen, setLeftOpen] = useState(
+    () => typeof window === "undefined" || window.innerWidth >= 1100,
+  );
+  const [infoOpen, setInfoOpen] = useState(true);
+  const [sheet, setSheet] = useState<null | "explore" | "info">(null);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [size, setSize] = useState({ w: 1280, h: 800 });
 
-  // Load the catalogue manifest. Geometry chunks stream in separately inside the scene.
+  // Reducer bound to the catalogue once it exists (pure transitions — see state/workspace.ts).
+  const reducer = useRef<((s: WorkspaceState, a: WorkspaceAction) => WorkspaceState) | null>(null);
+  const [state, dispatch] = useReducer(
+    (s: WorkspaceState, a: WorkspaceAction) => (reducer.current ? reducer.current(s, a) : s),
+    INITIAL_WORKSPACE,
+  );
+  const intent = useRef<CameraIntent | null>(null);
+
+  // ------------------------------------------------------------------ data
   useEffect(() => {
     const abort = new AbortController();
-    setProgress(0);
-    setError("");
-    setAtlas(null);
-    setChosen(null);
-    setState(INITIAL);
-    fetch(ATLAS_MANIFEST_URL, { signal: abort.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error("The anatomy catalogue could not be loaded.");
-        return r.json();
-      })
-      .then((data) => setAtlas(data as Atlas))
+    setManifestError("");
+    const base = fetch(ATLAS_MANIFEST_URL, { signal: abort.signal }).then((r) => {
+      if (!r.ok) throw new Error("The anatomy catalogue could not be loaded.");
+      return r.json() as Promise<Atlas>;
+    });
+    // Supplements are optional: a failure only removes that extra geometry.
+    const extras = Promise.all(
+      SUPPLEMENT_MANIFEST_URLS.map((url) =>
+        fetch(url, { signal: abort.signal })
+          .then((r) => (r.ok ? (r.json() as Promise<SupplementManifest>) : null))
+          .catch(() => null),
+      ),
+    );
+    Promise.all([base, extras])
+      .then(([atlasData, supplements]) =>
+        setAtlas(
+          mergeAtlas(
+            atlasData,
+            supplements.filter((x): x is SupplementManifest => !!x),
+          ),
+        ),
+      )
       .catch((e: unknown) => {
-        if (e instanceof Error && e.name !== "AbortError") setError(e.message);
+        if (e instanceof Error && e.name !== "AbortError") setManifestError(e.message);
       });
     return () => abort.abort();
   }, [reloadKey]);
 
-  // Press "/" to jump to the structure search.
+  useEffect(() => {
+    if (!atlas) return;
+    // Let the body map paint first; the catalogue build is a one-off ~100–300 ms task.
+    const t = window.setTimeout(() => {
+      const c = buildCatalog(atlas);
+      registerContentReferences(c);
+      reducer.current = createWorkspaceReducer(c);
+      setCatalog(c);
+      setIndex(
+        buildSearchIndex(
+          c,
+          CONTENT_RECORDS.map((r) => ({
+            id: r.id,
+            name: r.name,
+            aliases: r.aliases,
+          })),
+        ),
+      );
+      // Warm the renderer bundle in the background so the first scene opens quickly.
+      void loadViewer();
+      if (!hasSeenTour()) window.setTimeout(() => setTour(true), 600);
+    }, 30);
+    return () => window.clearTimeout(t);
+  }, [atlas]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReducedMotion(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    const resize = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    resize();
+    window.addEventListener("resize", resize);
+    return () => {
+      mq.removeEventListener("change", update);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+
+  // ------------------------------------------------------------------ derived render state
+  const render = useMemo(() => (catalog ? resolveRender(catalog, state) : null), [catalog, state]);
+  const spatial = useMemo(
+    () => (catalog && render ? spatialSupport(catalog, render.visible) : null),
+    [catalog, render],
+  );
+  const inventory = useMemo(
+    () =>
+      catalog && render
+        ? inventoryParts(catalog, { ...state, mode: "assembled" }, render.visible)
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recomputed from the render result
+    [catalog, render],
+  );
+  const required = useMemo(
+    () => [...scenePartSet(state)],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the scene and its additions matter
+    [state.scene, state.extraParts],
+  );
+  // Until the viewer acknowledges a new set of required parts, treat the scene as loading so the
+  // status never flickers to "ready" with nothing on screen.
+  useEffect(() => {
+    if (required.length) setLoad((l) => ({ ...l, pending: Math.max(1, l.pending), failed: false }));
+  }, [required]);
+  const labels = useMemo<LabelSpec[]>(() => {
+    if (!catalog || !state.labels) return [];
+    const out: LabelSpec[] = [];
+    if (state.selectedId) {
+      const parts = contextParts(catalog, state, state.selectedId);
+      if (parts.length)
+        out.push({
+          key: "sel",
+          text: getStructure(catalog, state.selectedId)!.name,
+          parts,
+          tone: "selected",
+        });
+    }
+    if (state.relatedId) {
+      const parts = contextParts(catalog, state, state.relatedId);
+      if (parts.length)
+        out.push({
+          key: "rel",
+          text: getStructure(catalog, state.relatedId)!.name,
+          parts,
+          tone: "related",
+        });
+    }
+    return out;
+  }, [catalog, state]);
+  const nameOf = useCallback(
+    (i: number) =>
+      catalog
+        ? (catalog.structures.get(catalog.partStructure[i]!)?.name ?? catalog.parts[i]!.name)
+        : "",
+    [catalog],
+  );
+  const inventoryRank = useCallback(
+    (p: Atlas["parts"][number]) =>
+      [
+        "skeletal",
+        "connective",
+        "muscular",
+        "arterial",
+        "venous",
+        "nervous",
+        "cardiac",
+        "respiratory",
+        "digestive",
+        "urinary",
+        "reproductive",
+        "endocrine",
+        "lymphatic",
+        "sensory",
+        "integumentary",
+      ].indexOf(p.system),
+    [],
+  );
+
+  // ------------------------------------------------------------------ layout
+  const selected = state.selectedId;
+  const infoVisible = !!selected && (isMobile ? sheet === "info" : infoOpen);
+  const insets = useMemo<ViewInsets>(() => {
+    if (isMobile)
+      return {
+        left: 8,
+        right: 8,
+        top: 64,
+        bottom: sheet ? Math.round(size.h * 0.52) : 132,
+      };
+    return {
+      left: leftOpen ? 340 : 72,
+      right: (infoVisible ? 380 : 16) + 72,
+      top: 80,
+      bottom: 128,
+    };
+  }, [isMobile, sheet, size.h, leftOpen, infoVisible]);
+
+  // ------------------------------------------------------------------ camera intents
+  useEffect(() => {
+    const v = viewer.current;
+    const i = intent.current;
+    if (!v || !i || !catalog || !viewerReady) return;
+    intent.current = null;
+    const focusParts = (i.focus ?? []).flatMap((id) => contextParts(catalog, state, id));
+    if (i.frame && state.scene) {
+      v.frame(focusParts.length ? focusParts : state.scene.parts, state.scene.view);
+    } else if (focusParts.length)
+      v.focus(focusParts, i.context && render ? { context: [...render.visible] } : undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `render` is derived from `state`
+  }, [state, catalog, viewerReady]);
+
+  useEffect(() => {
+    if (state.scene) setViewerWanted(true);
+  }, [state.scene]);
+
+  // Below 1200 px only one side panel is open at a time, so the model keeps a usable stage.
+  const narrow = !isMobile && size.w < 1200;
+  useEffect(() => {
+    if (narrow && leftOpen && infoOpen && selected) setLeftOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when width changes
+  }, [narrow]);
+
+  // A newly selected structure re-opens a collapsed information panel.
+  useEffect(() => {
+    if (selected) {
+      setInfoOpen(true);
+      if (narrow) setLeftOpen(false);
+      if (isMobile) setSheet((s) => (s === "explore" ? s : "info"));
+    } else if (isMobile) setSheet((s) => (s === "info" ? null : s));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to selection changes only
+  }, [selected, isMobile]);
+
+  // ------------------------------------------------------------------ actions
+  const actions = useMemo<ExplorerActions>(() => {
+    const openScene = (scene: ReturnType<typeof regionScene> | null, focus?: string[]) => {
+      if (!scene) return;
+      dispatch({ type: "loadScene", scene, keepSelection: true });
+      intent.current = { frame: true, ...(focus ? { focus } : {}) };
+      setTab((t) => (t === "regions" || t === "systems" ? t : "regions"));
+    };
+    return {
+      dispatch,
+      openRegion(regionId, side) {
+        if (!catalog) return;
+        const current = state.scene?.side;
+        const s: SideFilter =
+          side ??
+          (current && current !== "both"
+            ? current
+            : isLateralRegion(catalog.regions, regionId)
+              ? "right"
+              : "both");
+        const scene = regionScene(catalog, regionId, s);
+        const node = catalog.regions.nodes.get(regionId);
+        openScene(scene);
+        if (node?.contentId) dispatch({ type: "select", id: node.contentId });
+        if (isMobile) setSheet(null);
+      },
+      openSystem(systemId: SystemId) {
+        if (!catalog) return;
+        openScene(systemScene(catalog, systemId));
+        if (isMobile) setSheet(null);
+      },
+      openStructureScene(id) {
+        if (!catalog) return;
+        openScene(structureScene(catalog, id));
+        dispatch({ type: "select", id });
+        if (isMobile) setSheet(null);
+      },
+      choose(id, opts) {
+        if (!catalog) return;
+        let target = id;
+        // In a one-sided scene, a side-less pick resolves to the same side.
+        const side = state.scene?.side;
+        if (side === "left" || side === "right") target = resolveSameSide(catalog, id, side);
+        if (!state.scene) {
+          const scene = sceneForStructure(catalog, target);
+          if (scene) {
+            dispatch({ type: "loadScene", scene });
+            intent.current = { frame: true, focus: [target] };
+          }
+        } else if (opts?.focus) intent.current = { focus: [target] };
+        dispatch({ type: "select", id: target, pushHistory: opts?.pushHistory ?? false });
+        setQuery("");
+        if (isMobile) setSheet("info");
+      },
+      follow(id) {
+        if (!catalog) return;
+        const prev = state.selectedId;
+        const side = state.scene?.side;
+        const target =
+          side === "left" || side === "right" ? resolveSameSide(catalog, id, side) : id;
+        dispatch({ type: "select", id: target, pushHistory: true });
+        intent.current = { focus: prev ? [prev, target] : [target] };
+      },
+      showRelationship(id) {
+        const side = state.scene?.side;
+        const target =
+          id && catalog && (side === "left" || side === "right")
+            ? resolveSameSide(catalog, id, side)
+            : id;
+        dispatch({ type: "showRelationship", id: target });
+        if (target && state.selectedId) intent.current = { focus: [state.selectedId, target] };
+      },
+      focusSelected() {
+        if (!catalog || !state.selectedId) return;
+        const parts = contextParts(catalog, state, state.selectedId);
+        if (parts.length) viewer.current?.focus(parts);
+      },
+      showInContext() {
+        if (!state.selectedId) return;
+        dispatch({ type: "setMode", mode: "assembled" });
+        // Applied after the mode change renders, so the viewer frames the assembled position.
+        intent.current = { focus: [state.selectedId], context: true };
+      },
+      setSide(side) {
+        if (!catalog || !state.scene?.regionId) return;
+        openScene(regionScene(catalog, state.scene.regionId, side));
+      },
+      backToMap() {
+        dispatch({ type: "closeScene" });
+        setAutoRotate(false);
+        setSheet(null);
+      },
+    };
+  }, [catalog, state, isMobile]);
+
+  // ------------------------------------------------------------------ keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.key === "/" &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement)
-      ) {
+      const typing =
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement;
+      if (e.key === "/" && !typing) {
         e.preventDefault();
-        setMobilePanel(true);
-        searchInput.current?.focus();
+        if (isMobile) setSheet("explore");
+        else setLeftOpen(true);
+        window.setTimeout(() => searchRef.current?.focus(), 0);
+      } else if (e.key === "Escape" && !typing) {
+        if (state.isolation) dispatch({ type: "exitIsolation" });
+        else if (state.relatedId) dispatch({ type: "showRelationship", id: null });
+        else if (state.selectedId) dispatch({ type: "select", id: null });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [isMobile, state.isolation, state.relatedId, state.selectedId]);
 
-  const parts = useMemo(() => new Map(atlas?.parts.map((p) => [p.id, p])), [atlas]);
-  const counts = useMemo(
-    () =>
-      Object.fromEntries(
-        SYSTEMS.map((s) => [s.id, atlas?.parts.filter((p) => p.system === s.id).length ?? 0]),
-      ) as Record<SystemId, number>,
-    [atlas],
+  const crumbs = catalog ? sceneCrumbs(catalog, state.scene) : [];
+  const loading = !!state.scene && load.pending > 0 && !load.failed;
+  const showMap = !state.scene;
+  const spatialReason = spatial && !spatial.supported ? spatial.reason : null;
+  const openSearch = () => {
+    if (isMobile) setSheet("explore");
+    else setLeftOpen(true);
+    window.setTimeout(() => searchRef.current?.focus(), 0);
+  };
+
+  const left = catalog ? (
+    <LeftPanel
+      catalog={catalog}
+      state={state}
+      actions={actions}
+      index={index}
+      tab={tab}
+      setTab={setTab}
+      query={query}
+      setQuery={setQuery}
+      searchRef={searchRef}
+      onCollapse={() => (isMobile ? setSheet(null) : setLeftOpen(false))}
+      mobile={isMobile}
+    />
+  ) : (
+    <p className="al-empty" role="status">
+      {manifestError || "Preparing the anatomy catalogue…"}
+    </p>
   );
-  const activeSystems = SYSTEMS.filter((s) => counts[s.id] > 0);
-  const selectedParts = state.selected.map((id) => parts.get(id)).filter((p) => !!p);
-  const selected = selectedParts[0];
-  const system = SYSTEMS.find((s) => s.id === selected?.system);
-  const visibleCount =
-    atlas?.parts.filter((p) =>
-      state.isolate
-        ? state.isolateSet.includes(p.id)
-        : state.visible.includes(p.system) || state.selected.includes(p.id),
-    ).length ?? 0;
-
-  const results = useMemo(() => {
-    if (!atlas) return [];
-    const term = query.toLowerCase().trim();
-    if (!term)
-      return DEFAULT_SUGGESTIONS.map((name) =>
-        atlas.concepts.find((c) => c.name.toLowerCase() === name),
-      ).filter((x): x is Concept => !!x);
-    return atlas.concepts
-      .filter((c) => c.name.toLowerCase().includes(term) || c.id.toLowerCase().includes(term))
-      .sort((a, b) => a.name.length - b.name.length)
-      .slice(0, 80);
-  }, [atlas, query]);
-
-  const detailOpen = selectedParts.length > 0;
-
-  const choose = (c: Concept) => {
-    setChosen(c);
-    setState((s) => ({
-      ...s,
-      selected: c.elements,
-      isolate: false,
-      isolateSet: [],
-      rotate: false,
-    }));
-    if (isMobile) setMobilePanel(false);
-  };
-  // Clicking a structure in the 3D view only selects it for inspection. It must never exit
-  // isolation or restore the full body — so `isolate`/`isolateSet` are left untouched here.
-  const choosePart = (id: string) => {
-    const p = parts.get(id);
-    if (!p) return;
-    setChosen({ id: p.conceptId, name: p.name, elements: [id] });
-    setState((s) => ({ ...s, selected: [id], rotate: false }));
-  };
-  const toggleSystem = (id: SystemId) =>
-    setState((s) => {
-      const visible = s.visible.includes(id)
-        ? s.visible.filter((x) => x !== id)
-        : [...s.visible, id];
-      // Drop any selected part whose system is no longer shown, so the detail panel never
-      // lingers on a hidden structure. Toggling a system also leaves isolation.
-      const selected = s.selected.filter((pid) => {
-        const p = parts.get(pid);
-        return p && visible.includes(p.system);
-      });
-      return {
-        ...s,
-        visible,
-        isolate: false,
-        isolateSet: [],
-        selected,
-        explode: visible.length === 0 ? 0 : s.explode,
-      };
-    });
-  const soloSystem = (id: SystemId) =>
-    setState((s) => ({ ...s, visible: [id], isolate: false, isolateSet: [], selected: [] }));
-  const clearSelection = () => {
-    setState((s) => ({ ...s, selected: [], isolate: false, isolateSet: [] }));
-    setChosen(null);
-  };
-  const reset = () => {
-    setState((s) => ({ ...INITIAL, reset: s.reset + 1 }));
-    setChosen(null);
-    setQuery("");
-  };
-
-  const caption = state.isolate
-    ? (chosen?.name ?? "Selected structure")
-    : visibleCount === 0
-      ? ""
-      : state.explode > 0.95
-        ? "Anatomical inventory"
-        : state.explode > 0.05
-          ? "Separated structures"
-          : "Adult human · male";
-
-  // The empty stage shows a quiet instruction instead of a model, once loading is done.
-  const showEmpty =
-    !!atlas && progress === 100 && !error && !state.isolate && visibleCount === 0 && !detailOpen;
-
-  const allOn =
-    activeSystems.length > 0 && activeSystems.every((x) => state.visible.includes(x.id));
-  const skeletonOn = state.visible.length === 1 && state.visible[0] === "skeletal";
-  const organsOn =
-    state.visible.length === ORGAN_PRESET.length &&
-    ORGAN_PRESET.every((id) => state.visible.includes(id));
 
   return (
-    <div className="anatomy-lab">
-      {atlas && (
+    <div
+      className="anatomy-lab"
+      data-mobile={isMobile}
+      style={
+        {
+          "--al-inset-left": `${insets.left}px`,
+          "--al-inset-right": `${insets.right}px`,
+        } as CSSProperties
+      }
+    >
+      {viewerWanted && catalog && atlas && render && !viewerError && (
         <Suspense fallback={null}>
-          <AnatomyScene
-            atlas={atlas}
-            state={{ ...state, inspectorOpen: detailOpen }}
-            onSelect={choosePart}
-            onProgress={(n) => {
-              setProgress(n);
-              if (n === 100) setError("");
+          <AnatomyViewer
+            key={viewerKey}
+            ref={(h) => {
+              viewer.current = h;
+              // Dev-only handle for automated QA (stripped from production builds).
+              if (import.meta.env.DEV)
+                (window as unknown as Record<string, unknown>)["__anatomyViewer"] = h;
+              if (h && !viewerReady) setViewerReady(true);
             }}
-            onError={setError}
+            parts={catalog.parts}
+            chunks={atlas.chunks}
+            required={required}
+            render={render}
+            mode={state.mode}
+            explode={state.explode}
+            spatialGroups={spatial?.supported ? spatial.groups : null}
+            inventory={inventory}
+            inventoryRank={inventoryRank}
+            labels={labels}
+            hoverLabels={state.labels && !isMobile}
+            autoRotate={autoRotate}
+            insets={insets}
+            reducedMotion={reducedMotion}
+            nameOf={nameOf}
+            onPick={(i) => {
+              if (i === null) return;
+              const sid = catalog.partStructure[i]!;
+              dispatch({ type: "select", id: sid, pushHistory: true });
+            }}
+            onLoad={setLoad}
+            onError={(kind, message) => setViewerError({ kind, message })}
           />
         </Suspense>
       )}
-      <div className="al-vignette" />
+      <div className="al-vignette" aria-hidden />
 
-      {showEmpty && (
-        <div className="al-empty-state" role="status">
-          <p className="al-empty-title">Select an anatomical system to begin exploring.</p>
-          <p className="al-empty-sub">
-            Use the panel on the left to display systems or explore individual structures.
-          </p>
-        </div>
-      )}
-
-      {/* Top bar: Medley identity + feature actions (no duplicate main nav). */}
+      {/* ------------------------------------------------------------ top bar */}
       <header className="identity">
         <div className="al-brand">
           <Link to="/" className="al-logo" aria-label="Back to Medley home">
             <span className="al-logo-mark">
-              <HeartPulse size={21} strokeWidth={2.5} />
+              <HeartPulse size={20} strokeWidth={2.5} />
             </span>
-            <span className="hidden sm:inline">
+            <span className="al-logo-word">
               medley<span style={{ color: "var(--pink)" }}>.</span>
             </span>
           </Link>
-          <div className="al-title">
-            <div className="al-eyebrow">
-              <span className="al-status-dot" /> Anatomy Lab
-            </div>
-            <h1>
-              3D Explorer
-              <Badge variant="outline" className="text-[10px]">
-                BodyParts3D
-              </Badge>
-            </h1>
-          </div>
+          <nav className="al-crumbs" aria-label="Breadcrumb">
+            <ol>
+              <li>
+                <Link to="/labs">Anatomy Lab</Link>
+              </li>
+              <li>
+                {state.scene ? (
+                  <button type="button" className="al-crumb-btn" onClick={actions.backToMap}>
+                    3D Explorer
+                  </button>
+                ) : (
+                  <span aria-current="page">3D Explorer</span>
+                )}
+              </li>
+              {crumbs.map((c, i) => (
+                <li key={c} aria-current={i === crumbs.length - 1 ? "page" : undefined}>
+                  {c}
+                </li>
+              ))}
+            </ol>
+          </nav>
         </div>
         <div className="al-topactions">
+          {state.scene && (
+            <Button variant="secondary" size="sm" className="al-topbtn" onClick={actions.backToMap}>
+              <MapIcon size={16} />
+              <span className="hidden sm:inline">Body map</span>
+            </Button>
+          )}
           <Button
             variant="secondary"
             size="sm"
-            className="bg-card shadow-sm"
+            className="al-topbtn hidden sm:inline-flex"
+            onClick={() => setTour(true)}
+            aria-label="Take the Anatomy Lab tour"
+          >
+            <Compass size={16} />
+            <span className="hidden lg:inline">Tour</span>
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="al-topbtn"
             onClick={() => setCredits(true)}
           >
             <Info size={16} />
             <span className="hidden sm:inline">Sources &amp; credits</span>
           </Button>
-          <Button variant="secondary" size="icon" className="bg-card shadow-sm" asChild>
+          <Button variant="secondary" size="icon" className="al-topbtn" asChild>
             <Link to="/labs" aria-label="Exit the Anatomy Lab">
               <X size={18} />
             </Link>
@@ -302,410 +571,199 @@ export function AnatomyLab() {
         </div>
       </header>
 
-      {/* Left: search + anatomical systems */}
-      {isMobile && mobilePanel && (
+      {/* ------------------------------------------------------------ left panel */}
+      {!isMobile &&
+        (leftOpen ? (
+          <aside className="al-left al-panel" aria-label="Anatomy navigation">
+            {left}
+          </aside>
+        ) : (
+          <button
+            type="button"
+            className="al-rail al-panel"
+            onClick={() => {
+              setLeftOpen(true);
+              if (narrow) setInfoOpen(false);
+            }}
+            aria-label="Open navigation panel"
+            title="Open navigation"
+          >
+            <PanelLeftOpen size={18} />
+          </button>
+        ))}
+
+      {/* ------------------------------------------------------------ landing */}
+      {showMap && (
+        <div className="al-landing" data-left={!isMobile && leftOpen}>
+          {manifestError ? (
+            <div className="al-status error" role="alert">
+              <span>{manifestError}</span>
+              <button
+                type="button"
+                className="al-action"
+                onClick={() => setReloadKey((k) => k + 1)}
+              >
+                <RotateCcw size={14} /> Try again
+              </button>
+            </div>
+          ) : (
+            <BodyMap
+              ready={!!catalog}
+              onChoose={(c) => actions.openRegion(c.regionId, c.side)}
+              onBrowseSystems={() => {
+                setTab("systems");
+                if (isMobile) setSheet("explore");
+                else setLeftOpen(true);
+              }}
+              onSearch={openSearch}
+              onNeuro={() => actions.openRegion("neuro")}
+            />
+          )}
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------ viewport chrome */}
+      {state.scene && !viewerError && (
+        <>
+          <div className="al-viewcol" data-info={infoVisible && !isMobile}>
+            <OrientationCube viewer={viewer} ready={viewerReady} />
+            {catalog && (
+              <ViewToolbar
+                catalog={catalog}
+                state={state}
+                actions={actions}
+                viewer={viewer}
+                autoRotate={autoRotate}
+                setAutoRotate={setAutoRotate}
+                mobile={isMobile}
+              />
+            )}
+          </div>
+          {catalog && (
+            <ModeDock
+              catalog={catalog}
+              state={state}
+              actions={actions}
+              spatialReason={spatialReason}
+              mobile={isMobile}
+              compact={!isMobile && size.w - insets.left - insets.right < 560}
+              onOpenExplore={() => setSheet("explore")}
+            />
+          )}
+          <SceneStatus
+            loading={loading}
+            failed={load.failed}
+            label={state.scene.label}
+            onRetry={() => viewer.current?.retry()}
+            onCancel={actions.backToMap}
+          />
+          {state.isolation && (
+            <div className="al-isolation-pill" role="status">
+              Isolated: <strong>{state.isolation.label}</strong>
+              <button
+                type="button"
+                className="al-link-btn"
+                onClick={() => dispatch({ type: "exitIsolation" })}
+              >
+                Exit isolation
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {viewerError && (
+        <div className="al-status error webgl" role="alert">
+          <strong>{viewerError.kind === "webgl" ? "3D view unavailable" : "3D view paused"}</strong>
+          <span>{viewerError.message}</span>
+          <span>
+            You can still browse regions, systems and search, and read anatomical information for
+            any structure.
+          </span>
+          {viewerError.kind === "context" && (
+            <button
+              type="button"
+              className="al-action"
+              onClick={() => {
+                setViewerError(null);
+                setViewerReady(false);
+                setViewerKey((k) => k + 1);
+              }}
+            >
+              <RotateCcw size={14} /> Restart the 3D view
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ------------------------------------------------------------ right information panel */}
+      {!isMobile &&
+        selected &&
+        catalog &&
+        (infoOpen ? (
+          <aside className="detail-sheet al-panel" aria-label="Selected structure">
+            <InfoPanel
+              catalog={catalog}
+              state={state}
+              actions={actions}
+              onCollapse={() => setInfoOpen(false)}
+              mobile={false}
+            />
+          </aside>
+        ) : (
+          <button
+            type="button"
+            className="al-rail right al-panel"
+            onClick={() => {
+              setInfoOpen(true);
+              if (narrow) setLeftOpen(false);
+            }}
+            aria-label="Open structure information"
+            title="Show information"
+          >
+            <PanelRightOpen size={18} />
+          </button>
+        ))}
+
+      {/* ------------------------------------------------------------ mobile sheets */}
+      {isMobile && sheet && (
         <button
           type="button"
           className="al-scrim"
           aria-label="Close panel"
-          onClick={() => setMobilePanel(false)}
+          onClick={() => setSheet(null)}
         />
       )}
-      <aside
-        className={`al-left al-glass ${mobilePanel ? "mobile-open" : ""}`}
-        aria-label="Anatomy navigation"
-      >
-        <div className="al-panel-head">
-          <span>Explore anatomy</span>
-          {isMobile ? (
-            <button
-              type="button"
-              className="al-link-btn"
-              onClick={() => setMobilePanel(false)}
-              aria-label="Close"
-            >
-              <X size={18} />
-            </button>
-          ) : (
-            <span className="al-count-pill">{activeSystems.length} systems</span>
-          )}
-        </div>
-
-        <div className="al-search">
-          <div className="al-search-field">
-            <Search size={16} className="text-[color:var(--al-muted)]" />
-            <input
-              ref={searchInput}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search heart, femur, cranial nerve…"
-              aria-label="Search named anatomical structures"
-            />
-            {query ? (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-                className="al-link-btn"
-              >
-                <X size={15} />
-              </button>
-            ) : (
-              <kbd>/</kbd>
-            )}
-          </div>
-          <div className="al-results" role="listbox" aria-label="Search results">
-            {results.length === 0 ? (
-              <p className="al-empty">No structures match your search.</p>
-            ) : (
-              results.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="option"
-                  aria-selected={chosen?.id === c.id}
-                  data-active={chosen?.id === c.id}
-                  className="al-result"
-                  onClick={() => choose(c)}
-                >
-                  <span className="al-result-name">{c.name}</span>
-                  <span className="al-result-meta">
-                    {c.elements.length} {c.elements.length === 1 ? "piece" : "pieces"}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
-          <p className="al-empty" style={{ padding: "4px 2px 0", fontSize: 11 }}>
-            {query
-              ? "Showing up to 80 matches. Refine to find smaller structures."
-              : "Jump to a major organ, or search every named structure."}
-          </p>
-        </div>
-
-        <div className="al-section-label">Systems</div>
-        <div className="al-presets">
-          <button
-            type="button"
-            className="al-preset"
-            aria-pressed={allOn}
-            onClick={() =>
-              setState((s) => ({
-                ...s,
-                selected: [],
-                isolate: false,
-                isolateSet: [],
-                visible: activeSystems.map((x) => x.id),
-              }))
-            }
-          >
-            All
-          </button>
-          <button
-            type="button"
-            className="al-preset"
-            aria-pressed={skeletonOn}
-            onClick={() =>
-              setState((s) => ({
-                ...s,
-                selected: [],
-                isolate: false,
-                isolateSet: [],
-                visible: ["skeletal"],
-              }))
-            }
-          >
-            Skeleton
-          </button>
-          <button
-            type="button"
-            className="al-preset"
-            aria-pressed={organsOn}
-            onClick={() =>
-              setState((s) => ({
-                ...s,
-                selected: [],
-                isolate: false,
-                isolateSet: [],
-                visible: [...ORGAN_PRESET],
-              }))
-            }
-          >
-            Organs
-          </button>
-        </div>
-
-        <div className="al-systems">
-          {activeSystems.map((s) => (
-            <div
-              key={s.id}
-              className={`al-system ${state.visible.includes(s.id) ? "enabled" : ""}`}
-            >
-              <button
-                type="button"
-                className="al-system-name"
-                title={`Show only ${s.name.toLowerCase()}`}
-                onClick={() => soloSystem(s.id)}
-              >
-                <span className="al-system-dot" style={{ background: s.color }} />
-                {s.name}
-                <span className="al-system-count">{counts[s.id]}</span>
-              </button>
-              <Switch
-                checked={state.visible.includes(s.id)}
-                onCheckedChange={() => toggleSystem(s.id)}
-                aria-label={`Show ${s.name.toLowerCase()}`}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="al-panel-foot">
-          <span>{visibleCount.toLocaleString()} pieces visible</span>
-          <button
-            type="button"
-            className="al-link-btn"
-            onClick={() =>
-              setState((s) => ({
-                ...s,
-                visible: [],
-                selected: [],
-                isolate: false,
-                isolateSet: [],
-                explode: 0,
-              }))
-            }
-          >
-            Hide all
-          </button>
-        </div>
-      </aside>
-
-      {/* Camera / view controls */}
-      <nav className="al-viewcontrols al-glass" aria-label="Camera controls">
-        {(["three-quarter", "front", "side", "back"] as View[]).map((v) => (
-          <button
-            key={v}
-            type="button"
-            className={state.view === v ? "active" : ""}
-            aria-pressed={state.view === v}
-            aria-label={`${v} view`}
-            title={`${v} view`}
-            disabled={state.explode > 0.8 && v !== "front"}
-            onClick={() => setState((s) => ({ ...s, view: v, reset: s.reset + 1, rotate: false }))}
-          >
-            {VIEW_LABELS[v]}
-          </button>
-        ))}
-        <span className="al-divider" />
-        <button
-          type="button"
-          className={state.rotate ? "active" : ""}
-          disabled={state.explode >= 0.4}
-          aria-label={state.rotate ? "Pause rotation" : "Auto-rotate"}
-          title="Auto-rotate"
-          onClick={() => setState((s) => ({ ...s, rotate: !s.rotate }))}
-        >
-          {state.rotate ? <Pause size={17} /> : <RotateCw size={18} />}
-        </button>
-        <button type="button" aria-label="Reset view and systems" title="Reset" onClick={reset}>
-          <RotateCcw size={17} />
-        </button>
-      </nav>
-
-      {caption && (
-        <div className="al-caption">
-          <span className="al-caption-line" />
-          <span>{caption}</span>
-          <span className="al-caption-line" />
-        </div>
-      )}
-
-      {/* Bottom dock: exploded view */}
-      <div className="al-dock al-glass">
-        <button
-          type="button"
-          className="al-dock-mobile-btn"
-          onClick={() => setMobilePanel((o) => !o)}
-          aria-label="Open anatomy navigation"
-        >
-          <Layers3 size={20} />
-          <span>Systems</span>
-        </button>
-        <div className="al-explode">
-          <div className="al-explode-label">
-            <label id="al-explode-label">Explode anatomy</label>
-            <output>
-              {Math.round(state.explode * 100)}
-              <span>%</span>
-            </output>
-          </div>
-          <Slider
-            aria-labelledby="al-explode-label"
-            min={0}
-            max={100}
-            step={1}
-            disabled={visibleCount === 0}
-            value={[state.explode * 100]}
-            onValueChange={(v) => {
-              const next = (Array.isArray(v) ? (v[0] ?? 0) : v) / 100;
-              setState((s) => ({
-                ...s,
-                explode: next,
-                view: next > 0.8 ? "front" : s.view,
-                rotate: false,
-              }));
-            }}
-          />
-          <div className="al-slider-ends">
-            <span>Assembled</span>
-            <span>Every piece</span>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="al-dock-reset"
-          onClick={reset}
-          aria-label="Assemble and reset"
-        >
-          <RotateCcw size={18} />
-          <span>Reset</span>
-        </button>
-      </div>
-
-      <div className="al-hint">
-        {state.explode > 0.8 ? "Drag to pan" : "Drag to orbit"}
-        <b>·</b>Pinch or scroll to zoom<b>·</b>Tap a structure to inspect
-      </div>
-
-      {/* Right: selected structure details */}
-      {detailOpen && (
-        <aside className="detail-sheet al-glass" aria-label="Selected structure">
-          <button
-            type="button"
-            className="detail-close"
-            onClick={clearSelection}
-            aria-label="Close details"
-          >
-            <X size={17} />
-          </button>
-          <div className="detail-header">
-            <div className="detail-accent" style={{ background: system?.color }} />
-            <div className="al-eyebrow">{system?.name ?? "Anatomy"}</div>
-            <h2 className="structure-title">{chosen?.name}</h2>
-          </div>
-          <div className="detail-scroll">
-            <p className="structure-description">
-              {chosen && selected ? explanation(chosen.name, selected.system) : ""}
-            </p>
-            {chosen && !EXPLANATIONS[chosen.name.toLowerCase()] && (
-              <span className="context-note">
-                System overview · structure identified from source anatomy
-              </span>
-            )}
-            <div className="structure-meta">
-              <span>
-                Atlas reference
-                <strong>{chosen?.id}</strong>
-              </span>
-              <span>
-                Selected pieces
-                <strong>{state.selected.length.toLocaleString()}</strong>
-              </span>
-            </div>
-            {selectedParts.length > 1 && (
-              <div className="member-list">
-                <h3>Included structures</h3>
-                {selectedParts.slice(0, 50).map((p) => (
-                  <button key={p.id} type="button" onClick={() => choosePart(p.id)}>
-                    <span>{p.name}</span>
-                    <ChevronRight size={14} />
-                  </button>
-                ))}
-                {selectedParts.length > 50 && (
-                  <p className="member-note">
-                    And {selectedParts.length - 50} more modeled pieces.
-                  </p>
-                )}
-              </div>
-            )}
-            <a
-              className="source-link"
-              href="https://lifesciencedb.jp/bp3d/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              View anatomical source <ArrowUpRight size={14} />
-            </a>
-          </div>
-          <div className="detail-actions">
-            <Button
-              variant={state.isolate ? "default" : "outline"}
-              onClick={() =>
-                setState((s) => ({
-                  ...s,
-                  isolate: !s.isolate,
-                  // Freeze the current selection as the isolate set when entering isolation;
-                  // clear it when leaving so the surrounding anatomy returns.
-                  isolateSet: s.isolate ? [] : s.selected,
-                  explode: 0,
-                }))
-              }
-            >
-              <Focus size={18} />
-              {state.isolate ? "Show surrounding anatomy" : "Isolate structure"}
-              <ChevronRight size={16} className="ml-auto" />
-            </Button>
-            <Button variant="ghost" size="sm" onClick={clearSelection}>
-              Clear selection
-            </Button>
-          </div>
+      {isMobile && sheet === "explore" && (
+        <aside className="al-sheet al-panel" aria-label="Anatomy navigation">
+          <div className="al-sheet-grip" aria-hidden />
+          {left}
         </aside>
       )}
-
-      {/* Loading / error */}
-      {!error && (progress < 100 || !atlas) && (
-        <div className="al-status al-glass" role="status">
-          <Loader2 size={20} className="al-spin" />
-          <div>
-            <strong>Preparing the anatomy</strong>
-            <span>
-              {atlas
-                ? `${progress}% · Loading ${atlas.parts.length.toLocaleString()} pieces`
-                : null}
-              {!atlas ? "Loading the anatomy catalogue…" : null}
-            </span>
-            <div className="al-track">
-              <i style={{ width: `${atlas ? progress : 6}%` }} />
-            </div>
-          </div>
-        </div>
+      {isMobile && sheet === "info" && selected && catalog && (
+        <aside className="al-sheet info al-panel" aria-label="Selected structure">
+          <div className="al-sheet-grip" aria-hidden />
+          <InfoPanel
+            catalog={catalog}
+            state={state}
+            actions={actions}
+            onCollapse={() => setSheet(null)}
+            mobile
+          />
+        </aside>
       )}
-      {error && (
-        <div className="al-status al-glass error" role="alert">
-          <p>{error}</p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setError("");
-              setReloadKey((k) => k + 1);
-            }}
-          >
-            <RotateCcw size={15} /> Try again
-          </Button>
-        </div>
+      {isMobile && !sheet && selected && (
+        <button
+          type="button"
+          className="al-mobile-info-btn al-panel"
+          onClick={() => setSheet("info")}
+        >
+          {catalog ? getStructure(catalog, selected)?.name : ""} · Info
+        </button>
       )}
 
       <AnatomyCredits open={credits} onOpenChange={setCredits} atlas={atlas} />
-      {atlas && !error && (
-        <AnatomyTour
-          onOpenSearch={() => {
-            setMobilePanel(true);
-            searchInput.current?.focus();
-          }}
-        />
-      )}
+      <AnatomyTour open={tour} onClose={() => setTour(false)} />
     </div>
   );
 }

@@ -133,6 +133,8 @@ export interface Part {
   vertexCount: number;
   indexCount: number;
   bounds: [[number, number, number], [number, number, number]];
+  /** Dataset the mesh comes from (absent = BodyParts3D; e.g. "z-anatomy" for supplementary nerves). */
+  source?: string;
 }
 export interface Concept {
   id: string;
@@ -148,38 +150,36 @@ export interface Atlas {
   concepts: Concept[];
   chunks: { url: string; bytes: number; gzip?: string; gzipBytes?: number }[];
   triangles: number;
+  /** Supplementary datasets merged into this atlas (see catalog/merge.ts). */
+  supplements?: SupplementInfo[];
 }
-export type View = "three-quarter" | "front" | "back" | "side";
-export interface SceneState {
-  inspectorOpen?: boolean;
-  explode: number;
-  visible: SystemId[];
-  /** Highlighted/inspected structure — drives the detail panel and the selection sheen. */
-  selected: string[];
-  /** When `isolate` is on, the frozen set of parts kept on screen. Decoupled from
-   * `selected` so clicking between isolated/exploded parts never hides the others. */
-  isolateSet: string[];
-  isolate: boolean;
-  view: View;
-  rotate: boolean;
-  reset: number;
+
+/** A separately licensed geometry set registered onto the BodyParts3D model. */
+export interface SupplementInfo {
+  id: string;
+  title: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  attribution: string;
+  parts: number;
+  triangles: number;
+  registration?: { method: string; holdoutMedianMm: number; holdoutP90Mm: number };
 }
-export const DEFAULT_VISIBLE: SystemId[] = [
-  "cardiac",
-  "sensory",
-  "skeletal",
-  "muscular",
-  "arterial",
-  "venous",
-  "nervous",
-  "respiratory",
-  "digestive",
-  "urinary",
-  "lymphatic",
-  "endocrine",
-  "reproductive",
-  "connective",
-];
+
+export interface SupplementManifest extends Omit<SupplementInfo, "parts" | "triangles"> {
+  version: string;
+  /** Existing BodyParts3D groups that should also contain supplement meshes (by concept name). */
+  extends?: { conceptName: string; parts: string[] }[];
+  parts: Part[];
+  concepts: Concept[];
+  chunks: Atlas["chunks"];
+  triangles: number;
+}
+/**
+ * Brief organ overviews from Human Atlas. Shown only for an exact organ-name match, labelled as an
+ * overview — never as a description of a sub-structure (see content/resolve.ts).
+ */
 export const EXPLANATIONS: Record<string, string> = {
   heart:
     "A muscular pump in the chest. Its right side sends blood to the lungs; its left side sends blood through the systemic circulation.",
@@ -200,8 +200,3 @@ export const EXPLANATIONS: Record<string, string> = {
   diaphragm:
     "A broad muscle separating the chest and abdomen. When it contracts, it increases chest volume and helps draw air into the lungs.",
 };
-export function explanation(name: string, system: SystemId) {
-  return (
-    EXPLANATIONS[name.toLowerCase()] ?? SYSTEMS.find((s) => s.id === system)?.description ?? ""
-  );
-}

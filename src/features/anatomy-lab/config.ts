@@ -4,6 +4,10 @@
 // to a CDN or a newer dataset later only means changing these values + the manifest.
 export const ATLAS_MANIFEST_URL = "/models/anatomy/atlas.json";
 
+// Separately licensed geometry registered onto the BodyParts3D model (CC BY-SA 4.0 Z-Anatomy
+// nerves). Optional: if it cannot be loaded, the explorer works with BodyParts3D alone.
+export const SUPPLEMENT_MANIFEST_URLS = ["/models/anatomy/nerves/nerves.json"];
+
 // Dataset identity, surfaced in the credits panel. BodyParts3D 4.0, CC BY 4.0.
 export const DATASET = {
   name: "BodyParts3D 4.0",

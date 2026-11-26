@@ -1,0 +1,95 @@
+/**
+ * The renderer's public contract. The viewer knows nothing about regions, content records or
+ * navigation: it draws parts by index with the opacity/highlight it is given, reports picks, and
+ * exposes camera commands. This is the reusable surface future guided pathways and practice
+ * features drive (see README "Programmatic control").
+ */
+
+export type ViewPreset =
+  "anterior" | "posterior" | "left-lateral" | "right-lateral" | "superior" | "inferior" | "oblique";
+
+export const VIEW_LABELS: Record<ViewPreset, string> = {
+  anterior: "Anterior",
+  posterior: "Posterior",
+  "left-lateral": "Left lateral",
+  "right-lateral": "Right lateral",
+  superior: "Superior",
+  inferior: "Inferior",
+  oblique: "Oblique (¾)",
+};
+
+/**
+ * Camera direction (from the target towards the camera) for each preset, in model space.
+ * The dataset is Y-up, +Z anterior and +X towards the SUBJECT's left. A "left lateral" view looks
+ * at the subject's left side, so the camera sits on +X.
+ */
+export const VIEW_DIRECTIONS: Record<ViewPreset, [number, number, number]> = {
+  anterior: [0, 0.02, 1],
+  posterior: [0, 0.02, -1],
+  "left-lateral": [1, 0.02, 0],
+  "right-lateral": [-1, 0.02, 0],
+  superior: [0, 1, 0.0001],
+  inferior: [0, -1, 0.0001],
+  oblique: [0.35, 0.06, 1],
+};
+
+export type ExploreMode = "assembled" | "spatial" | "inventory";
+
+export type HighlightTone = 0 | 1 | 2; // none | selected | related
+
+export interface PartRender {
+  /** Per-part opacity; 0 means hidden (not drawn, not pickable). */
+  opacity: Float32Array;
+  /** Per-part highlight tone. */
+  highlight: Uint8Array;
+}
+
+export interface LabelSpec {
+  key: string;
+  text: string;
+  parts: number[];
+  tone: "selected" | "related";
+}
+
+/** Screen-space margins (px) occupied by floating panels; framing keeps structures clear of them. */
+export interface ViewInsets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+export interface CameraSnapshot {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
+export interface LoadStatus {
+  /** Chunks still downloading for the parts currently required. */
+  pending: number;
+  /** Chunks required by the current scene. */
+  required: number;
+  failed: boolean;
+}
+
+export interface ViewerHandle {
+  /**
+   * Frame the given parts, keeping the current viewing direction (no surprise re-orientation).
+   * With `context`, the frame is centred on the parts but never tighter than ~80% of the context's
+   * size, so a small internal component is shown within its surroundings.
+   */
+  focus(parts: number[], opts?: { context?: number[] }): void;
+  /** Frame the given parts from a preset direction. */
+  frame(parts: number[], view?: ViewPreset): void;
+  /** Re-orient around the current target, keeping the distance. */
+  setView(view: ViewPreset): void;
+  orbit(azimuthRadians: number, polarRadians: number): void;
+  zoom(factor: number): void;
+  pan(dxFraction: number, dyFraction: number): void;
+  getCamera(): CameraSnapshot;
+  setCamera(snapshot: CameraSnapshot): void;
+  /** Called with the camera's world quaternion whenever the view changes. */
+  subscribeCamera(listener: (q: [number, number, number, number]) => void): () => void;
+  /** Retry chunks that failed to download. */
+  retry(): void;
+}

@@ -91,6 +91,15 @@ Only text-based documents are supported; scanned or image-only files are clearly
 - Coaches manage classes and enrolled students from a dedicated dashboard.
 - Private coach ↔ student direct messaging, plus class-wide announcements from coaches.
 
+### Anatomy Lab — 3D Explorer
+
+- A free-exploration anatomy workspace built on the BodyParts3D reference model (adult male, CC BY 4.0), with the peripheral and cranial nerves, spinal cord and sympathetic trunk added from Z-Anatomy (CC BY-SA 4.0) and registered onto it.
+- Start from an interactive body map, a region tree (down to compartments, the femoral triangle and adductor canal), the body systems, or search by name, synonym (“kneecap”), region or identifier.
+- Fade or hide layers, isolate structures and return to their context, and switch between assembled anatomy, a spatial explosion and a component inventory.
+- A type-aware information panel (muscle, nerve, artery, vein, bone, joint, organ, region…) with clickable related anatomy that can be highlighted in 3D.
+- Geometry downloads per region, so the landing page loads no 3D model at all. Nothing about exploration is recorded as learning progress.
+- Details, content authoring and the renderer API: [`src/features/anatomy-lab/README.md`](src/features/anatomy-lab/README.md).
+
 ### Progress and motivation
 
 - Student profiles with goals, strengths, learning progress, level, and XP.
@@ -160,10 +169,11 @@ npm run dev             # Start the local development server
 npm run build           # Create a production build
 npm run start           # Run the built server
 npm run lint            # Run ESLint
-npm test                # Run case, OSCE, Exam Generator, and auth validation/engine tests
+npm test                # Run case, OSCE, Exam Generator, auth, and Anatomy Lab tests
 npm run validate:cases  # Validate clinical case definitions
 npm run validate:osce   # Validate OSCE station definitions
 npm run test:exams      # Test Exam Generator pipeline, extraction, grading, and flashcards
+npm run test:anatomy    # Test the Anatomy Lab catalogue, search, content records, and workspace state
 ```
 
 ## Design system
@@ -184,6 +194,7 @@ Medley uses a friendly **claymorphism** visual language: soft, puffy, three-dime
 src/
 ├── components/                 # Shared UI and application shell
 ├── features/
+│   ├── anatomy-lab/            # 3D anatomy explorer: renderer, catalogue, content, and UI
 │   ├── auth/                   # Application-owned accounts and session handling
 │   ├── case-challenge/         # Case content, engine, validation, and UI
 │   ├── osce/                   # OSCE stations, engine, debrief, and UI
@@ -196,6 +207,12 @@ src/
 scripts/                        # Validation and deterministic test scripts
 supabase/migrations/            # Database schema, policies, storage, and seeds
 ```
+
+## To-do
+
+- **Anatomy Lab — clinical relevance.** The information panel has a Clinical relevance section that currently reads “Not available at the moment”. Author reviewed clinical anatomy notes (nerve injury consequences, examination landmarks, common injury patterns, referred symptoms, relevant variants) as `clinicalNotes` on the content records in `src/features/anatomy-lab/content/records.ts`. The validator only accepts clinical notes on records marked `reviewed` or `published`.
+- **Anatomy Lab — review the draft content.** The nineteen content records (`src/features/anatomy-lab/content/records.ts` and `nerve-records.ts`) are internal drafts; the app does not show their status. Have an anatomist review them, add citations to `content/sources.ts`, and then mark them `reviewed`.
+- **Anatomy Lab — missing nerves.** The phrenic, recurrent laryngeal and inferior gluteal nerves and the cervical plexus branches are not in Z-Anatomy, so they have no 3D model yet.
 
 ## Product principles
 

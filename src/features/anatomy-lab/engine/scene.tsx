@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -6,35 +6,90 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { createExplosionLayout } from "./explosion-layout";
 import { decodeModelResponse } from "./model-download";
 import { PointerTap } from "./pointer-tap";
-import { SYSTEMS, type Atlas, type SceneState } from "./anatomy";
-interface Props {
-  atlas: Atlas;
-  state: SceneState;
-  onSelect: (id: string) => void;
-  onProgress: (n: number) => void;
-  onError: (s: string) => void;
+import { computeSpatialOffsets } from "./spatial-explode";
+import { SYSTEMS, type Atlas, type Part } from "./anatomy";
+import {
+  VIEW_DIRECTIONS,
+  type CameraSnapshot,
+  type ExploreMode,
+  type LabelSpec,
+  type LoadStatus,
+  type PartRender,
+  type ViewerHandle,
+  type ViewInsets,
+  type ViewPreset,
+} from "./viewer-types";
+
+/**
+ * The anatomy renderer. Adapted from the Human Atlas engine (MIT): geometry is streamed in gzip
+ * chunks, merged into per-system batches, and per-part translation / opacity / highlight are
+ * driven through small GPU data textures so thousands of meshes cost a few draw calls.
+ *
+ * Medley changes (see MODIFICATIONS.md): chunks load on demand for the parts a scene needs;
+ * per-part opacity with an opaque and a translucent pass; two highlight tones; spatial explosion
+ * and component inventory as separate modes; explicit camera commands (focus keeps orientation,
+ * presets keep distance) with short tweens; engine-managed labels; keyboard camera control.
+ */
+
+export interface ViewerProps {
+  parts: Part[];
+  chunks: Atlas["chunks"];
+  /** Part indices whose geometry must be available. Chunks load on demand and stay cached. */
+  required: number[];
+  render: PartRender;
+  mode: ExploreMode;
+  explode: number;
+  /** Explosion group per part (−1 = not exploded); null when spatial view is unsupported. */
+  spatialGroups: Int32Array | null;
+  /** Parts arranged in the component inventory. */
+  inventory: number[];
+  inventoryRank: (p: Part) => number;
+  labels: LabelSpec[];
+  hoverLabels: boolean;
+  autoRotate: boolean;
+  insets: ViewInsets;
+  reducedMotion: boolean;
+  nameOf: (index: number) => string;
+  onPick: (index: number | null) => void;
+  onLoad: (status: LoadStatus) => void;
+  onError: (kind: "webgl" | "context", message: string) => void;
 }
-export default function AnatomyScene({ atlas, state, onSelect, onProgress, onError }: Props) {
-  const host = useRef<HTMLDivElement>(null),
-    latest = useRef(state),
-    select = useRef(onSelect);
-  latest.current = state;
-  select.current = onSelect;
-  // The scene is built once per atlas. onSelect is read through the `select` ref; onProgress
-  // and onError are invoked directly. Depending on them would tear down and rebuild the entire
-  // WebGL scene on parent re-renders — the reinitialization we deliberately avoid.
+
+const OPAQUE = 0.995;
+const PICKABLE = 0.05;
+const BODY_CENTRE_Y = 0.85;
+
+type ChunkState = "idle" | "loading" | "loaded" | "error";
+
+const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyViewer(props, ref) {
+  const host = useRef<HTMLDivElement>(null);
+  const latest = useRef(props);
+  latest.current = props;
+  const api = useRef<ViewerHandle | null>(null);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: (p, o) => api.current?.focus(p, o),
+      frame: (p, v) => api.current?.frame(p, v),
+      setView: (v) => api.current?.setView(v),
+      orbit: (a, b) => api.current?.orbit(a, b),
+      zoom: (f) => api.current?.zoom(f),
+      pan: (x, y) => api.current?.pan(x, y),
+      getCamera: () => api.current?.getCamera() ?? { position: [0, 0, 0], target: [0, 0, 0] },
+      setCamera: (s) => api.current?.setCamera(s),
+      subscribeCamera: (l) => api.current?.subscribeCamera(l) ?? (() => {}),
+      retry: () => api.current?.retry(),
+    }),
+    [],
+  );
+
+  const { parts, chunks } = props;
   useEffect(() => {
     const el = host.current!;
     let disposed = false,
       frame = 0,
-      dirty = true,
-      ready = false,
-      lastView = "",
-      lastReset = -1,
-      lastIsolate = "",
-      layoutKey = "",
-      amount = 0;
-    let lastState: SceneState | null = null;
+      dirty = true;
     const abort = new AbortController();
     let renderer: T.WebGLRenderer;
     try {
@@ -44,43 +99,52 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
         powerPreference: "high-performance",
       });
     } catch {
-      onError(
-        "This browser could not start the 3D viewer. Please try a browser with WebGL enabled.",
+      latest.current.onError(
+        "webgl",
+        "This browser could not start the 3D viewer. WebGL may be disabled or unsupported on this device.",
       );
       return;
     }
-    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 768 ? 1.5 : 2));
+    const lowPower = () => el.clientWidth < 768 || el.clientHeight < 600;
+    renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower() ? 1.5 : 2));
     renderer.setClearColor("#34373d");
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     el.appendChild(renderer.domElement);
-    renderer.domElement.setAttribute(
+    const canvas = renderer.domElement;
+    canvas.tabIndex = 0;
+    canvas.setAttribute("role", "application");
+    canvas.setAttribute(
       "aria-label",
-      "Interactive human anatomy. Drag to orbit, pinch or scroll to zoom, and tap a structure to inspect it.",
+      "Interactive 3D anatomy. Drag to orbit, pinch or scroll to zoom, tap a structure to select it. With the keyboard: arrow keys orbit, Shift and arrow keys pan, plus and minus zoom.",
     );
+
     const scene = new T.Scene(),
       camera = new T.PerspectiveCamera(34, 1, 0.005, 100),
-      controls = new OrbitControls(camera, renderer.domElement);
-    camera.position.set(1.4, 1.05, 3.6);
-    controls.target.set(0, 0.85, 0);
+      controls = new OrbitControls(camera, canvas);
+    controls.target.set(0, BODY_CENTRE_Y, 0);
+    camera.position.set(0, BODY_CENTRE_Y + 0.08, 4);
     controls.enableDamping = true;
     controls.dampingFactor = 0.085;
-    controls.minDistance = 0.07;
+    controls.minDistance = 0.05;
     controls.maxDistance = 40;
-    controls.maxPolarAngle = Math.PI * 0.96;
+    controls.minPolarAngle = 0;
+    controls.maxPolarAngle = Math.PI;
     controls.addEventListener("change", () => {
       dirty = true;
     });
+    controls.addEventListener("start", () => {
+      tween = null;
+    });
+
     const pmrem = new T.PMREMGenerator(renderer),
       room = new RoomEnvironment(),
       env = pmrem.fromScene(room, 0.04);
     scene.environment = env.texture;
     room.dispose();
     pmrem.dispose();
-    // Soft neutral gradient backdrop — a calm medical-visualization grey that keeps both
-    // dark-red vessels and pale bone/nerve legible, with a touch of depth. It replaces the
-    // old near-white clear colour that washed out light-coloured structures.
+    // Soft neutral gradient backdrop (upstream look): keeps dark-red vessels and pale bone legible.
     const bgCanvas = document.createElement("canvas");
     bgCanvas.width = bgCanvas.height = 64;
     const bgCtx = bgCanvas.getContext("2d")!;
@@ -95,44 +159,44 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
     scene.add(new T.HemisphereLight(0xeef1f6, 0x5b5f66, 0.72));
     const key = new T.DirectionalLight(0xfff6ec, 2.15);
     key.position.set(-2, 4, 3);
-    scene.add(key);
     const rim = new T.DirectionalLight(0xdfe8ff, 1.5);
     rim.position.set(2, 2, -3);
-    scene.add(rim);
-    // Gentle frontal fill so structures facing the camera keep readable surface detail
-    // against the darker backdrop without washing out.
     const fill = new T.DirectionalLight(0xf3f0ff, 0.6);
     fill.position.set(0, 1.2, 4);
-    scene.add(fill);
-    // No ground plane or platform: the model floats on the gradient backdrop so the underside
-    // of every structure stays visible from any orbit angle.
-    const width = T.MathUtils.ceilPowerOfTwo(atlas.parts.length),
+    // Lights follow the camera so every orientation (including inferior) stays readable.
+    const lightRig = new T.Group();
+    lightRig.add(key, rim, fill);
+    scene.add(camera);
+    camera.add(lightRig);
+    lightRig.position.set(0, 0, 0);
+
+    const n = parts.length;
+    const width = T.MathUtils.ceilPowerOfTwo(n),
       data = new Float32Array(width * 4),
       partTexture = new T.DataTexture(data, width, 1, T.RGBAFormat, T.FloatType);
     partTexture.needsUpdate = true;
-    const selectedData = new Uint8Array(width * 4),
-      selectionTexture = new T.DataTexture(selectedData, width, 1);
-    selectionTexture.needsUpdate = true;
-    const materials: T.Material[] = [],
-      geometries: T.BufferGeometry[] = [],
-      pickers: (T.Mesh | undefined)[] = [],
-      centers = atlas.parts.map((p) =>
-        new T.Vector3()
-          .fromArray(p.bounds[0])
-          .add(new T.Vector3().fromArray(p.bounds[1]))
-          .multiplyScalar(0.5),
+    const selData = new Uint8Array(width * 4),
+      selTexture = new T.DataTexture(selData, width, 1);
+    selTexture.needsUpdate = true;
+
+    const centers = new Float32Array(n * 3);
+    const boxes = parts.map((p, i) => {
+      centers[i * 3] = (p.bounds[0][0] + p.bounds[1][0]) / 2;
+      centers[i * 3 + 1] = (p.bounds[0][1] + p.bounds[1][1]) / 2;
+      centers[i * 3 + 2] = (p.bounds[0][2] + p.bounds[1][2]) / 2;
+      return new T.Box3(
+        new T.Vector3().fromArray(p.bounds[0]),
+        new T.Vector3().fromArray(p.bounds[1]),
       );
-    const offsets: T.Vector3[] = [],
-      bounds = atlas.parts.map(
-        (p) =>
-          new T.Box3(
-            new T.Vector3().fromArray(p.bounds[0]),
-            new T.Vector3().fromArray(p.bounds[1]),
-          ),
-      );
-    let packingWidth = 1,
-      packingHeight = 1;
-    const markerPositions = new Float32Array(atlas.parts.length * 3),
+    });
+    const spatialBase = new Float32Array(n * 3);
+    const invBase = new Float32Array(n * 3);
+    const partLoaded = new Uint8Array(n);
+    let packW = 1,
+      packH = 1;
+
+    // Inventory markers: small dots so tiny components stay findable in the grid.
+    const markerPositions = new Float32Array(n * 3).fill(10000),
       markerGeometry = new T.BufferGeometry();
     markerGeometry.setAttribute("position", new T.BufferAttribute(markerPositions, 3));
     const markerMaterial = new T.PointsMaterial({
@@ -154,11 +218,317 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
     markers.renderOrder = 10;
     markers.visible = false;
     scene.add(markers);
+
     const hover = document.createElement("div");
     hover.className = "part-hover";
     hover.setAttribute("role", "tooltip");
     hover.hidden = true;
     el.appendChild(hover);
+    const labelLayer = document.createElement("div");
+    labelLayer.className = "al-label-layer";
+    labelLayer.setAttribute("aria-hidden", "true");
+    el.appendChild(labelLayer);
+    const labelEls = new Map<string, HTMLDivElement>();
+
+    // ---------------------------------------------------------------- materials
+    const materials: T.Material[] = [];
+    const materialFor = (system: string, translucent: boolean) => {
+      const m = new T.MeshStandardMaterial({
+        color: SYSTEMS.find((s) => s.id === system)?.color ?? "#aebbb8",
+        metalness: 0.0,
+        roughness: 0.62,
+        envMapIntensity: 0.55,
+        side: T.DoubleSide,
+        transparent: translucent,
+        depthWrite: !translucent,
+      });
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms["partState"] = { value: partTexture };
+        shader.uniforms["selectionState"] = { value: selTexture };
+        shader.uniforms["stateWidth"] = { value: width };
+        shader.vertexShader =
+          "attribute float partIndex; uniform sampler2D partState; uniform sampler2D selectionState; uniform float stateWidth; varying float partOpacity; varying float partSelected; varying float partRelated; varying float partShade;\n" +
+          shader.vertexShader;
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvec2 stateUv = vec2((partIndex + 0.5) / stateWidth, 0.5); vec4 state = texture2D(partState, stateUv); transformed += state.xyz; partOpacity = state.w; vec4 sel = texture2D(selectionState, stateUv); partSelected = sel.r; partRelated = sel.g; partShade = fract(sin(partIndex * 12.9898) * 43758.5453);",
+        );
+        // Cull in the vertex stage: parts that this pass does not draw collapse to a single point
+        // outside the clip volume, so hidden geometry sharing a batch is never rasterised.
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <project_vertex>",
+          translucent
+            ? `#include <project_vertex>\nif (partOpacity >= ${OPAQUE} || partOpacity < 0.003) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`
+            : `#include <project_vertex>\nif (partOpacity < ${OPAQUE}) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);`,
+        );
+        shader.fragmentShader =
+          "varying float partOpacity; varying float partSelected; varying float partRelated; varying float partShade;\n" +
+          shader.fragmentShader;
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <clipping_planes_fragment>",
+          translucent
+            ? `#include <clipping_planes_fragment>\nif (partOpacity >= ${OPAQUE} || partOpacity < 0.003) discard;`
+            : `#include <clipping_planes_fragment>\nif (partOpacity < ${OPAQUE}) discard;`,
+        );
+        // Anatomical colour is never repainted; a small per-part lightness shift separates
+        // neighbouring pieces of the same system.
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.84, 1.08, partShade);",
+        );
+        // Selection = light-blue rim; related structure = warm amber rim. Surfaces keep their colour.
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <emissivemap_fragment>",
+          "#include <emissivemap_fragment>\nfloat selRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);\ntotalEmissiveRadiance += vec3(0.32, 0.64, 1.0) * selRim * partSelected * 1.15 + vec3(1.0, 0.66, 0.25) * selRim * partRelated * 1.05;",
+        );
+        if (translucent)
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            "#include <opaque_fragment>\ngl_FragColor.a *= partOpacity;",
+          );
+      };
+      materials.push(m);
+      return m;
+    };
+    const opaqueMats = new Map(SYSTEMS.map((s) => [s.id as string, materialFor(s.id, false)]));
+    const clearMats = new Map(SYSTEMS.map((s) => [s.id as string, materialFor(s.id, true)]));
+
+    // ---------------------------------------------------------------- chunk loading
+    const geometries: T.BufferGeometry[] = [];
+    const pickers: (T.Mesh | undefined)[] = [];
+    type Batch = { opaque: T.Mesh; clear: T.Mesh; parts: number[] };
+    const batches: Batch[] = [];
+    const chunkState: ChunkState[] = chunks.map(() => "idle");
+    let needed = new Set<number>();
+    let active = 0;
+    const queue: number[] = [];
+
+    const reportLoad = () => {
+      let pending = 0,
+        failed = false;
+      needed.forEach((c) => {
+        if (chunkState[c] !== "loaded") pending++;
+        if (chunkState[c] === "error") failed = true;
+      });
+      latest.current.onLoad({ pending, required: needed.size, failed });
+    };
+
+    const loadChunk = async (ci: number) => {
+      const chunk = chunks[ci]!,
+        compressed = !!chunk.gzip && typeof DecompressionStream !== "undefined";
+      const response = await fetch(compressed ? chunk.gzip! : chunk.url, { signal: abort.signal });
+      const buffer = await decodeModelResponse(response, chunk.bytes, compressed);
+      if (disposed) return;
+      const groups = new Map<string, { geos: T.BufferGeometry[]; parts: number[] }>();
+      parts.forEach((p, i) => {
+        if (p.chunk !== ci) return;
+        const g = new T.BufferGeometry();
+        g.setAttribute(
+          "position",
+          new T.BufferAttribute(new Float32Array(buffer, p.positions, p.vertexCount * 3), 3),
+        );
+        g.setAttribute(
+          "normal",
+          new T.BufferAttribute(new Int16Array(buffer, p.normals, p.vertexCount * 3), 3, true),
+        );
+        g.setIndex(new T.BufferAttribute(new Uint32Array(buffer, p.indices, p.indexCount), 1));
+        g.boundingBox = boxes[i]!.clone();
+        g.computeBoundingSphere();
+        const pick = new T.Mesh(g);
+        pick.matrixAutoUpdate = false;
+        pick.position.set(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!);
+        pick.updateMatrix();
+        pick.updateMatrixWorld(true);
+        pickers[i] = pick;
+        geometries.push(g);
+        g.setAttribute(
+          "partIndex",
+          new T.BufferAttribute(new Float32Array(p.vertexCount).fill(i), 1),
+        );
+        const entry = groups.get(p.system) ?? { geos: [], parts: [] };
+        entry.geos.push(g);
+        entry.parts.push(i);
+        groups.set(p.system, entry);
+        partLoaded[i] = 1;
+      });
+      groups.forEach(({ geos, parts: list }, system) => {
+        const geometry = mergeGeometries(geos, false);
+        if (!geometry) throw new Error("Could not assemble anatomy geometry.");
+        geometries.push(geometry);
+        const opaque = new T.Mesh(geometry, opaqueMats.get(system));
+        const clear = new T.Mesh(geometry, clearMats.get(system));
+        opaque.frustumCulled = clear.frustumCulled = false;
+        clear.renderOrder = 1;
+        scene.add(opaque, clear);
+        const batch = { opaque, clear, parts: list };
+        updateBatch(batch);
+        batches.push(batch);
+      });
+      labelsDirty = true;
+      dirty = true;
+    };
+
+    const pump = () => {
+      while (active < 3 && queue.length) {
+        const ci = queue.shift()!;
+        if (chunkState[ci] !== "idle") continue;
+        chunkState[ci] = "loading";
+        active++;
+        loadChunk(ci)
+          .then(() => {
+            if (!disposed) chunkState[ci] = "loaded";
+          })
+          .catch((e: unknown) => {
+            if (disposed || (e instanceof Error && e.name === "AbortError")) return;
+            chunkState[ci] = "error";
+          })
+          .finally(() => {
+            active--;
+            if (disposed) return;
+            reportLoad();
+            pump();
+          });
+      }
+    };
+    const requestParts = (list: number[]) => {
+      needed = new Set(list.map((i) => parts[i]!.chunk));
+      // Nearest-first is not knowable without geometry; load in manifest order.
+      [...needed]
+        .sort((a, b) => a - b)
+        .forEach((c) => {
+          if (chunkState[c] === "idle" && !queue.includes(c)) queue.push(c);
+        });
+      reportLoad();
+      pump();
+    };
+
+    // ---------------------------------------------------------------- camera
+    const tmpBox = new T.Box3(),
+      tmpV = new T.Vector3(),
+      tmpV2 = new T.Vector3();
+    let insets: ViewInsets = latest.current.insets;
+    let tween: {
+      p0: T.Vector3;
+      p1: T.Vector3;
+      t0: T.Vector3;
+      t1: T.Vector3;
+      start: number;
+      dur: number;
+    } | null = null;
+    const listeners = new Set<(q: [number, number, number, number]) => void>();
+
+    const applyInsets = () => {
+      const w = el.clientWidth,
+        h = el.clientHeight;
+      if (!w || !h) return;
+      camera.setViewOffset(
+        w,
+        h,
+        (insets.right - insets.left) / 2,
+        (insets.bottom - insets.top) / 2,
+        w,
+        h,
+      );
+      dirty = true;
+    };
+    const tweenTo = (pos: T.Vector3, target: T.Vector3, dur = 480) => {
+      if (latest.current.reducedMotion || dur <= 0) {
+        tween = null;
+        camera.position.copy(pos);
+        controls.target.copy(target);
+        controls.update();
+        dirty = true;
+        return;
+      }
+      tween = {
+        p0: camera.position.clone(),
+        p1: pos.clone(),
+        t0: controls.target.clone(),
+        t1: target.clone(),
+        start: performance.now(),
+        dur,
+      };
+    };
+    const offsetBox = (i: number, out: T.Box3) =>
+      out.copy(boxes[i]!).translate(tmpV.set(data[i * 4]!, data[i * 4 + 1]!, data[i * 4 + 2]!));
+    const boxOf = (list: number[], visibleOnly: boolean) => {
+      const box = new T.Box3();
+      for (const i of list)
+        if (!visibleOnly || data[i * 4 + 3]! > 0) box.union(offsetBox(i, tmpBox));
+      if (box.isEmpty() && visibleOnly) return boxOf(list, false);
+      return box;
+    };
+    /**
+     * Box of parts at their DESTINATION for the requested mode (not mid-animation), so a camera
+     * command issued together with a mode change frames where the structure is going.
+     */
+    const targetBoxOf = (list: number[]) => {
+      const p = latest.current;
+      const s = p.mode === "spatial" && p.spatialGroups ? p.explode : 0;
+      const inv = p.mode === "inventory" ? 1 : 0;
+      const box = new T.Box3();
+      const add = (visibleOnly: boolean) => {
+        for (const i of list) {
+          if (visibleOnly && !(p.render.opacity[i]! > 0)) continue;
+          tmpV.set(
+            spatialBase[i * 3]! * s * (1 - inv) + invBase[i * 3]! * inv,
+            spatialBase[i * 3 + 1]! * s * (1 - inv) + invBase[i * 3 + 1]! * inv,
+            spatialBase[i * 3 + 2]! * s * (1 - inv) + invBase[i * 3 + 2]! * inv,
+          );
+          box.union(tmpBox.copy(boxes[i]!).translate(tmpV));
+        }
+      };
+      add(true);
+      if (box.isEmpty()) add(false);
+      return box;
+    };
+    /** Distance that fits `box` in the unobstructed part of the viewport when seen along `dir`. */
+    const fitDistance = (box: T.Box3, dir: T.Vector3) => {
+      const zAxis = dir.clone().normalize();
+      const up = Math.abs(zAxis.y) > 0.98 ? new T.Vector3(0, 0, -1) : new T.Vector3(0, 1, 0);
+      const xAxis = new T.Vector3().crossVectors(up, zAxis).normalize();
+      const yAxis = new T.Vector3().crossVectors(zAxis, xAxis);
+      const c = box.getCenter(new T.Vector3());
+      let hw = 0,
+        hh = 0,
+        hd = 0;
+      for (let k = 0; k < 8; k++) {
+        tmpV2
+          .set(
+            k & 1 ? box.max.x : box.min.x,
+            k & 2 ? box.max.y : box.min.y,
+            k & 4 ? box.max.z : box.min.z,
+          )
+          .sub(c);
+        hw = Math.max(hw, Math.abs(tmpV2.dot(xAxis)));
+        hh = Math.max(hh, Math.abs(tmpV2.dot(yAxis)));
+        hd = Math.max(hd, Math.abs(tmpV2.dot(zAxis)));
+      }
+      const w = Math.max(1, el.clientWidth),
+        h = Math.max(1, el.clientHeight);
+      const availW = Math.max(140, w - insets.left - insets.right),
+        availH = Math.max(140, h - insets.top - insets.bottom);
+      const tanV = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+      const tanVa = tanV * (availH / h),
+        tanHa = tanV * (w / h) * (availW / w);
+      return T.MathUtils.clamp(Math.max(hh / tanVa, hw / tanHa) * 1.12 + hd, 0.08, 30);
+    };
+    const frameBox = (box: T.Box3, dir: T.Vector3, dur?: number) => {
+      if (box.isEmpty()) return;
+      const c = box.getCenter(new T.Vector3());
+      const d = fitDistance(box, dir);
+      controls.maxDistance = Math.max(40, d * 2);
+      tweenTo(c.clone().addScaledVector(dir.clone().normalize(), d), c, dur);
+    };
+    const currentDir = () => camera.position.clone().sub(controls.target).normalize();
+    const presetDir = (v: ViewPreset) => new T.Vector3(...VIEW_DIRECTIONS[v]).normalize();
+
+    // ---------------------------------------------------------------- picking
+    const raycaster = new T.Raycaster(),
+      pointer = new T.Vector2(),
+      tap = new PointerTap(),
+      worldBox = new T.Box3(),
+      hitPoint = new T.Vector3();
     type Target = {
       index: number;
       x: number;
@@ -186,453 +556,362 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
       }
       return best;
     };
-    const materialFor = (system: string) => {
-      const m = new T.MeshStandardMaterial({
-        color: SYSTEMS.find((s) => s.id === system)?.color ?? "#aebbb8",
-        metalness: 0.0,
-        roughness: 0.62,
-        envMapIntensity: 0.55,
-        side: T.DoubleSide,
-        transparent: system === "integumentary",
-        opacity: system === "integumentary" ? 0.1 : 1,
-        depthWrite: system !== "integumentary",
-      });
-      m.onBeforeCompile = (shader) => {
-        shader.uniforms["partState"] = { value: partTexture };
-        shader.uniforms["selectionState"] = { value: selectionTexture };
-        shader.uniforms["stateWidth"] = { value: width };
-        shader.vertexShader =
-          "attribute float partIndex; uniform sampler2D partState; uniform sampler2D selectionState; uniform float stateWidth; varying float partVisible; varying float partSelected; varying float partShade;\n" +
-          shader.vertexShader;
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          "#include <begin_vertex>\nvec2 stateUv = vec2((partIndex + 0.5) / stateWidth, 0.5); vec4 state = texture2D(partState, stateUv); transformed += state.xyz; partVisible = state.w; partSelected = texture2D(selectionState, stateUv).r; partShade = fract(sin(partIndex * 12.9898) * 43758.5453);",
-        );
-        shader.fragmentShader =
-          "varying float partVisible; varying float partSelected; varying float partShade;\n" +
-          shader.fragmentShader;
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <clipping_planes_fragment>",
-          "#include <clipping_planes_fragment>\nif (partVisible < 0.5) discard;",
-        );
-        // Every structure keeps its full anatomical colour in all views (full-body, system,
-        // isolated and exploded) and in both selected and unselected states — the fill is
-        // never repainted. A small per-part lightness shift separates neighbouring pieces of
-        // the same system so a multi-part organ never reads as one flat blob.
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <color_fragment>",
-          "#include <color_fragment>\ndiffuseColor.rgb *= mix(0.84, 1.08, partShade);",
-        );
-        // Selection highlight = a light-blue edge rim only (a fresnel glow on the silhouette),
-        // so arteries stay red, veins blue, bone ivory, etc. while still clearly reading as
-        // selected. Nothing tints the surface, so isolating never turns a structure blue.
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <emissivemap_fragment>",
-          "#include <emissivemap_fragment>\nfloat selRim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);\ntotalEmissiveRadiance += vec3(0.32, 0.64, 1.0) * selRim * partSelected * 1.1;",
-        );
-      };
-      materials.push(m);
-      return m;
-    };
-    const mats = new Map(SYSTEMS.map((s) => [s.id, materialFor(s.id)]));
-    let loaded = 0;
-    const loadChunk = async (ci: number) => {
-      const chunk = atlas.chunks[ci]!,
-        compressed = !!chunk.gzip && typeof DecompressionStream !== "undefined";
-      const response = await fetch(compressed ? chunk.gzip! : chunk.url, { signal: abort.signal });
-      const buffer = await decodeModelResponse(response, chunk.bytes, compressed);
-      if (disposed) return;
-      const groups = new Map<string, T.BufferGeometry[]>();
-      atlas.parts.forEach((p, i) => {
-        if (p.chunk !== ci) return;
-        const g = new T.BufferGeometry();
-        g.setAttribute(
-          "position",
-          new T.BufferAttribute(new Float32Array(buffer, p.positions, p.vertexCount * 3), 3),
-        );
-        // GPU normalized signed-short normals keep the complete atlas compact in memory.
-        g.setAttribute(
-          "normal",
-          new T.BufferAttribute(new Int16Array(buffer, p.normals, p.vertexCount * 3), 3, true),
-        );
-        g.setIndex(new T.BufferAttribute(new Uint32Array(buffer, p.indices, p.indexCount), 1));
-        g.boundingBox = bounds[i]!.clone();
-        g.computeBoundingSphere();
-        const pick = new T.Mesh(g);
-        pick.matrixAutoUpdate = false;
-        pickers[i] = pick;
-        geometries.push(g);
-        g.setAttribute(
-          "partIndex",
-          new T.BufferAttribute(new Float32Array(p.vertexCount).fill(i), 1),
-        );
-        const list = groups.get(p.system) ?? [];
-        list.push(g);
-        groups.set(p.system, list);
-      });
-      groups.forEach((gs, system) => {
-        const geometry = mergeGeometries(gs, false);
-        if (!geometry) throw new Error("Could not assemble anatomy geometry.");
-        geometries.push(geometry);
-        const mesh = new T.Mesh(geometry, mats.get(system as never));
-        mesh.frustumCulled = false;
-        scene.add(mesh);
-      });
-      lastState = null;
-      loaded++;
-      onProgress(Math.round((loaded / atlas.chunks.length) * 100));
-      dirty = true;
-    };
-    (async () => {
-      try {
-        let cursor = 0;
-        await Promise.all(
-          Array.from({ length: 3 }, async () => {
-            while (cursor < atlas.chunks.length) {
-              const i = cursor++;
-              await loadChunk(i);
-            }
-          }),
-        );
-        if (!disposed) {
-          ready = true;
-          dirty = true;
+    /** Nearest opaque hit wins; translucent structures are picked only when nothing opaque is hit. */
+    const pickAt = (clientX: number, clientY: number, touch: boolean) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.set(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        (-(clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      raycaster.setFromCamera(pointer, camera);
+      let nearOpaque = Infinity,
+        opaqueHit = -1,
+        nearClear = Infinity,
+        clearHit = -1;
+      pickers.forEach((mesh, i) => {
+        const o = data[i * 4 + 3]!;
+        if (!mesh || o < PICKABLE) return;
+        worldBox.copy(boxes[i]!).translate(mesh.position);
+        if (!raycaster.ray.intersectBox(worldBox, hitPoint)) return;
+        const hit = raycaster.intersectObject(mesh, false)[0];
+        if (!hit) return;
+        if (o >= OPAQUE) {
+          if (hit.distance < nearOpaque) {
+            nearOpaque = hit.distance;
+            opaqueHit = i;
+          }
+        } else if (hit.distance < nearClear) {
+          nearClear = hit.distance;
+          clearHit = i;
         }
-      } catch (e) {
-        if (!disposed) onError(e instanceof Error ? e.message : "Could not load the anatomy.");
-      }
-    })();
-    const fit = (view: string, extent = 0) => {
-      const aspect = camera.aspect,
-        mobile = el.clientWidth < 768,
-        normalDistance = mobile
-          ? Math.max(
-              4.5,
-              (1.8 * el.clientHeight) /
-                Math.max(160, el.clientHeight - 350) /
-                (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2))),
-            )
-          : 4;
-      const reservedHeight = mobile ? 350 : 270;
-      const availableAspect = Math.max(
-        0.35,
-        (el.clientWidth - (mobile ? 40 : 340)) / Math.max(160, el.clientHeight - reservedHeight),
-      );
-      const atlasDistance =
-        (Math.max(packingHeight, packingWidth / availableAspect) /
-          (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))) *
-        (el.clientHeight / Math.max(160, el.clientHeight - reservedHeight)) *
-        1.08;
-      const distance = T.MathUtils.lerp(normalDistance, Math.max(0.2, atlasDistance), extent);
-      if (extent > 0.8) view = "front";
-      const direction =
-        view === "front"
-          ? new T.Vector3(0, 0.02, 1)
-          : view === "back"
-            ? new T.Vector3(0, 0.02, -1)
-            : view === "side"
-              ? new T.Vector3(1, 0.02, 0)
-              : new T.Vector3(0.35, 0.06, 1).normalize();
-      controls.target.set(
-        extent > 0.1 && el.clientWidth > 767 ? -packingWidth * 0.12 : 0,
-        extent > 0.1 || mobile ? 0.85 : 0.68,
-        0,
-      );
-      camera.position.copy(controls.target).addScaledVector(direction, distance);
-      controls.update();
-      dirty = true;
+      });
+      let found = opaqueHit >= 0 ? opaqueHit : clearHit;
+      if (found < 0 && iT > 0.45)
+        found = findTarget(clientX - rect.left, clientY - rect.top, touch ? 24 : 16);
+      return found;
     };
-    const resize = () => {
-      layoutKey = "";
-      lastState = null;
-      renderer.setPixelRatio(
-        Math.min(devicePixelRatio, el.clientWidth < 768 || el.clientHeight < 600 ? 1.5 : 2),
-      );
-      camera.aspect = el.clientWidth / el.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(el.clientWidth, el.clientHeight);
-      fit(latest.current.view, amount);
-    };
-    const observer = new ResizeObserver(resize);
-    observer.observe(el);
-    const raycaster = new T.Raycaster(),
-      pointer = new T.Vector2(),
-      tap = new PointerTap(),
-      worldBox = new T.Box3(),
-      hitPoint = new T.Vector3();
+    let hoverQueued: { x: number; y: number } | null = null;
     const down = (e: PointerEvent) => {
       hover.hidden = true;
       tap.down(e.pointerId, e.clientX, e.clientY, e.pointerType === "touch" ? 12 : 5);
     };
     const move = (e: PointerEvent) => {
       tap.move(e.pointerId, e.clientX, e.clientY);
-      if (e.buttons || amount < 0.5 || e.pointerType === "touch") {
+      if (e.buttons || e.pointerType === "touch" || !latest.current.hoverLabels) {
         hover.hidden = true;
+        hoverQueued = null;
         return;
       }
-      const rect = el.getBoundingClientRect(),
-        x = e.clientX - rect.left,
-        y = e.clientY - rect.top,
-        index = findTarget(x, y, 12);
-      hover.hidden = index < 0;
-      renderer.domElement.style.cursor = index < 0 ? "grab" : "pointer";
-      if (index >= 0) {
-        hover.textContent = atlas.parts[index]!.name;
-        hover.style.left = `${Math.max(8, Math.min(x + 14, el.clientWidth - 260))}px`;
-        hover.style.top = `${Math.max(8, Math.min(y + 18, el.clientHeight - 55))}px`;
-      }
+      hoverQueued = { x: e.clientX, y: e.clientY };
+    };
+    const leave = () => {
+      hover.hidden = true;
+      hoverQueued = null;
     };
     const cancel = (e: PointerEvent) => tap.cancel(e.pointerId);
     const up = (e: PointerEvent) => {
-      const validTap = tap.up(e.pointerId, e.clientX, e.clientY);
-      if (!validTap || !ready) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.set(
-        ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        (-(e.clientY - rect.top) / rect.height) * 2 + 1,
-      );
-      raycaster.setFromCamera(pointer, camera);
-      let nearest = Infinity,
-        found = -1;
-      const hasSolid = atlas.parts.some(
-        (p, i) => p.system !== "integumentary" && data[i * 4 + 3]! > 0.5,
-      );
-      pickers.forEach((mesh, i) => {
-        if (
-          !mesh ||
-          data[i * 4 + 3]! < 0.5 ||
-          (hasSolid && atlas.parts[i]!.system === "integumentary")
-        )
-          return;
-        worldBox.copy(bounds[i]!).translate(mesh.position);
-        if (!raycaster.ray.intersectBox(worldBox, hitPoint)) return;
-        const hits = raycaster.intersectObject(mesh, false);
-        if (hits[0] && hits[0].distance < nearest) {
-          nearest = hits[0].distance;
-          found = i;
+      if (!tap.up(e.pointerId, e.clientX, e.clientY)) return;
+      const found = pickAt(e.clientX, e.clientY, e.pointerType === "touch");
+      hover.hidden = true;
+      latest.current.onPick(found >= 0 ? found : null);
+    };
+    const keydown = (e: KeyboardEvent) => {
+      const step = 0.16;
+      const handled = (() => {
+        if (e.key === "+" || e.key === "=") return (handle.zoom(0.82), true);
+        if (e.key === "-" || e.key === "_") return (handle.zoom(1.22), true);
+        if (!e.key.startsWith("Arrow")) return false;
+        const dx = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        const dy = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+        if (e.shiftKey) handle.pan(dx * 0.08, -dy * 0.08);
+        else handle.orbit(-dx * step, dy * step);
+        return true;
+      })();
+      if (handled) e.preventDefault();
+    };
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerleave", leave);
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", cancel);
+    canvas.addEventListener("keydown", keydown);
+
+    // ---------------------------------------------------------------- state application
+    let lastRender: PartRender | null = null,
+      lastGroups: Int32Array | null = null,
+      lastInventoryKey = "",
+      lastRequired: number[] | null = null,
+      invAspect = 0,
+      sT = 0,
+      iT = 0,
+      lastSTarget = 0,
+      fitAt = 0,
+      labelsDirty = true,
+      wasInventory = false;
+    let preInventory: CameraSnapshot | null = null;
+
+    function updateBatch(b: Batch) {
+      let opaque = false,
+        clear = false;
+      for (const i of b.parts) {
+        const o = data[i * 4 + 3]!;
+        if (o >= OPAQUE) opaque = true;
+        else if (o > 0.003) clear = true;
+        if (opaque && clear) break;
+      }
+      b.opaque.visible = opaque;
+      b.clear.visible = clear;
+    }
+
+    const visibleIndices = (r: PartRender) => {
+      const out: number[] = [];
+      for (let i = 0; i < n; i++) if (r.opacity[i]! > 0) out.push(i);
+      return out;
+    };
+
+    const writeState = (r: PartRender) => {
+      for (let i = 0; i < n; i++) {
+        let dx = 0,
+          dy = 0,
+          dz = 0;
+        const s = sT * (1 - iT);
+        if (s > 0) {
+          dx = spatialBase[i * 3]! * s;
+          dy = spatialBase[i * 3 + 1]! * s;
+          dz = spatialBase[i * 3 + 2]! * s;
         }
-      });
-      if (found < 0 && amount > 0.45)
-        found = findTarget(
-          e.clientX - rect.left,
-          e.clientY - rect.top,
-          e.pointerType === "touch" ? 24 : 16,
-        );
-      if (found >= 0) {
-        hover.hidden = true;
-        select.current(atlas.parts[found]!.id);
+        if (iT > 0) {
+          dx += invBase[i * 3]! * iT;
+          dy += invBase[i * 3 + 1]! * iT;
+          dz += invBase[i * 3 + 2]! * iT;
+        }
+        const o = r.opacity[i]!;
+        data[i * 4] = dx;
+        data[i * 4 + 1] = dy;
+        data[i * 4 + 2] = dz;
+        data[i * 4 + 3] = o;
+        selData[i * 4] = r.highlight[i] === 1 ? 255 : 0;
+        selData[i * 4 + 1] = r.highlight[i] === 2 ? 255 : 0;
+        const mesh = pickers[i];
+        if (mesh) {
+          mesh.position.set(dx, dy, dz);
+          mesh.updateMatrix();
+          mesh.updateMatrixWorld(true);
+        }
+        if (o > 0 && iT > 0.75)
+          markerPositions.set(
+            [centers[i * 3]! + dx, centers[i * 3 + 1]! + dy, centers[i * 3 + 2]! + dz],
+            i * 3,
+          );
+        else markerPositions.set([10000, 10000, 10000], i * 3);
+      }
+      partTexture.needsUpdate = true;
+      selTexture.needsUpdate = true;
+      markerGeometry.attributes["position"]!.needsUpdate = true;
+      for (const b of batches) updateBatch(b);
+      labelsDirty = true;
+      dirty = true;
+    };
+
+    const layoutInventory = (list: number[]) => {
+      invBase.fill(0);
+      const layout = createExplosionLayout(
+        list.map((i) => parts[i]!),
+        camera.aspect,
+        latest.current.inventoryRank,
+      );
+      packW = layout.width;
+      packH = layout.height;
+      for (const i of list) {
+        const cell = layout.cells.get(parts[i]!.id);
+        if (!cell) continue;
+        invBase[i * 3] = cell.x - centers[i * 3]!;
+        invBase[i * 3 + 1] = cell.y + BODY_CENTRE_Y - centers[i * 3 + 1]!;
+        invBase[i * 3 + 2] = -centers[i * 3 + 2]!;
       }
     };
-    renderer.domElement.addEventListener("pointerdown", down);
-    renderer.domElement.addEventListener("pointermove", move);
-    renderer.domElement.addEventListener("pointerup", up);
-    renderer.domElement.addEventListener("pointercancel", cancel);
+    const frameInventory = () => {
+      const box = new T.Box3(
+        new T.Vector3(-packW / 2, BODY_CENTRE_Y - packH / 2, -0.05),
+        new T.Vector3(packW / 2, BODY_CENTRE_Y + packH / 2, 0.05),
+      );
+      frameBox(box, presetDir("anterior"));
+    };
+
+    const updateLabels = () => {
+      const specs = latest.current.labels;
+      const seen = new Set<string>();
+      const w = el.clientWidth,
+        h = el.clientHeight;
+      for (const spec of specs) {
+        seen.add(spec.key);
+        let elx = labelEls.get(spec.key);
+        if (!elx) {
+          elx = document.createElement("div");
+          elx.className = "al-label";
+          labelLayer.appendChild(elx);
+          labelEls.set(spec.key, elx);
+        }
+        elx.dataset["tone"] = spec.tone;
+        if (elx.textContent !== spec.text) elx.textContent = spec.text;
+        const box = new T.Box3();
+        for (const i of spec.parts)
+          if (data[i * 4 + 3]! > 0 && partLoaded[i]) box.union(offsetBox(i, tmpBox));
+        if (box.isEmpty()) {
+          elx.hidden = true;
+          continue;
+        }
+        box.getCenter(projected);
+        // Anchor at the top of the structure's box so the label sits above it.
+        projected.y = box.max.y - (box.max.y - box.min.y) * 0.15;
+        projected.project(camera);
+        if (projected.z < -1 || projected.z > 1) {
+          elx.hidden = true;
+          continue;
+        }
+        elx.hidden = false;
+        const x = ((projected.x + 1) * w) / 2,
+          y = ((1 - projected.y) * h) / 2;
+        elx.style.transform = `translate(${Math.round(Math.max(8, Math.min(w - 8, x)))}px, ${Math.round(Math.max(8, Math.min(h - 8, y)))}px)`;
+      }
+      labelEls.forEach((elx, k) => {
+        if (!seen.has(k)) {
+          elx.remove();
+          labelEls.delete(k);
+        }
+      });
+    };
+
+    const resize = () => {
+      lastInventoryKey = "";
+      renderer.setPixelRatio(Math.min(devicePixelRatio, lowPower() ? 1.5 : 2));
+      camera.aspect = el.clientWidth / Math.max(1, el.clientHeight);
+      camera.updateProjectionMatrix();
+      renderer.setSize(el.clientWidth, el.clientHeight);
+      applyInsets();
+      dirty = true;
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
+
     const clock = new T.Clock();
-    let lastExtent = -1;
-    let hadVisible = false;
     const animate = () => {
       if (disposed) return;
       frame = requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05),
-        s = latest.current;
-      const changed =
-        lastState?.visible !== s.visible ||
-        lastState?.selected !== s.selected ||
-        lastState?.isolate !== s.isolate;
-      const moving = Math.abs(amount - s.explode) > 0.0001;
-      if (moving) {
-        amount = T.MathUtils.damp(amount, s.explode, 8, dt);
+        p = latest.current;
+      if (p.required !== lastRequired) {
+        lastRequired = p.required;
+        requestParts(p.required);
+      }
+      if (p.insets !== insets) {
+        const changed =
+          p.insets.left !== insets.left ||
+          p.insets.right !== insets.right ||
+          p.insets.top !== insets.top ||
+          p.insets.bottom !== insets.bottom;
+        insets = p.insets;
+        if (changed) applyInsets();
+      }
+      const renderChanged = p.render !== lastRender;
+      let forceWrite = false;
+      if (renderChanged || p.spatialGroups !== lastGroups) {
+        if (p.spatialGroups)
+          computeSpatialOffsets(parts, visibleIndices(p.render), p.spatialGroups, spatialBase);
+        else spatialBase.fill(0);
+        lastGroups = p.spatialGroups;
+        forceWrite = true;
+      }
+      const inventoryKey = p.inventory.join(",");
+      if (inventoryKey !== lastInventoryKey || Math.abs(camera.aspect - invAspect) > 0.01) {
+        layoutInventory(p.inventory);
+        lastInventoryKey = inventoryKey;
+        invAspect = camera.aspect;
+        forceWrite = true;
+        if (p.mode === "inventory" && wasInventory) frameInventory();
+      }
+      const sTarget = p.mode === "spatial" && p.spatialGroups ? p.explode : 0;
+      const iTarget = p.mode === "inventory" ? 1 : 0;
+      if (p.mode === "inventory" && !wasInventory) {
+        preInventory = handle.getCamera();
+        frameInventory();
+        controls.autoRotate = false;
+      } else if (p.mode !== "inventory" && wasInventory && preInventory) {
+        handle.setCamera(preInventory);
+        preInventory = null;
+      }
+      wasInventory = p.mode === "inventory";
+      if (sTarget !== lastSTarget) {
+        lastSTarget = sTarget;
+        fitAt = performance.now() + 380;
+      }
+      const snap = p.reducedMotion;
+      let moving = false;
+      if (Math.abs(sT - sTarget) > 0.0005) {
+        sT = snap ? sTarget : T.MathUtils.damp(sT, sTarget, 8, dt);
+        moving = true;
+      } else sT = sTarget;
+      if (Math.abs(iT - iTarget) > 0.0005) {
+        iT = snap ? iTarget : T.MathUtils.damp(iT, iTarget, 7, dt);
+        moving = true;
+      } else iT = iTarget;
+      if (renderChanged || moving || forceWrite) {
+        writeState(p.render);
+        lastRender = p.render;
+      }
+      // Keep an expanding spatial explosion in frame once the slider settles.
+      if (fitAt && performance.now() > fitAt && !moving) {
+        fitAt = 0;
+        if (p.mode === "spatial") {
+          const vis = visibleIndices(p.render);
+          if (vis.length) {
+            const box = boxOf(vis, true);
+            const dir = currentDir();
+            const need = fitDistance(box, dir);
+            const have = camera.position.distanceTo(controls.target);
+            if (need > have * 1.04) frameBox(box, dir);
+          }
+        }
+      }
+      if (tween) {
+        const t = Math.min(1, (performance.now() - tween.start) / tween.dur);
+        const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        camera.position.lerpVectors(tween.p0, tween.p1, e);
+        controls.target.lerpVectors(tween.t0, tween.t1, e);
+        if (t >= 1) tween = null;
         dirty = true;
       }
-      // Focus = isolation, OR a plain selection. A focused structure keeps the camera on it in
-      // EVERY state — including while disassembling — so it never snaps back to the small,
-      // full-body framing. The generic/explode fits below are skipped whenever we're focused.
-      const focusing = s.isolate || s.selected.length > 0;
-      const focusIds = s.isolate ? s.isolateSet : s.selected;
-      if (changed || moving || lastExtent < 0) {
-        const visible = new Set(s.visible),
-          selection = new Set(s.selected),
-          isolateSet = new Set(s.isolateSet);
-        // Isolation shows the frozen isolate set, NOT the live selection. This keeps every
-        // isolated part on screen (and in its exploded position) while the student clicks
-        // between them to inspect each one.
-        const visibleParts = atlas.parts.filter((p) =>
-          s.isolate ? isolateSet.has(p.id) : visible.has(p.system) || selection.has(p.id),
-        );
-        const nowHasVisible = visibleParts.length > 0;
-        if (nowHasVisible && !hadVisible && !focusing) fit(s.view, amount);
-        hadVisible = nowHasVisible;
-        const nextLayoutKey =
-          visibleParts.map((p) => p.id).join(",") + ":" + camera.aspect.toFixed(3);
-        if (nextLayoutKey !== layoutKey) {
-          const layout = createExplosionLayout(visibleParts, camera.aspect);
-          packingWidth = layout.width;
-          packingHeight = layout.height;
-          atlas.parts.forEach((p, i) => {
-            const cell = layout.cells.get(p.id);
-            offsets[i] = cell ? new T.Vector3(cell.x, cell.y + 0.85, 0) : centers[i]!.clone();
-          });
-          layoutKey = nextLayoutKey;
-          if (amount > 0.05 && !focusing) fit(s.view, Math.max(0, (amount - 0.3) / 0.7));
-        }
-
-        atlas.parts.forEach((p, i) => {
-          const c = centers[i]!,
-            destination = offsets[i]!;
-          let dx = 0,
-            dy = 0,
-            dz = 0;
-          if (amount <= 0.45) {
-            const t = amount / 0.45;
-            const group = SYSTEMS.findIndex((sys) => sys.id === p.system);
-            const angle = (group / SYSTEMS.length) * Math.PI * 2;
-            dx = Math.sin(angle) * t * 0.48;
-            dy = (c.y - 0.85) * t * 0.28;
-            dz = Math.cos(angle) * t * 0.48;
-          } else {
-            const t = (amount - 0.45) / 0.55,
-              group = SYSTEMS.findIndex((sys) => sys.id === p.system),
-              angle = (group / SYSTEMS.length) * Math.PI * 2;
-            dx = T.MathUtils.lerp(Math.sin(angle) * 0.48, destination.x - c.x, t);
-            dy = T.MathUtils.lerp((c.y - 0.85) * 0.28, destination.y - c.y, t);
-            dz = T.MathUtils.lerp(Math.cos(angle) * 0.48, -c.z, t);
-          }
-          const selected = selection.has(p.id);
-          data.set(
-            [
-              dx,
-              dy,
-              dz,
-              (s.isolate ? isolateSet.has(p.id) : visible.has(p.system) || selected) ? 1 : 0,
-            ],
-            i * 4,
-          );
-          selectedData[i * 4] = selected ? 255 : 0;
-          markerPositions.set(
-            data[i * 4 + 3]! > 0.5 ? [c.x + dx, c.y + dy, c.z + dz] : [10000, 10000, 10000],
-            i * 3,
-          );
-          const mesh = pickers[i];
-          if (mesh) {
-            mesh.position.set(dx, dy, dz);
-            mesh.updateMatrix();
-            mesh.updateMatrixWorld(true);
-          }
-        });
-        partTexture.needsUpdate = true;
-        selectionTexture.needsUpdate = true;
-        markerGeometry.attributes["position"]!.needsUpdate = true;
-        lastState = s;
-        lastExtent = amount;
-        dirty = true;
-      }
-      if (s.view !== lastView || s.reset !== lastReset) {
-        fit(s.view, amount);
-        lastView = s.view;
-        lastReset = s.reset;
-      }
-      if (moving && !focusing)
-        fit(amount > 0.5 ? "front" : s.view, Math.max(0, (amount - 0.3) / 0.7));
-      // While focused, re-frame on the focus box every frame it moves (explode included) so the
-      // structure stays centred and fills the view — the box already follows exploded offsets.
-      const focusKey = focusing
-        ? (s.isolate ? "i:" : "s:") +
-          focusIds.join(",") +
-          ":" +
-          s.reset +
-          ":" +
-          s.inspectorOpen +
-          ":" +
-          camera.aspect
-        : "";
-      if (focusKey !== lastIsolate || (focusing && moving)) {
-        if (focusing) {
-          const box = new T.Box3();
-          atlas.parts.forEach((p, i) => {
-            if (focusIds.includes(p.id))
-              box.union(
-                bounds[i]!.clone().translate(
-                  new T.Vector3(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]),
-                ),
-              );
-          });
-          if (!box.isEmpty()) {
-            const center = box.getCenter(new T.Vector3()),
-              size = box.getSize(new T.Vector3());
-            const w = el.clientWidth,
-              h = el.clientHeight,
-              mobile = w < 768,
-              landscape = w > h && h <= 600;
-            let left = 20,
-              right = w - 20,
-              top = mobile ? 175 : 110,
-              bottom = h - 170;
-            if (s.inspectorOpen) {
-              if (landscape) {
-                right = w - 335;
-                top = 100;
-                bottom = h - 125;
-              } else if (mobile) {
-                const sheet = document.querySelector(".detail-sheet")?.getBoundingClientRect(),
-                  header = document.querySelector(".identity")?.getBoundingClientRect();
-                top = (header?.bottom ?? 94) + 16;
-                bottom = (sheet?.top ?? h * 0.58 - 139) - 16;
-              } else {
-                right = w - 370;
-                left = w > 1100 ? 285 : 25;
-              }
-            }
-            const availableWidth = Math.max(150, right - left),
-              availableHeight = Math.max(40, bottom - top);
-            camera.setViewOffset(
-              w,
-              h,
-              w / 2 - (left + right) / 2,
-              h / 2 - (top + bottom) / 2,
-              w,
-              h,
-            );
-            const distance = Math.max(
-              0.07,
-              (Math.max(
-                (size.y * h) / availableHeight,
-                (size.x * w) / availableWidth / camera.aspect,
-                size.z,
-              ) /
-                (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)))) *
-                1.35,
-            );
-            controls.maxDistance = Math.max(40, distance * 2);
-            controls.target.copy(center);
-            camera.position
-              .copy(center)
-              .add(new T.Vector3(0.2, 0.1, 1).normalize().multiplyScalar(distance));
-            controls.update();
-            dirty = true;
-          }
-        } else if (lastIsolate) {
-          camera.clearViewOffset();
-          fit(s.view, amount);
-        }
-        lastIsolate = focusKey;
-      }
-      controls.enableRotate = amount < 0.8;
-      controls.mouseButtons.LEFT = amount < 0.8 ? T.MOUSE.ROTATE : T.MOUSE.PAN;
-      controls.touches.ONE = amount < 0.8 ? T.TOUCH.ROTATE : T.TOUCH.PAN;
-      markers.visible = amount > 0.75;
-      controls.autoRotate = s.rotate && !s.isolate && amount < 0.4;
+      const inventoryish = iT > 0.8;
+      controls.enableRotate = !inventoryish;
+      controls.mouseButtons.LEFT = inventoryish ? T.MOUSE.PAN : T.MOUSE.ROTATE;
+      controls.touches.ONE = inventoryish ? T.TOUCH.PAN : T.TOUCH.ROTATE;
+      markers.visible = iT > 0.75;
+      controls.autoRotate = p.autoRotate && p.mode !== "inventory" && !tween;
       controls.autoRotateSpeed = 0.65;
       controls.update();
       if (controls.autoRotate) dirty = true;
+      if (hoverQueued) {
+        const q = hoverQueued;
+        hoverQueued = null;
+        const rect = el.getBoundingClientRect();
+        const found = pickAt(q.x, q.y, false);
+        hover.hidden = found < 0;
+        canvas.style.cursor = found < 0 ? "grab" : "pointer";
+        if (found >= 0) {
+          hover.textContent = p.nameOf(found);
+          const x = q.x - rect.left,
+            y = q.y - rect.top;
+          hover.style.left = `${Math.max(8, Math.min(x + 14, el.clientWidth - 260))}px`;
+          hover.style.top = `${Math.max(8, Math.min(y + 18, el.clientHeight - 55))}px`;
+        }
+      }
       if (dirty) {
         renderer.render(scene, camera);
         targets = [];
-        if (amount > 0.45) {
-          const hasSolid = atlas.parts.some(
-            (p, i) => p.system !== "integumentary" && data[i * 4 + 3]! > 0.5,
-          );
-          atlas.parts.forEach((p, i) => {
-            if (data[i * 4 + 3]! < 0.5 || (hasSolid && p.system === "integumentary")) return;
+        if (iT > 0.45) {
+          for (let i = 0; i < n; i++) {
+            if (data[i * 4 + 3]! < PICKABLE || !partLoaded[i]) continue;
+            const b = parts[i]!.bounds;
             let left = Infinity,
               right = -Infinity,
               top = Infinity,
@@ -640,9 +919,9 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
             for (let corner = 0; corner < 8; corner++) {
               projected
                 .set(
-                  p.bounds[corner & 1 ? 1 : 0][0] + data[i * 4]!,
-                  p.bounds[corner & 2 ? 1 : 0][1] + data[i * 4 + 1]!,
-                  p.bounds[corner & 4 ? 1 : 0][2] + data[i * 4 + 2]!,
+                  b[corner & 1 ? 1 : 0][0] + data[i * 4]!,
+                  b[corner & 2 ? 1 : 0][1] + data[i * 4 + 1]!,
+                  b[corner & 4 ? 1 : 0][2] + data[i * 4 + 2]!,
                 )
                 .project(camera);
               const x = ((projected.x + 1) * el.clientWidth) / 2,
@@ -653,10 +932,13 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
               bottom = Math.max(bottom, y);
             }
             projected
-              .copy(centers[i]!)
-              .add(new T.Vector3(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]))
+              .set(
+                centers[i * 3]! + data[i * 4]!,
+                centers[i * 3 + 1]! + data[i * 4 + 1]!,
+                centers[i * 3 + 2]! + data[i * 4 + 2]!,
+              )
               .project(camera);
-            if (projected.z < -1 || projected.z > 1) return;
+            if (projected.z < -1 || projected.z > 1) continue;
             targets.push({
               index: i,
               x: ((projected.x + 1) * el.clientWidth) / 2,
@@ -666,43 +948,140 @@ export default function AnatomyScene({ atlas, state, onSelect, onProgress, onErr
               top,
               bottom,
             });
-          });
+          }
         }
+        labelsDirty = true;
+        const q = camera.quaternion;
+        listeners.forEach((l) => l([q.x, q.y, q.z, q.w]));
         dirty = false;
       }
+      if (labelsDirty) {
+        updateLabels();
+        labelsDirty = false;
+      }
     };
+
+    const handle: ViewerHandle = {
+      // Any explicit camera command cancels the pending "restore after inventory" camera.
+      focus(list, opts) {
+        if (!list.length) return;
+        preInventory = null;
+        const box = targetBoxOf(list);
+        if (opts?.context?.length && !box.isEmpty()) {
+          const ctx = targetBoxOf(opts.context).getSize(new T.Vector3()).multiplyScalar(0.8);
+          const c = box.getCenter(new T.Vector3());
+          const half = box.getSize(new T.Vector3()).max(ctx).multiplyScalar(0.5);
+          box.set(c.clone().sub(half), c.clone().add(half));
+        }
+        frameBox(box, currentDir());
+      },
+      frame(list, view) {
+        preInventory = null;
+        const box = list.length
+          ? targetBoxOf(list)
+          : new T.Box3(new T.Vector3(-0.3, 0, -0.15), new T.Vector3(0.3, 1.73, 0.15));
+        frameBox(box, view ? presetDir(view) : currentDir());
+      },
+      setView(view) {
+        preInventory = null;
+        const d = camera.position.distanceTo(controls.target);
+        tweenTo(
+          controls.target.clone().addScaledVector(presetDir(view), d),
+          controls.target.clone(),
+        );
+      },
+      orbit(az, pol) {
+        const offset = camera.position.clone().sub(controls.target);
+        const sph = new T.Spherical().setFromVector3(offset);
+        sph.theta += az;
+        sph.phi = T.MathUtils.clamp(sph.phi + pol, 0.001, Math.PI - 0.001);
+        tweenTo(
+          controls.target.clone().add(new T.Vector3().setFromSpherical(sph)),
+          controls.target.clone(),
+          160,
+        );
+      },
+      zoom(f) {
+        const offset = camera.position.clone().sub(controls.target);
+        const d = T.MathUtils.clamp(
+          offset.length() * f,
+          controls.minDistance,
+          controls.maxDistance,
+        );
+        tweenTo(controls.target.clone().add(offset.setLength(d)), controls.target.clone(), 180);
+      },
+      pan(fx, fy) {
+        const d = camera.position.distanceTo(controls.target);
+        const span = 2 * d * Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+        const right = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+        const upv = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+        const move = right.multiplyScalar(fx * span).add(upv.multiplyScalar(fy * span));
+        tweenTo(camera.position.clone().add(move), controls.target.clone().add(move), 160);
+      },
+      getCamera() {
+        return {
+          position: camera.position.toArray() as [number, number, number],
+          target: controls.target.toArray() as [number, number, number],
+        };
+      },
+      setCamera(s) {
+        tweenTo(new T.Vector3(...s.position), new T.Vector3(...s.target));
+      },
+      subscribeCamera(l) {
+        listeners.add(l);
+        const q = camera.quaternion;
+        l([q.x, q.y, q.z, q.w]);
+        return () => listeners.delete(l);
+      },
+      retry() {
+        chunkState.forEach((s, i) => {
+          if (s === "error") chunkState[i] = "idle";
+        });
+        if (lastRequired) requestParts(lastRequired);
+      },
+    };
+    api.current = handle;
     animate();
+
     const contextLost = (e: Event) => {
       e.preventDefault();
-      onError("The 3D session was paused by your device. Reload to continue.");
+      latest.current.onError(
+        "context",
+        "The 3D session was paused by your device to save resources.",
+      );
     };
-    renderer.domElement.addEventListener("webglcontextlost", contextLost);
+    canvas.addEventListener("webglcontextlost", contextLost);
     return () => {
       disposed = true;
+      api.current = null;
       abort.abort();
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();
+      canvas.removeEventListener("pointerdown", down);
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerleave", leave);
+      canvas.removeEventListener("pointerup", up);
+      canvas.removeEventListener("pointercancel", cancel);
+      canvas.removeEventListener("keydown", keydown);
+      canvas.removeEventListener("webglcontextlost", contextLost);
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
-      scene.traverse((o) => {
-        if (o instanceof T.Mesh && !geometries.includes(o.geometry)) {
-          o.geometry.dispose();
-          const ms = Array.isArray(o.material) ? o.material : [o.material];
-          ms.forEach((m) => m.dispose());
-        }
-      });
       env.dispose();
       bgTexture.dispose();
       partTexture.dispose();
-      selectionTexture.dispose();
+      selTexture.dispose();
       markerGeometry.dispose();
       markerMaterial.dispose();
+      listeners.clear();
       hover.remove();
+      labelLayer.remove();
       renderer.dispose();
-      renderer.domElement.remove();
+      canvas.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [atlas]);
+  }, [parts, chunks]);
+
   return <div className="scene" ref={host} />;
-}
+});
+
+export default AnatomyViewer;

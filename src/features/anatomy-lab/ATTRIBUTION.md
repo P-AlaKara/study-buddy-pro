@@ -26,6 +26,19 @@ The dataset attribution shipped with the assets lives at
 [`/public/models/anatomy/ATTRIBUTION.md`](../../../public/models/anatomy/ATTRIBUTION.md)
 and is surfaced in-app via the **Sources & Credits** panel ([`credits.tsx`](./credits.tsx)).
 
+## Nerve geometry — CC BY-SA 4.0
+
+The peripheral nerves, plexuses, cranial nerves (I, V–XII), sympathetic trunk and spinal cord in
+[`/public/models/anatomy/nerves/`](../../../public/models/anatomy/nerves/) are an adaptation of
+**Z-Anatomy — The libre 3D atlas of anatomy** (Gauthier Kervyn, Marcin Zielinski, Lluis Vinent et
+al.), <https://github.com/Z-Anatomy/Models-of-human-anatomy>, itself derived from BodyParts3D; Z-Anatomy
+credits its cranial nerves as adapted in part from "Cranial Nerves and Foramina" (University of
+Dundee, CAHID, CC BY 4.0). Licensed under **Creative Commons Attribution-ShareAlike 4.0
+International (CC BY-SA 4.0)**, <https://creativecommons.org/licenses/by-sa/4.0/>; Medley's adaptation
+(extraction, simplification, registration, renaming, packing) is shared under the same licence. See
+[`/public/models/anatomy/nerves/ATTRIBUTION.md`](../../../public/models/anatomy/nerves/ATTRIBUTION.md).
+Only the nerve files are under ShareAlike; they are loaded as a separate optional supplement.
+
 BodyParts3D represents an adult male reference anatomy. It is not a complete model of
 every human structure or variation, and this interface is educational, not a clinical tool.
 

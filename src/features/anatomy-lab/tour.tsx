@@ -1,15 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
   Compass,
   Layers3,
+  Map,
   MousePointerClick,
   Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const STORAGE_KEY = "medley-anatomy-tour-done";
+import { markTourSeen } from "./tour-storage";
 
 type Step = {
   icon: typeof Compass;
@@ -19,73 +20,41 @@ type Step = {
 
 const STEPS: Step[] = [
   {
+    icon: Map,
+    title: "Start anywhere",
+    body: "Pick a region on the body map, browse by system, or search any structure by name — including common synonyms like “kneecap”.",
+  },
+  {
     icon: MousePointerClick,
-    title: "Explore the body in 3D",
-    body: "Drag to orbit, pinch or scroll to zoom, and tap any structure to identify it and read its details.",
+    title: "Explore in 3D",
+    body: "Drag to orbit, pinch or scroll to zoom, and tap a structure to select it. Selecting never moves the camera — use Focus when you want to frame it.",
   },
   {
     icon: Layers3,
-    title: "Search and toggle systems",
-    body: "Use the left panel to search named structures, switch whole systems on or off, or jump to presets like Skeleton and Organs.",
+    title: "Peel back the layers",
+    body: "The Scene tab lists everything on screen. Hide groups, fade muscles to see vessels beneath, or isolate a structure and return to its context.",
   },
   {
     icon: Compass,
-    title: "Separate and reframe",
-    body: "Slide “Explode anatomy” to pull every visible piece into a labelled inventory, and use the side controls to change view or auto-rotate.",
+    title: "Separate and inspect",
+    body: "Switch between assembled anatomy, a spatial explosion that keeps structures in arrangement, and a component inventory for close inspection.",
   },
   {
     icon: Sparkles,
-    title: "Isolate what matters",
-    body: "Select a structure, then choose “Isolate” to study it on its own. Reset at any time to reassemble the full body.",
+    title: "Follow relationships",
+    body: "The information panel links related anatomy. Follow a link to move between neighbouring structures, or show the relationship in 3D.",
   },
 ];
 
-function hasSeenTour() {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function AnatomyTour({ onOpenSearch }: { onOpenSearch?: () => void }) {
-  const [open, setOpen] = useState(false);
+/** First-run walkthrough. Only the "seen" flag is stored — no learning progress is recorded. */
+export function AnatomyTour({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [step, setStep] = useState(0);
-
-  useEffect(() => {
-    if (!hasSeenTour()) {
-      const t = window.setTimeout(() => setOpen(true), 650);
-      return () => window.clearTimeout(t);
-    }
-    return undefined;
-  }, []);
-
+  if (!open) return null;
   const finish = () => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, "1");
-    } catch {
-      /* private mode: just close */
-    }
-    setOpen(false);
+    markTourSeen();
     setStep(0);
+    onClose();
   };
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setStep(0);
-          setOpen(true);
-        }}
-        aria-label="Take the Anatomy Lab tour"
-        className="absolute bottom-[calc(14px+env(safe-area-inset-bottom))] right-5 z-[22] hidden items-center gap-2 rounded-full border border-border bg-card/90 px-3.5 py-2 text-xs font-extrabold text-foreground shadow-sm backdrop-blur transition-colors hover:bg-card md:inline-flex"
-      >
-        <Compass size={15} /> Take a tour
-      </button>
-    );
-  }
-
   const current = STEPS[step];
   if (!current) return null;
   const Icon = current.icon;
@@ -93,32 +62,35 @@ export function AnatomyTour({ onOpenSearch }: { onOpenSearch?: () => void }) {
 
   return (
     <div
-      className="absolute inset-0 z-[60] flex items-end justify-center bg-foreground/30 p-4 backdrop-blur-sm sm:items-center"
+      className="absolute inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="Anatomy Lab tour"
+      aria-labelledby="al-tour-title"
       onClick={finish}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") finish();
+      }}
     >
       <div
-        className="clay-card w-full max-w-sm rounded-[24px] bg-card p-6 shadow-2xl"
+        className="w-full max-w-sm rounded-[24px] border border-border bg-card p-6 text-foreground shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lavender-soft text-foreground">
             <Icon size={22} strokeWidth={2.2} />
           </span>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5" aria-label={`Step ${step + 1} of ${STEPS.length}`}>
             {STEPS.map((_, i) => (
               <span
                 key={i}
-                className={`h-1.5 rounded-full transition-all ${
-                  i === step ? "w-5 bg-primary" : "w-1.5 bg-border"
-                }`}
+                className={`h-1.5 rounded-full transition-all ${i === step ? "w-5 bg-primary" : "w-1.5 bg-border"}`}
               />
             ))}
           </div>
         </div>
-        <h2 className="mt-4 font-display text-xl font-black">{current.title}</h2>
+        <h2 id="al-tour-title" className="mt-4 font-display text-xl font-black">
+          {current.title}
+        </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{current.body}</p>
         <div className="mt-6 flex items-center justify-between gap-2">
           <button
@@ -134,17 +106,7 @@ export function AnatomyTour({ onOpenSearch }: { onOpenSearch?: () => void }) {
                 <ChevronLeft size={16} /> Back
               </Button>
             )}
-            <Button
-              size="sm"
-              onClick={() => {
-                if (last) {
-                  finish();
-                  return;
-                }
-                if (step === 0) onOpenSearch?.();
-                setStep((s) => s + 1);
-              }}
-            >
+            <Button size="sm" autoFocus onClick={() => (last ? finish() : setStep((s) => s + 1))}>
               {last ? "Start exploring" : "Next"}
               {!last && <ChevronRight size={16} />}
             </Button>

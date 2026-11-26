@@ -1,0 +1,117 @@
+import type { StructureType } from "../catalog/structure-types";
+import type { SectionKey } from "./schema";
+
+/**
+ * Type-aware information templates. Each structure type gets only the sections that make sense
+ * for it — a muscle has an origin and insertion, a vein has tributaries — and the panel shows only
+ * sections a record actually fills.
+ */
+
+export const SECTION_LABELS: Record<SectionKey, string> = {
+  location: "Location",
+  origin: "Origin",
+  insertion: "Insertion",
+  actions: "Actions",
+  innervation: "Innervation",
+  bloodSupply: "Blood supply",
+  functionalRelevance: "Functional relevance",
+  rootValues: "Root values",
+  course: "Course",
+  branches: "Branches",
+  motorDistribution: "Motor distribution",
+  sensoryDistribution: "Sensory distribution",
+  functionalSignificance: "Functional significance",
+  areasSupplied: "Areas supplied",
+  anastomoses: "Anastomoses",
+  formation: "Formation",
+  tributaries: "Tributaries",
+  drainage: "Drainage territory",
+  termination: "Termination",
+  landmarks: "Anatomical landmarks",
+  surfaces: "Surfaces",
+  articulations: "Articulations",
+  attachments: "Muscle and ligament attachments",
+  classification: "Classification",
+  articularSurfaces: "Articular surfaces",
+  capsule: "Joint capsule",
+  ligaments: "Ligaments",
+  movements: "Movements",
+  musclesProducingMovements: "Muscles producing movements",
+  stability: "Stability",
+  parts: "Parts",
+  arterialSupply: "Arterial supply",
+  venousDrainage: "Venous drainage",
+  lymphaticDrainage: "Lymphatic drainage",
+  function: "Function",
+  boundaries: "Boundaries",
+  roof: "Roof",
+  floor: "Floor",
+  contents: "Contents",
+};
+
+const ORGAN: SectionKey[] = [
+  "location",
+  "parts",
+  "surfaces",
+  "arterialSupply",
+  "venousDrainage",
+  "lymphaticDrainage",
+  "innervation",
+  "function",
+];
+const GENERIC: SectionKey[] = ["location", "attachments", "function"];
+
+export const TEMPLATES: Record<StructureType, SectionKey[]> = {
+  muscle: [
+    "location",
+    "origin",
+    "insertion",
+    "actions",
+    "innervation",
+    "bloodSupply",
+    "functionalRelevance",
+  ],
+  nerve: [
+    "rootValues",
+    "origin",
+    "course",
+    "branches",
+    "motorDistribution",
+    "sensoryDistribution",
+    "functionalSignificance",
+  ],
+  artery: ["origin", "course", "branches", "areasSupplied", "anastomoses"],
+  vein: ["formation", "tributaries", "course", "drainage", "termination"],
+  bone: [
+    "location",
+    "landmarks",
+    "surfaces",
+    "articulations",
+    "attachments",
+    "functionalSignificance",
+  ],
+  joint: [
+    "classification",
+    "articularSurfaces",
+    "capsule",
+    "ligaments",
+    "movements",
+    "musclesProducingMovements",
+    "stability",
+  ],
+  organ: ORGAN,
+  "organ-component": ORGAN,
+  lymphoid: ORGAN,
+  gland: ORGAN,
+  region: ["location", "boundaries", "roof", "floor", "contents", "functionalSignificance"],
+  ligament: GENERIC,
+  tendon: GENERIC,
+  fascia: GENERIC,
+  cartilage: GENERIC,
+  membrane: GENERIC,
+  cavity: ["location", "boundaries", "contents", "function"],
+  duct: ["location", "course", "drainage", "function"],
+  neural: ["location", "parts", "function", "arterialSupply"],
+  tooth: ["location", "parts", "function"],
+  other: GENERIC,
+};

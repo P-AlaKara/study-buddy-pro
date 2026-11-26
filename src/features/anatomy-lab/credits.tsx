@@ -23,9 +23,13 @@ export function AnatomyCredits({
   onOpenChange: (open: boolean) => void;
   atlas: Atlas | null;
 }) {
-  const pieces = atlas?.parts.length ?? 2234;
-  const concepts = atlas?.concepts.length ?? 3432;
-  const triangles = atlas?.triangles ?? 2288268;
+  // BodyParts3D figures only; supplementary datasets are credited separately below.
+  const supplements = atlas?.supplements ?? [];
+  const pieces = atlas ? atlas.parts.filter((p) => !p.source).length : 2234;
+  const concepts = atlas ? atlas.concepts.filter((c) => !c.id.startsWith("medley:")).length : 3432;
+  const triangles = atlas
+    ? atlas.triangles - supplements.reduce((n, s) => n + s.triangles, 0)
+    : 2288268;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -65,6 +69,49 @@ export function AnatomyCredits({
             {pieces.toLocaleString()} source meshes remain represented and their original source
             identifiers are preserved in the manifest.
           </p>
+          <p>
+            In Medley, the chunks are regrouped by body region and tissue layer so each scene
+            downloads only what it shows (every mesh is byte-for-byte unchanged). A few upstream
+            system groupings were corrected — for example, the brain&apos;s ventricles had been
+            grouped with the heart — and the source &ldquo;mitral valve&rdquo; grouping no longer
+            includes two aortic-valve cusps. Region navigation is derived from the dataset&apos;s
+            names, FMA groupings and positions.
+          </p>
+
+          {supplements.map((sup) => (
+            <div key={sup.id}>
+              <h3>Nerves — {sup.title}</h3>
+              <p>
+                {sup.parts.toLocaleString()} nerve meshes (peripheral nerves and plexuses, cranial
+                nerves, the spinal cord and sympathetic trunk) are an adaptation of{" "}
+                <strong>{sup.attribution}</strong> Licensed under <strong>{sup.license}</strong>;
+                this adaptation is shared under the same licence.
+              </p>
+              {sup.registration && (
+                <p>
+                  {sup.registration.method}. On structures held out of the fit, the median surface
+                  distance to the matching BodyParts3D mesh is {sup.registration.holdoutMedianMm} mm
+                  (90th percentile {sup.registration.holdoutP90Mm} mm); small offsets from
+                  neighbouring structures remain possible.
+                </p>
+              )}
+              <div className="al-credit-links">
+                <a href={sup.sourceUrl} target="_blank" rel="noreferrer">
+                  {sup.title} source <ArrowUpRight size={14} />
+                </a>
+                <a href={sup.licenseUrl} target="_blank" rel="noreferrer">
+                  {sup.license} terms <ArrowUpRight size={14} />
+                </a>
+              </div>
+            </div>
+          ))}
+
+          <h3>Anatomical notes</h3>
+          <p>
+            Structured descriptions and related-anatomy links are written for Medley from standard
+            anatomical knowledge. Structure names and identifiers come from BodyParts3D and the
+            Foundational Model of Anatomy. Clinical notes are not yet available.
+          </p>
           <div className="al-credit-links">
             <a href={DATASET.datasetLicenseUrl} target="_blank" rel="noreferrer">
               Dataset license <ArrowUpRight size={14} />
@@ -87,8 +134,9 @@ export function AnatomyCredits({
           <p>
             The 3D rendering engine, geometry streaming and interaction model are adapted from{" "}
             <strong>Human Atlas</strong> by ashemag, released under the <strong>MIT License</strong>
-            . The interface has been rebuilt in Medley&apos;s design system; the engine and
-            anatomical metadata are preserved.
+            . The interface has been rebuilt in Medley&apos;s design system and the engine extended
+            for regional loading, layers and exploration modes; the anatomical metadata is
+            preserved.
           </p>
           <div className="al-credit-links">
             <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">
