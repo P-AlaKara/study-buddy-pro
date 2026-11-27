@@ -48,7 +48,19 @@ export interface LabelSpec {
   key: string;
   text: string;
   parts: number[];
-  tone: "selected" | "related";
+  /**
+   * "selected"/"related" name labels; "guided" lesson labels; "marker" small numbered pins used
+   * where names would give an answer away.
+   */
+  tone: "selected" | "related" | "guided" | "marker";
+  /**
+   * Model-space anchor (a verified point on the structure). Without it the label sits at the top
+   * of the parts' bounding box, which is unhelpful for long structures such as a nerve that
+   * starts in the abdomen. The anchor follows the first part's explosion offset.
+   */
+  at?: [number, number, number];
+  /** Accessible description, when the visible text is only a number. */
+  ariaLabel?: string;
 }
 
 /** Screen-space margins (px) occupied by floating panels; framing keeps structures clear of them. */
@@ -79,8 +91,11 @@ export interface ViewerHandle {
    * size, so a small internal component is shown within its surroundings.
    */
   focus(parts: number[], opts?: { context?: number[] }): void;
-  /** Frame the given parts from a preset direction. */
-  frame(parts: number[], view?: ViewPreset): void;
+  /**
+   * Frame the given parts from a preset direction. `margin` > 1 leaves more surrounding context
+   * (1 = the default fit).
+   */
+  frame(parts: number[], view?: ViewPreset, opts?: { margin?: number }): void;
   /** Re-orient around the current target, keeping the distance. */
   setView(view: ViewPreset): void;
   orbit(azimuthRadians: number, polarRadians: number): void;

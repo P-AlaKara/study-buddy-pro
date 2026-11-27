@@ -1,5 +1,5 @@
 import type { SystemId } from "../engine/anatomy";
-import type { ExploreMode, PartRender, ViewPreset } from "../engine/viewer-types";
+import type { ExploreMode, HighlightTone, PartRender, ViewPreset } from "../engine/viewer-types";
 import { getStructure, type Catalog } from "../catalog/catalog";
 import type { SideFilter } from "../catalog/regions";
 import { normalise } from "../catalog/search";
@@ -15,9 +15,12 @@ import { normalise } from "../catalog/search";
  */
 
 export interface SceneDef {
-  /** Stable key, e.g. "region:ll-thigh:right", "system:muscular", "structure:FMA7088". */
+  /**
+   * Stable key, e.g. "region:ll-thigh:right", "system:muscular", "structure:FMA7088",
+   * "lesson:femoral-triangle:right".
+   */
   id: string;
-  kind: "region" | "system" | "structure";
+  kind: "region" | "system" | "structure" | "lesson";
   label: string;
   regionId?: string;
   side?: SideFilter;
@@ -55,6 +58,22 @@ export interface WorkspaceState {
   explode: number;
   labels: boolean;
   inventory: { query: string; group: SystemId | "all" };
+  /**
+   * Extra highlights set by a guided lesson (structure id → tone), applied beneath the selection
+   * and related highlights. Free exploration never sets them.
+   */
+  highlights: Record<string, Exclude<HighlightTone, 0>>;
+}
+
+/**
+ * A complete visual configuration applied by guided lessons on top of an already-loaded scene,
+ * so moving between lesson steps never reloads geometry.
+ */
+export interface WorkspaceConfiguration {
+  visibility: Record<string, boolean>;
+  structureOpacity: Record<string, number>;
+  highlights: Record<string, Exclude<HighlightTone, 0>>;
+  selectedId: string | null;
 }
 
 export const INITIAL_WORKSPACE: WorkspaceState = {
@@ -72,6 +91,7 @@ export const INITIAL_WORKSPACE: WorkspaceState = {
   explode: 0.5,
   labels: true,
   inventory: { query: "", group: "all" },
+  highlights: {},
 };
 
 /** Default opacity per group: the body surface stays a faint outline, as before. */
@@ -97,7 +117,12 @@ export type WorkspaceAction =
   | { type: "setExplode"; value: number }
   | { type: "setLabels"; on: boolean }
   | { type: "setInventoryFilter"; query?: string; group?: SystemId | "all" }
-  | { type: "resetScene" };
+  | { type: "resetScene" }
+  /** Guided lessons: replace visibility, opacity, highlights and selection in one step. */
+  | { type: "configure"; config: WorkspaceConfiguration }
+  | { type: "setHighlights"; highlights: Record<string, Exclude<HighlightTone, 0>> }
+  /** Restore an earlier snapshot exactly (e.g. "Return to lesson" after free exploration). */
+  | { type: "restore"; state: WorkspaceState };
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -309,6 +334,25 @@ export function createWorkspaceReducer(catalog: Catalog) {
             group: action.group ?? state.inventory.group,
           },
         };
+      case "configure":
+        return {
+          ...state,
+          extraParts: [],
+          hiddenGroups: [],
+          visibility: { ...action.config.visibility },
+          groupOpacity: {},
+          structureOpacity: { ...action.config.structureOpacity },
+          highlights: { ...action.config.highlights },
+          selectedId: action.config.selectedId,
+          relatedId: null,
+          isolation: null,
+          history: [],
+          mode: "assembled",
+        };
+      case "setHighlights":
+        return { ...state, highlights: { ...action.highlights } };
+      case "restore":
+        return action.state;
       case "resetScene":
         return {
           ...state,
@@ -381,6 +425,8 @@ export function resolveRender(
       } else opacity[i] = Math.max(opacity[i]!, 1); // components are inspected at full opacity
     }
   }
+  for (const [id, tone] of Object.entries(state.highlights))
+    for (const i of contextParts(catalog, state, id)) highlight[i] = tone;
   if (state.selectedId)
     for (const i of contextParts(catalog, state, state.selectedId)) highlight[i] = 1;
   if (state.relatedId)

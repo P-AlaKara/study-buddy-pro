@@ -128,6 +128,9 @@ const POSTERIOR: Shape[] = [
   },
 ];
 
+/** Figure shapes (200×460 box), reused for small pathway illustrations. */
+export const BODY_FIGURE = { anterior: ANTERIOR, posterior: POSTERIOR } as const;
+
 const LIST: {
   label: string;
   choices: { label: string; choice: BodyMapChoice; shape: string }[];

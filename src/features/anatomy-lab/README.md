@@ -8,8 +8,10 @@ structured, type-aware information; follow related anatomy; and switch between a
 a spatial explosion and a component inventory. There is no required sequence and no progress
 tracking.
 
-Route: `/labs/anatomy` (`src/routes/labs.anatomy.tsx`, lazy). Feature flag:
-`VITE_ENABLE_ANATOMY_LAB` (enabled unless `"false"`).
+Route: `/labs/anatomy/explore` (`src/routes/labs.anatomy.explore.tsx`, lazy). `/labs/anatomy` is
+now the Anatomy Lab home, which also hosts **Guided Anatomy Pathways** — see
+[`pathways/README.md`](./pathways/README.md). Feature flag: `VITE_ENABLE_ANATOMY_LAB` (enabled
+unless `"false"`).
 
 ## Architecture
 
@@ -35,7 +37,9 @@ anatomy-lab/
 │   ├── sources.ts           Source registry
 │   ├── resolve.ts           Record lookup (exact / same structure on either side / parent)
 │   └── validate.ts          Publication checks against the dataset
+├── data/            Shared, cached dataset + catalogue loader (explorer and pathways)
 ├── state/           Workspace state (pure reducer) and scene definitions
+├── pathways/        Guided Anatomy Pathways (see pathways/README.md)
 ├── ui/              Panels, body map, viewport controls
 ├── anatomy-lab.tsx  Shell: data loading, reducer, camera intents, layout
 └── anatomy-lab.css  Scoped dark workspace styles
@@ -85,11 +89,17 @@ restores the previous configuration exactly), mode, explosion amount, labels and
 `resolveRender()` turns it into per-part opacity/highlight arrays for the viewer. The live camera is
 owned by the viewer and snapshotted through its handle, so camera motion never re-renders React.
 
-Nothing is persisted except the first-run tour flag (`tour-storage.ts`).
+Free exploration persists nothing except the first-run tour flag (`tour-storage.ts`). Guided
+pathways store their own progress separately (`pathways/progress/`), and Explore mode inside a
+lesson never counts towards it.
+
+Guided lessons drive the same reducer with three extra actions: `configure` (replace visibility,
+opacity, a multi-structure `highlights` map and selection in one step, on an already-loaded scene),
+`setHighlights` and `restore` (return to an exact earlier state after Explore).
 
 ### Programmatic control (for future pathways/practice)
 
-`ViewerHandle` (`engine/viewer-types.ts`): `focus(parts, {context})`, `frame(parts, view)`,
+`ViewerHandle` (`engine/viewer-types.ts`): `focus(parts, {context})`, `frame(parts, view, {margin})`,
 `setView(preset)`, `orbit`, `zoom`, `pan`, `getCamera`/`setCamera`, `subscribeCamera`, `retry`.
 Selections are reported through the viewer's `onPick`. Scene loading, selection, visibility,
 opacity, isolation and labels are workspace actions (`WorkspaceAction`), and `contextParts()`

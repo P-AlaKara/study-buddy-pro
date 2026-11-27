@@ -30,7 +30,6 @@ import { Route as FlashcardsIndexRouteImport } from './routes/flashcards.index'
 import { Route as FlashcardsDeckIdRouteImport } from './routes/flashcards.$deckId'
 import { Route as FlashcardsReviewRouteImport } from './routes/flashcards.review'
 import { Route as LabsIndexRouteImport } from './routes/labs.index'
-import { Route as LabsAnatomyRouteImport } from './routes/labs.anatomy'
 import { Route as ManageCasesRouteImport } from './routes/manage.cases'
 import { Route as OsceIndexRouteImport } from './routes/osce.index'
 import { Route as OsceStationIdRouteImport } from './routes/osce.$stationId'
@@ -38,8 +37,14 @@ import { Route as QuizIndexRouteImport } from './routes/quiz.index'
 import { Route as QuizPlayRouteImport } from './routes/quiz.play'
 import { Route as UsmleIndexRouteImport } from './routes/usmle.index'
 import { Route as UsmleCoachIdRouteImport } from './routes/usmle.$coachId'
+import { Route as LabsAnatomyIndexRouteImport } from './routes/labs.anatomy.index'
+import { Route as LabsAnatomyExploreRouteImport } from './routes/labs.anatomy.explore'
 import { Route as OsceLibraryStationTypeRouteImport } from './routes/osce.library.$stationType'
 import { Route as UsmleClassClassIdRouteImport } from './routes/usmle.class.$classId'
+import { Route as LabsAnatomyPathwaysIndexRouteImport } from './routes/labs.anatomy.pathways.index'
+import { Route as LabsAnatomyLearnPathwayIdModuleIdRouteImport } from './routes/labs.anatomy.learn.$pathwayId.$moduleId'
+import { Route as LabsAnatomyPathwaysPathwayIdIndexRouteImport } from './routes/labs.anatomy.pathways.$pathwayId.index'
+import { Route as LabsAnatomyPathwaysPathwayIdModuleIdRouteImport } from './routes/labs.anatomy.pathways.$pathwayId.$moduleId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -146,11 +151,6 @@ const LabsIndexRoute = LabsIndexRouteImport.update({
   path: '/labs/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LabsAnatomyRoute = LabsAnatomyRouteImport.update({
-  id: '/labs/anatomy',
-  path: '/labs/anatomy',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ManageCasesRoute = ManageCasesRouteImport.update({
   id: '/manage/cases',
   path: '/manage/cases',
@@ -186,6 +186,16 @@ const UsmleCoachIdRoute = UsmleCoachIdRouteImport.update({
   path: '/$coachId',
   getParentRoute: () => UsmleRoute,
 } as any)
+const LabsAnatomyIndexRoute = LabsAnatomyIndexRouteImport.update({
+  id: '/labs/anatomy/',
+  path: '/labs/anatomy/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabsAnatomyExploreRoute = LabsAnatomyExploreRouteImport.update({
+  id: '/labs/anatomy/explore',
+  path: '/labs/anatomy/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OsceLibraryStationTypeRoute = OsceLibraryStationTypeRouteImport.update({
   id: '/library/$stationType',
   path: '/library/$stationType',
@@ -196,6 +206,30 @@ const UsmleClassClassIdRoute = UsmleClassClassIdRouteImport.update({
   path: '/class/$classId',
   getParentRoute: () => UsmleRoute,
 } as any)
+const LabsAnatomyPathwaysIndexRoute =
+  LabsAnatomyPathwaysIndexRouteImport.update({
+    id: '/labs/anatomy/pathways/',
+    path: '/labs/anatomy/pathways/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LabsAnatomyLearnPathwayIdModuleIdRoute =
+  LabsAnatomyLearnPathwayIdModuleIdRouteImport.update({
+    id: '/labs/anatomy/learn/$pathwayId/$moduleId',
+    path: '/labs/anatomy/learn/$pathwayId/$moduleId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LabsAnatomyPathwaysPathwayIdIndexRoute =
+  LabsAnatomyPathwaysPathwayIdIndexRouteImport.update({
+    id: '/labs/anatomy/pathways/$pathwayId/',
+    path: '/labs/anatomy/pathways/$pathwayId/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LabsAnatomyPathwaysPathwayIdModuleIdRoute =
+  LabsAnatomyPathwaysPathwayIdModuleIdRouteImport.update({
+    id: '/labs/anatomy/pathways/$pathwayId/$moduleId',
+    path: '/labs/anatomy/pathways/$pathwayId/$moduleId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -215,7 +249,6 @@ export interface FileRoutesByFullPath {
   '/exams/new': typeof ExamsNewRoute
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/flashcards/review': typeof FlashcardsReviewRoute
-  '/labs/anatomy': typeof LabsAnatomyRoute
   '/manage/cases': typeof ManageCasesRoute
   '/osce/$stationId': typeof OsceStationIdRoute
   '/quiz/play': typeof QuizPlayRoute
@@ -227,8 +260,14 @@ export interface FileRoutesByFullPath {
   '/osce/': typeof OsceIndexRoute
   '/quiz/': typeof QuizIndexRoute
   '/usmle/': typeof UsmleIndexRoute
+  '/labs/anatomy/explore': typeof LabsAnatomyExploreRoute
   '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
+  '/labs/anatomy/': typeof LabsAnatomyIndexRoute
+  '/labs/anatomy/pathways/': typeof LabsAnatomyPathwaysIndexRoute
+  '/labs/anatomy/learn/$pathwayId/$moduleId': typeof LabsAnatomyLearnPathwayIdModuleIdRoute
+  '/labs/anatomy/pathways/$pathwayId/$moduleId': typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
+  '/labs/anatomy/pathways/$pathwayId/': typeof LabsAnatomyPathwaysPathwayIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -242,7 +281,6 @@ export interface FileRoutesByTo {
   '/exams/new': typeof ExamsNewRoute
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/flashcards/review': typeof FlashcardsReviewRoute
-  '/labs/anatomy': typeof LabsAnatomyRoute
   '/manage/cases': typeof ManageCasesRoute
   '/osce/$stationId': typeof OsceStationIdRoute
   '/quiz/play': typeof QuizPlayRoute
@@ -254,8 +292,14 @@ export interface FileRoutesByTo {
   '/osce': typeof OsceIndexRoute
   '/quiz': typeof QuizIndexRoute
   '/usmle': typeof UsmleIndexRoute
+  '/labs/anatomy/explore': typeof LabsAnatomyExploreRoute
   '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
+  '/labs/anatomy': typeof LabsAnatomyIndexRoute
+  '/labs/anatomy/pathways': typeof LabsAnatomyPathwaysIndexRoute
+  '/labs/anatomy/learn/$pathwayId/$moduleId': typeof LabsAnatomyLearnPathwayIdModuleIdRoute
+  '/labs/anatomy/pathways/$pathwayId/$moduleId': typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
+  '/labs/anatomy/pathways/$pathwayId': typeof LabsAnatomyPathwaysPathwayIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -276,7 +320,6 @@ export interface FileRoutesById {
   '/exams/new': typeof ExamsNewRoute
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/flashcards/review': typeof FlashcardsReviewRoute
-  '/labs/anatomy': typeof LabsAnatomyRoute
   '/manage/cases': typeof ManageCasesRoute
   '/osce/$stationId': typeof OsceStationIdRoute
   '/quiz/play': typeof QuizPlayRoute
@@ -288,8 +331,14 @@ export interface FileRoutesById {
   '/osce/': typeof OsceIndexRoute
   '/quiz/': typeof QuizIndexRoute
   '/usmle/': typeof UsmleIndexRoute
+  '/labs/anatomy/explore': typeof LabsAnatomyExploreRoute
   '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
+  '/labs/anatomy/': typeof LabsAnatomyIndexRoute
+  '/labs/anatomy/pathways/': typeof LabsAnatomyPathwaysIndexRoute
+  '/labs/anatomy/learn/$pathwayId/$moduleId': typeof LabsAnatomyLearnPathwayIdModuleIdRoute
+  '/labs/anatomy/pathways/$pathwayId/$moduleId': typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
+  '/labs/anatomy/pathways/$pathwayId/': typeof LabsAnatomyPathwaysPathwayIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -311,7 +360,6 @@ export interface FileRouteTypes {
     | '/exams/new'
     | '/flashcards/$deckId'
     | '/flashcards/review'
-    | '/labs/anatomy'
     | '/manage/cases'
     | '/osce/$stationId'
     | '/quiz/play'
@@ -323,8 +371,14 @@ export interface FileRouteTypes {
     | '/osce/'
     | '/quiz/'
     | '/usmle/'
+    | '/labs/anatomy/explore'
     | '/osce/library/$stationType'
     | '/usmle/class/$classId'
+    | '/labs/anatomy/'
+    | '/labs/anatomy/pathways/'
+    | '/labs/anatomy/learn/$pathwayId/$moduleId'
+    | '/labs/anatomy/pathways/$pathwayId/$moduleId'
+    | '/labs/anatomy/pathways/$pathwayId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -338,7 +392,6 @@ export interface FileRouteTypes {
     | '/exams/new'
     | '/flashcards/$deckId'
     | '/flashcards/review'
-    | '/labs/anatomy'
     | '/manage/cases'
     | '/osce/$stationId'
     | '/quiz/play'
@@ -350,8 +403,14 @@ export interface FileRouteTypes {
     | '/osce'
     | '/quiz'
     | '/usmle'
+    | '/labs/anatomy/explore'
     | '/osce/library/$stationType'
     | '/usmle/class/$classId'
+    | '/labs/anatomy'
+    | '/labs/anatomy/pathways'
+    | '/labs/anatomy/learn/$pathwayId/$moduleId'
+    | '/labs/anatomy/pathways/$pathwayId/$moduleId'
+    | '/labs/anatomy/pathways/$pathwayId'
   id:
     | '__root__'
     | '/'
@@ -371,7 +430,6 @@ export interface FileRouteTypes {
     | '/exams/new'
     | '/flashcards/$deckId'
     | '/flashcards/review'
-    | '/labs/anatomy'
     | '/manage/cases'
     | '/osce/$stationId'
     | '/quiz/play'
@@ -383,8 +441,14 @@ export interface FileRouteTypes {
     | '/osce/'
     | '/quiz/'
     | '/usmle/'
+    | '/labs/anatomy/explore'
     | '/osce/library/$stationType'
     | '/usmle/class/$classId'
+    | '/labs/anatomy/'
+    | '/labs/anatomy/pathways/'
+    | '/labs/anatomy/learn/$pathwayId/$moduleId'
+    | '/labs/anatomy/pathways/$pathwayId/$moduleId'
+    | '/labs/anatomy/pathways/$pathwayId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -400,9 +464,14 @@ export interface RootRouteChildren {
   QuizRoute: typeof QuizRouteWithChildren
   RegisterRoute: typeof RegisterRoute
   UsmleRoute: typeof UsmleRouteWithChildren
-  LabsAnatomyRoute: typeof LabsAnatomyRoute
   ManageCasesRoute: typeof ManageCasesRoute
   LabsIndexRoute: typeof LabsIndexRoute
+  LabsAnatomyExploreRoute: typeof LabsAnatomyExploreRoute
+  LabsAnatomyIndexRoute: typeof LabsAnatomyIndexRoute
+  LabsAnatomyPathwaysIndexRoute: typeof LabsAnatomyPathwaysIndexRoute
+  LabsAnatomyLearnPathwayIdModuleIdRoute: typeof LabsAnatomyLearnPathwayIdModuleIdRoute
+  LabsAnatomyPathwaysPathwayIdModuleIdRoute: typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
+  LabsAnatomyPathwaysPathwayIdIndexRoute: typeof LabsAnatomyPathwaysPathwayIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -554,13 +623,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/labs/anatomy': {
-      id: '/labs/anatomy'
-      path: '/labs/anatomy'
-      fullPath: '/labs/anatomy'
-      preLoaderRoute: typeof LabsAnatomyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/manage/cases': {
       id: '/manage/cases'
       path: '/manage/cases'
@@ -610,6 +672,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsmleCoachIdRouteImport
       parentRoute: typeof UsmleRoute
     }
+    '/labs/anatomy/': {
+      id: '/labs/anatomy/'
+      path: '/labs/anatomy'
+      fullPath: '/labs/anatomy/'
+      preLoaderRoute: typeof LabsAnatomyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/explore': {
+      id: '/labs/anatomy/explore'
+      path: '/labs/anatomy/explore'
+      fullPath: '/labs/anatomy/explore'
+      preLoaderRoute: typeof LabsAnatomyExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/osce/library/$stationType': {
       id: '/osce/library/$stationType'
       path: '/library/$stationType'
@@ -623,6 +699,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/usmle/class/$classId'
       preLoaderRoute: typeof UsmleClassClassIdRouteImport
       parentRoute: typeof UsmleRoute
+    }
+    '/labs/anatomy/pathways/': {
+      id: '/labs/anatomy/pathways/'
+      path: '/labs/anatomy/pathways'
+      fullPath: '/labs/anatomy/pathways/'
+      preLoaderRoute: typeof LabsAnatomyPathwaysIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/learn/$pathwayId/$moduleId': {
+      id: '/labs/anatomy/learn/$pathwayId/$moduleId'
+      path: '/labs/anatomy/learn/$pathwayId/$moduleId'
+      fullPath: '/labs/anatomy/learn/$pathwayId/$moduleId'
+      preLoaderRoute: typeof LabsAnatomyLearnPathwayIdModuleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/pathways/$pathwayId/': {
+      id: '/labs/anatomy/pathways/$pathwayId/'
+      path: '/labs/anatomy/pathways/$pathwayId'
+      fullPath: '/labs/anatomy/pathways/$pathwayId/'
+      preLoaderRoute: typeof LabsAnatomyPathwaysPathwayIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/pathways/$pathwayId/$moduleId': {
+      id: '/labs/anatomy/pathways/$pathwayId/$moduleId'
+      path: '/labs/anatomy/pathways/$pathwayId/$moduleId'
+      fullPath: '/labs/anatomy/pathways/$pathwayId/$moduleId'
+      preLoaderRoute: typeof LabsAnatomyPathwaysPathwayIdModuleIdRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -722,9 +826,17 @@ const rootRouteChildren: RootRouteChildren = {
   QuizRoute: QuizRouteWithChildren,
   RegisterRoute: RegisterRoute,
   UsmleRoute: UsmleRouteWithChildren,
-  LabsAnatomyRoute: LabsAnatomyRoute,
   ManageCasesRoute: ManageCasesRoute,
   LabsIndexRoute: LabsIndexRoute,
+  LabsAnatomyExploreRoute: LabsAnatomyExploreRoute,
+  LabsAnatomyIndexRoute: LabsAnatomyIndexRoute,
+  LabsAnatomyPathwaysIndexRoute: LabsAnatomyPathwaysIndexRoute,
+  LabsAnatomyLearnPathwayIdModuleIdRoute:
+    LabsAnatomyLearnPathwayIdModuleIdRoute,
+  LabsAnatomyPathwaysPathwayIdModuleIdRoute:
+    LabsAnatomyPathwaysPathwayIdModuleIdRoute,
+  LabsAnatomyPathwaysPathwayIdIndexRoute:
+    LabsAnatomyPathwaysPathwayIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -7,13 +7,13 @@ import { ANATOMY_LAB_ENABLED } from "@/features/anatomy-lab/feature-flag";
 // initial app bundle and only load when a student opens the Anatomy Lab.
 const AnatomyLab = lazy(() => import("@/features/anatomy-lab/anatomy-lab"));
 
-export const Route = createFileRoute("/labs/anatomy")({
+export const Route = createFileRoute("/labs/anatomy/explore")({
   beforeLoad: () => {
     if (!ANATOMY_LAB_ENABLED) throw notFound();
   },
   head: () => ({
     meta: [
-      { title: "Anatomy Lab · Labs | Medley" },
+      { title: "3D Explorer · Anatomy Lab | Medley" },
       {
         name: "description",
         content:

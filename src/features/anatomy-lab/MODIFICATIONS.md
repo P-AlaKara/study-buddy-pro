@@ -54,6 +54,17 @@ per-part state in GPU data textures, picking meshes, gzip chunk streaming) is un
 - Grouping fix (`catalog/catalog.ts` → `GROUP_FIXES`): the source "mitral valve" concept (FMA7235)
   also lists two aortic-valve cusps; the group keeps only the mitral leaflets.
 
+## Guided Anatomy Pathways (2026-11)
+
+Small, backwards-compatible renderer extensions; the explorer's behaviour is unchanged.
+
+| File                     | Change                                                                                                                                                                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `engine/viewer-types.ts` | `LabelSpec` gains `at` (a model-space anchor point), `ariaLabel` and the `guided` / `marker` tones. `ViewerHandle.frame()` accepts `{ margin }`.                                                                                    |
+| `engine/scene.tsx`       | Labels with `at` are placed at that point (moved with the part's offset) instead of the top of the bounding box; labels are re-laid out when only the label list changes; `frame()` expands the framed box by `margin` (default 1). |
+| `state/workspace.ts`     | `highlights` map (applied beneath selection/related), `configure`, `setHighlights` and `restore` actions, `lesson` scene kind.                                                                                                      |
+| `anatomy-lab.tsx`        | Dataset/catalogue loading moved to the shared `data/use-anatomy-data.ts`; breadcrumb and exit now return to the Anatomy Lab home.                                                                                                   |
+
 ## Assets — `/public/models/anatomy/`
 
 **Repacked 2026-11** (`scripts/repack-anatomy-geometry.ts`): the 15 `body-*.bin.gz` chunks were

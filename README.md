@@ -100,6 +100,14 @@ Only text-based documents are supported; scanned or image-only files are clearly
 - Geometry downloads per region, so the landing page loads no 3D model at all. Nothing about exploration is recorded as learning progress.
 - Details, content authoring and the renderer API: [`src/features/anatomy-lab/README.md`](src/features/anatomy-lab/README.md).
 
+### Anatomy Lab — Guided Anatomy Pathways (preview)
+
+- Region-by-region pathways with modules in four stages — Discover, Interact, Apply and Test Yourself — on the same 3D model. Pilot: **Lower Limb → Femoral triangle and femoral sheath** (50 steps); the other six pathways and six Lower Limb modules are listed as planned.
+- Hands-on activities with deterministic checking: 3D identification (with numbered-marker alternatives), typed naming, numbered labelling, scene reconstruction, ordering, sorting, matching, orientation challenges, schematic diagrams for anatomy without 3D geometry, and clinical anatomy cases.
+- Enter any module or stage, skip and come back, Explore freely and return to the exact lesson state. Test Yourself hides every name and hint until you submit; attempts are never stored.
+- Progress (completed steps and resume point only) saves on the device and syncs to the account. The pilot is draft content awaiting medical review.
+- Details: [`src/features/anatomy-lab/pathways/README.md`](src/features/anatomy-lab/pathways/README.md).
+
 ### Progress and motivation
 
 - Student profiles with goals, strengths, learning progress, level, and XP.
@@ -174,6 +182,7 @@ npm run validate:cases  # Validate clinical case definitions
 npm run validate:osce   # Validate OSCE station definitions
 npm run test:exams      # Test Exam Generator pipeline, extraction, grading, and flashcards
 npm run test:anatomy    # Test the Anatomy Lab catalogue, search, content records, and workspace state
+npm run test:anatomy-pathways  # Test guided pathway content, activity engine, anchors, and progress
 ```
 
 ## Design system
@@ -212,6 +221,10 @@ supabase/migrations/            # Database schema, policies, storage, and seeds
 
 - **Anatomy Lab — clinical relevance.** The information panel has a Clinical relevance section that currently reads “Not available at the moment”. Author reviewed clinical anatomy notes (nerve injury consequences, examination landmarks, common injury patterns, referred symptoms, relevant variants) as `clinicalNotes` on the content records in `src/features/anatomy-lab/content/records.ts`. The validator only accepts clinical notes on records marked `reviewed` or `published`.
 - **Anatomy Lab — review the draft content.** The nineteen content records (`src/features/anatomy-lab/content/records.ts` and `nerve-records.ts`) are internal drafts; the app does not show their status. Have an anatomist review them, add citations to `content/sources.ts`, and then mark them `reviewed`.
+- **Anatomy Lab pathways — apply the migration.** Run `supabase db push` (or apply `supabase/migrations/20261127120000_anatomy_pathway_progress.sql`) so pathway progress syncs to accounts. Until then progress is kept on the device and the workspace shows “Not saved to your account”.
+- **Anatomy Lab pathways — medical review of the pilot.** The Femoral triangle module (`src/features/anatomy-lab/pathways/content/femoral-triangle.ts`), its four schematics and both clinical cases are AI-assisted drafts. Have an anatomist and a clinician review facts, answers, hints and cases; record textbook editions and pages in `pathways/content/sources.ts`; then set the review fields and `status: "published"` (the validator blocks publication until then). The README lists the points that need particular attention.
+- **Anatomy Lab pathways — signed-out learners.** Progress supports anonymous learners (device storage, merged on sign-in), but the app-wide sign-in gate in `src/routes/__root.tsx` currently blocks signed-out access to the lab. Decide whether the Anatomy Lab should be public.
+- **Anatomy Lab pathways — next modules.** Gluteal region, adductor canal, hip joint, popliteal fossa and knee, leg compartments, ankle and foot are listed as planned.
 - **Anatomy Lab — missing nerves.** The phrenic, recurrent laryngeal and inferior gluteal nerves and the cervical plexus branches are not in Z-Anatomy, so they have no 3D model yet.
 
 ## Product principles

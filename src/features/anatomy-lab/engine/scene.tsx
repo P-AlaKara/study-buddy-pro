@@ -71,7 +71,7 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
     ref,
     () => ({
       focus: (p, o) => api.current?.focus(p, o),
-      frame: (p, v) => api.current?.frame(p, v),
+      frame: (p, v, o) => api.current?.frame(p, v, o),
       setView: (v) => api.current?.setView(v),
       orbit: (a, b) => api.current?.orbit(a, b),
       zoom: (f) => api.current?.zoom(f),
@@ -641,6 +641,7 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
       lastGroups: Int32Array | null = null,
       lastInventoryKey = "",
       lastRequired: number[] | null = null,
+      lastLabels: LabelSpec[] | null = null,
       invAspect = 0,
       sT = 0,
       iT = 0,
@@ -754,6 +755,8 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
         }
         elx.dataset["tone"] = spec.tone;
         if (elx.textContent !== spec.text) elx.textContent = spec.text;
+        if (spec.ariaLabel) elx.setAttribute("aria-label", spec.ariaLabel);
+        else elx.removeAttribute("aria-label");
         const box = new T.Box3();
         for (const i of spec.parts)
           if (data[i * 4 + 3]! > 0 && partLoaded[i]) box.union(offsetBox(i, tmpBox));
@@ -761,9 +764,19 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
           elx.hidden = true;
           continue;
         }
-        box.getCenter(projected);
-        // Anchor at the top of the structure's box so the label sits above it.
-        projected.y = box.max.y - (box.max.y - box.min.y) * 0.15;
+        if (spec.at) {
+          // A verified anchor point, moved with the structure's current offset.
+          const first = spec.parts.find((i) => data[i * 4 + 3]! > 0 && partLoaded[i]) ?? 0;
+          projected.set(
+            spec.at[0] + data[first * 4]!,
+            spec.at[1] + data[first * 4 + 1]!,
+            spec.at[2] + data[first * 4 + 2]!,
+          );
+        } else {
+          box.getCenter(projected);
+          // Anchor at the top of the structure's box so the label sits above it.
+          projected.y = box.max.y - (box.max.y - box.min.y) * 0.15;
+        }
         projected.project(camera);
         if (projected.z < -1 || projected.z > 1) {
           elx.hidden = true;
@@ -803,6 +816,11 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
       if (p.required !== lastRequired) {
         lastRequired = p.required;
         requestParts(p.required);
+      }
+      // Labels can change on their own (e.g. numbered markers switched on) — lay them out again.
+      if (p.labels !== lastLabels) {
+        lastLabels = p.labels;
+        labelsDirty = true;
       }
       if (p.insets !== insets) {
         const changed =
@@ -975,11 +993,17 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
         }
         frameBox(box, currentDir());
       },
-      frame(list, view) {
+      frame(list, view, opts) {
         preInventory = null;
         const box = list.length
           ? targetBoxOf(list)
           : new T.Box3(new T.Vector3(-0.3, 0, -0.15), new T.Vector3(0.3, 1.73, 0.15));
+        const margin = opts?.margin ?? 1;
+        if (margin !== 1 && !box.isEmpty()) {
+          const c = box.getCenter(new T.Vector3());
+          const half = box.getSize(new T.Vector3()).multiplyScalar(margin / 2);
+          box.set(c.clone().sub(half), c.clone().add(half));
+        }
         frameBox(box, view ? presetDir(view) : currentDir());
       },
       setView(view) {

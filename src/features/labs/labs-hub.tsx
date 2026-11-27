@@ -26,7 +26,7 @@ const LABS: Lab[] = [
     id: "anatomy",
     title: "Anatomy Lab",
     description:
-      "Explore an interactive 3D human body. Search structures, toggle systems, and isolate or explode the model.",
+      "Learn anatomy region by region in guided, hands-on pathways, or explore the interactive 3D body freely.",
     icon: PersonStanding,
     tint: "bg-lavender-soft",
     to: ANATOMY_LAB_ENABLED ? "/labs/anatomy" : undefined,

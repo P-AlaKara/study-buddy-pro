@@ -22,15 +22,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { ATLAS_MANIFEST_URL, SUPPLEMENT_MANIFEST_URLS } from "./config";
-import type { Atlas, SupplementManifest, SystemId } from "./engine/anatomy";
-import { mergeAtlas } from "./catalog/merge";
+import type { Atlas, SystemId } from "./engine/anatomy";
 import type { LabelSpec, LoadStatus, ViewerHandle, ViewInsets } from "./engine/viewer-types";
-import { buildCatalog, getStructure, resolveSameSide, type Catalog } from "./catalog/catalog";
+import { getStructure, resolveSameSide } from "./catalog/catalog";
 import { buildSearchIndex, type SearchIndex } from "./catalog/search";
 import { isLateralRegion, type SideFilter } from "./catalog/regions";
 import { CONTENT_RECORDS } from "./content/records";
-import { registerContentReferences } from "./content/resolve";
+import { useAnatomyData } from "./data/use-anatomy-data";
 import {
   contextParts,
   createWorkspaceReducer,
@@ -70,10 +68,10 @@ export function AnatomyLab() {
   const isMobile = useIsMobile();
   const searchRef = useRef<HTMLInputElement>(null);
   const viewer = useRef<ViewerHandle | null>(null);
-  const [atlas, setAtlas] = useState<Atlas | null>(null);
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const data = useAnatomyData();
+  const { atlas, catalog } = data;
+  const manifestError = data.error;
   const [index, setIndex] = useState<SearchIndex | null>(null);
-  const [manifestError, setManifestError] = useState("");
   const [viewerError, setViewerError] = useState<{
     kind: "webgl" | "context";
     message: string;
@@ -83,7 +81,6 @@ export function AnatomyLab() {
   // The renderer mounts with the first scene and then stays mounted (hidden under the body map),
   // so opening panels or returning to the map never tears down loaded geometry.
   const [viewerWanted, setViewerWanted] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
   const [load, setLoad] = useState<LoadStatus>({ pending: 0, required: 0, failed: false });
   const [credits, setCredits] = useState(false);
   const [tour, setTour] = useState(false);
@@ -107,60 +104,28 @@ export function AnatomyLab() {
   const intent = useRef<CameraIntent | null>(null);
 
   // ------------------------------------------------------------------ data
+  // Bound as soon as the catalogue exists, so no early dispatch is dropped.
+  if (catalog && !reducer.current) reducer.current = createWorkspaceReducer(catalog);
   useEffect(() => {
-    const abort = new AbortController();
-    setManifestError("");
-    const base = fetch(ATLAS_MANIFEST_URL, { signal: abort.signal }).then((r) => {
-      if (!r.ok) throw new Error("The anatomy catalogue could not be loaded.");
-      return r.json() as Promise<Atlas>;
-    });
-    // Supplements are optional: a failure only removes that extra geometry.
-    const extras = Promise.all(
-      SUPPLEMENT_MANIFEST_URLS.map((url) =>
-        fetch(url, { signal: abort.signal })
-          .then((r) => (r.ok ? (r.json() as Promise<SupplementManifest>) : null))
-          .catch(() => null),
+    if (!catalog) return;
+    setIndex(
+      buildSearchIndex(
+        catalog,
+        CONTENT_RECORDS.map((r) => ({
+          id: r.id,
+          name: r.name,
+          aliases: r.aliases,
+        })),
       ),
     );
-    Promise.all([base, extras])
-      .then(([atlasData, supplements]) =>
-        setAtlas(
-          mergeAtlas(
-            atlasData,
-            supplements.filter((x): x is SupplementManifest => !!x),
-          ),
-        ),
-      )
-      .catch((e: unknown) => {
-        if (e instanceof Error && e.name !== "AbortError") setManifestError(e.message);
-      });
-    return () => abort.abort();
-  }, [reloadKey]);
-
-  useEffect(() => {
-    if (!atlas) return;
-    // Let the body map paint first; the catalogue build is a one-off ~100–300 ms task.
-    const t = window.setTimeout(() => {
-      const c = buildCatalog(atlas);
-      registerContentReferences(c);
-      reducer.current = createWorkspaceReducer(c);
-      setCatalog(c);
-      setIndex(
-        buildSearchIndex(
-          c,
-          CONTENT_RECORDS.map((r) => ({
-            id: r.id,
-            name: r.name,
-            aliases: r.aliases,
-          })),
-        ),
-      );
-      // Warm the renderer bundle in the background so the first scene opens quickly.
-      void loadViewer();
-      if (!hasSeenTour()) window.setTimeout(() => setTour(true), 600);
-    }, 30);
-    return () => window.clearTimeout(t);
-  }, [atlas]);
+    // Warm the renderer bundle in the background so the first scene opens quickly.
+    void loadViewer();
+    if (!hasSeenTour()) {
+      const t = window.setTimeout(() => setTour(true), 600);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [catalog]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -518,7 +483,7 @@ export function AnatomyLab() {
           <nav className="al-crumbs" aria-label="Breadcrumb">
             <ol>
               <li>
-                <Link to="/labs">Anatomy Lab</Link>
+                <Link to="/labs/anatomy">Anatomy Lab</Link>
               </li>
               <li>
                 {state.scene ? (
@@ -564,7 +529,7 @@ export function AnatomyLab() {
             <span className="hidden sm:inline">Sources &amp; credits</span>
           </Button>
           <Button variant="secondary" size="icon" className="al-topbtn" asChild>
-            <Link to="/labs" aria-label="Exit the Anatomy Lab">
+            <Link to="/labs/anatomy" aria-label="Exit the 3D Explorer">
               <X size={18} />
             </Link>
           </Button>
@@ -598,11 +563,7 @@ export function AnatomyLab() {
           {manifestError ? (
             <div className="al-status error" role="alert">
               <span>{manifestError}</span>
-              <button
-                type="button"
-                className="al-action"
-                onClick={() => setReloadKey((k) => k + 1)}
-              >
+              <button type="button" className="al-action" onClick={data.retry}>
                 <RotateCcw size={14} /> Try again
               </button>
             </div>
