@@ -17,8 +17,9 @@
     "test:exams": "tsc --outDir /tmp/study-buddy-exams-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-exams.ts && NODE_PATH=\"$PWD/node_modules\" node /tmp/study-buddy-exams-tests/scripts/test-exams.js",
     "test:anatomy": "tsc --outDir /tmp/study-buddy-anatomy-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-anatomy.ts && node /tmp/study-buddy-anatomy-tests/scripts/test-anatomy.js",
     "test:anatomy-pathways": "tsc --outDir /tmp/study-buddy-anatomy-pathway-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-anatomy-pathways.ts && node /tmp/study-buddy-anatomy-pathway-tests/scripts/test-anatomy-pathways.js",
+    "test:histology": "tsc --outDir /tmp/study-buddy-histology-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-histology.ts && node /tmp/study-buddy-histology-tests/scripts/test-histology.js",
     "test:auth": "tsc --outDir /tmp/study-buddy-auth-tests --noEmit false --allowImportingTsExtensions false --module CommonJS --moduleResolution Node --target ES2022 --skipLibCheck --strict scripts/test-auth.ts && NODE_PATH=\"$PWD/node_modules\" node /tmp/study-buddy-auth-tests/scripts/test-auth.js",
-    "test": "npm run validate:cases && npm run test:case-engine && npm run validate:osce && npm run test:osce-validator && npm run test:osce-engine && npm run test:osce-stations && npm run test:exams && npm run test:auth && npm run test:anatomy && npm run test:anatomy-pathways",
+    "test": "npm run validate:cases && npm run test:case-engine && npm run validate:osce && npm run test:osce-validator && npm run test:osce-engine && npm run test:osce-stations && npm run test:exams && npm run test:auth && npm run test:anatomy && npm run test:anatomy-pathways && npm run test:histology",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

@@ -1,0 +1,1463 @@
+import type { HistologyActivity } from "../schema";
+
+/**
+ * Histology activities. Every target is a reviewed (currently: draft) annotation or specimen,
+ * every answer is curated, and every locate task either annotates all instances of its target or
+ * names which instance it means. AI-drafted and published ahead of expert review.
+ */
+
+type Input = Omit<
+  HistologyActivity,
+  "discipline" | "tissueCategory" | "organSystem" | "status" | "reviewStatus"
+>;
+const act = (a: Input): HistologyActivity => ({
+  discipline: "histology",
+  tissueCategory: "epithelium",
+  organSystem: null,
+  status: "published",
+  reviewStatus: "draft",
+  ...a,
+});
+const C = "correct-or-solution" as const;
+const MICRO: HistologyActivity["capabilities"] = ["micrograph", "point-selection"];
+
+const IDENT_OPTIONS = {
+  sq: { id: "sq", text: "Simple squamous epithelium" },
+  cub: { id: "cub", text: "Simple cuboidal epithelium" },
+  col: { id: "col", text: "Simple columnar epithelium" },
+  ps: { id: "ps", text: "Pseudostratified columnar epithelium" },
+  ss: { id: "ss", text: "Stratified squamous epithelium" },
+  tr: { id: "tr", text: "Transitional epithelium" },
+};
+const opt = (k: keyof typeof IDENT_OPTIONS, feedback?: string) => ({
+  ...IDENT_OPTIONS[k],
+  ...(feedback ? { feedback } : {}),
+});
+
+export const ACTIVITIES: HistologyActivity[] = [
+  // ================================================================ simple squamous
+  act({
+    id: "sq-locate-lining",
+    title: "Find the simple squamous lining of the renal corpuscle",
+    neutralTitle: "Locate a structure",
+    topicIds: ["simple-squamous"],
+    specimenIds: ["hs-003"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-003",
+      prompt: "Mark the simple squamous epithelium in this renal corpuscle.",
+      hints: [
+        "Simple squamous cells are so thin that you mostly see their flattened nuclei.",
+        "Follow the clear urinary space outward until you meet the wall that encloses it.",
+      ],
+      accepted: ["hs-003-parietal"],
+      candidates: ["hs-003-parietal", "hs-003-urinary-space", "hs-003-glomerulus", "hs-003-tubule"],
+      wrongFeedback: {
+        "hs-003-glomerulus":
+          "That's the glomerulus — a tuft of capillary loops, not a lining epithelium.",
+        "hs-003-urinary-space":
+          "That's the urinary space. The epithelium you want lines its outer edge.",
+        "hs-003-tubule":
+          "That tubule is lined by cuboidal cells with round nuclei. Look for cells far thinner than these.",
+      },
+      missFeedback:
+        "Not on a lining epithelium. Look for a very thin layer of flattened nuclei on a magenta membrane.",
+      explanation:
+        "The parietal layer of Bowman's capsule is one layer of flattened cells on a thick (PAS-magenta) basement membrane. Only the thin, elongated nuclei stand out — the hallmark of simple squamous epithelium in section. Its thinness suits a wall that only needs to contain filtrate.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "sq-label-corpuscle",
+    title: "Label the renal corpuscle",
+    neutralTitle: "Label a micrograph",
+    topicIds: ["simple-squamous", "simple-cuboidal"],
+    specimenIds: ["hs-003"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-003",
+      prompt: "Place each term on its numbered target. One term is not needed.",
+      hints: ["Start with the tuft in the middle, then work outward."],
+      targets: [
+        { id: "t1", annotationId: "hs-003-glomerulus" },
+        { id: "t2", annotationId: "hs-003-urinary-space" },
+        { id: "t3", annotationId: "hs-003-parietal" },
+        { id: "t4", annotationId: "hs-003-tubule" },
+      ],
+      labels: [
+        { id: "glom", text: "Glomerular capillaries" },
+        { id: "space", text: "Urinary (Bowman's) space" },
+        { id: "sq", text: "Simple squamous epithelium" },
+        { id: "cub", text: "Tubule lined by cuboidal cells" },
+        { id: "trans", text: "Transitional epithelium" },
+      ],
+      answer: { t1: "glom", t2: "space", t3: "sq", t4: "cub" },
+      itemFeedback: {
+        t3: "The capsule's lining is a single layer of flattened cells — squamous, not cuboidal.",
+        t4: "These cells are about as tall as wide with round nuclei: cuboidal.",
+      },
+      explanation:
+        "Filtrate passes from the glomerular capillaries into the urinary space, which is enclosed by simple squamous parietal cells; it then drains into tubules lined by cuboidal cells. Transitional epithelium belongs to the urinary tract beyond the kidney tubules.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "sq-surface-features",
+    title: "What a surface view shows",
+    neutralTitle: "Select the features",
+    topicIds: ["simple-squamous"],
+    specimenIds: ["hs-004"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "multi_choice",
+      prompt: "This whole mount is seen from above. Which features can you actually see?",
+      hints: [
+        "Pan around: compare a few neighbouring cells.",
+        "A view from above cannot show depth.",
+      ],
+      options: [
+        { id: "poly", text: "Broad polygonal cell outlines" },
+        { id: "nuc", text: "One central nucleus per cell" },
+        { id: "inter", text: "Neighbouring cells interlocking along shared borders" },
+        {
+          id: "layers",
+          text: "Several stacked layers of cells",
+          feedback: "A surface view cannot show layers — you are looking down on the sheet.",
+        },
+        {
+          id: "cilia",
+          text: "Cilia on the surface",
+          feedback: "No cilia are visible; the cell surfaces are smooth.",
+        },
+        {
+          id: "goblet",
+          text: "Goblet cells",
+          feedback:
+            "There are no mucin-filled goblet cells. Some cells hold pigment granules instead.",
+        },
+      ],
+      correct: ["poly", "nuc", "inter"],
+      explanation:
+        "In surface view squamous cells are broad, thin polygons that interlock, each with one oval nucleus that is small compared with the cell's area. Whether a sheet is one layer or many can only be judged in section.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "sq-identify-wm",
+    title: "Identify the epithelium in surface view",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["simple-squamous"],
+    specimenIds: ["hs-005"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-005",
+      answerMode: "choice",
+      prompt:
+        "This is a whole mount of a thin epithelial sheet seen from above. Which epithelium is it?",
+      hints: [
+        "Compare the size of each nucleus with the area of its cell.",
+        "Thin, flat cells look broad from above.",
+      ],
+      options: [
+        opt("sq"),
+        opt(
+          "cub",
+          "Cuboidal cells seen from above are small polygons almost filled by their nucleus.",
+        ),
+        opt("col", "Columnar cells seen from above are small and tightly packed."),
+        opt(
+          "tr",
+          "Transitional epithelium is a thick, many-layered lining; it is not prepared as a thin sheet.",
+        ),
+      ],
+      correct: "sq",
+      explanation:
+        "Broad polygonal cells with a nucleus that occupies only a small part of each cell are squamous. The whole mount shows one thin sheet; its layers can't be counted from above, but the source identifies it as simple squamous epithelium.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ simple cuboidal
+  act({
+    id: "cub-locate-lumen",
+    title: "Find a tubule lumen",
+    neutralTitle: "Locate a structure",
+    topicIds: ["simple-cuboidal"],
+    specimenIds: ["hs-001"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-001",
+      prompt: "Mark the lumen of either of the two large tubules in the middle of the field.",
+      hints: ["The lumen is the space the cells' free surfaces face."],
+      accepted: ["hs-001-lumen-a", "hs-001-lumen-b"],
+      candidates: ["hs-001-lumen-a", "hs-001-epith", "hs-001-basal", "hs-001-lumen-b"],
+      wrongFeedback: {
+        "hs-001-basal": "That's the basal side, where two tubules back onto each other.",
+        "hs-001-epith": "That's the epithelium itself. Move to the clear space it encloses.",
+      },
+      missFeedback: "Look for clear space enclosed by a ring of cells.",
+      explanation:
+        "Each tubule is a single layer of cuboidal cells around a lumen; either large central lumen is correct. Finding the lumen first tells you which way is apical — essential for judging cell height.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cub-label",
+    title: "Label a kidney tubule",
+    neutralTitle: "Label a micrograph",
+    topicIds: ["simple-cuboidal"],
+    specimenIds: ["hs-001"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-001",
+      prompt: "Place each term on its numbered target. One term is not needed.",
+      hints: ["Zoom in on targets 1 and 2 — one is a whole cell, one is inside it."],
+      targets: [
+        { id: "t1", annotationId: "hs-001-nucleus" },
+        { id: "t2", annotationId: "hs-001-cell" },
+        { id: "t3", annotationId: "hs-001-lumen-a" },
+        { id: "t4", annotationId: "hs-001-basal" },
+      ],
+      labels: [
+        { id: "nuc", text: "Round central nucleus" },
+        { id: "cell", text: "One cuboidal cell" },
+        { id: "lumen", text: "Lumen" },
+        { id: "basal", text: "Basal surface" },
+        { id: "cilia", text: "Cilia" },
+      ],
+      answer: { t1: "nuc", t2: "cell", t3: "lumen", t4: "basal" },
+      itemFeedback: { t4: "This dark line is where the bases of two neighbouring tubules meet." },
+      explanation:
+        "Cuboidal cells are about as tall (lumen to base) as they are wide and carry a round central nucleus. No cilia are visible on these apical surfaces.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cub-identify-alt",
+    title: "Identify the epithelium (H&E tubules)",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["simple-cuboidal"],
+    specimenIds: ["hs-002"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-002",
+      answerMode: "choice",
+      prompt: "Which epithelium lines these lumens?",
+      hints: [
+        "Count the layers of cells between a lumen and the connective tissue.",
+        "Compare cell height with width, and look at the nuclear shape.",
+      ],
+      options: [
+        opt("cub"),
+        opt(
+          "col",
+          "These cells are not clearly taller than wide, and their nuclei are round, not elongated.",
+        ),
+        opt("sq", "These cells are far too tall to be squamous; squamous nuclei are flattened."),
+        opt("tr", "Only one layer of cells lines each lumen."),
+      ],
+      correct: "cub",
+      explanation:
+        "One layer of cells about as tall as they are wide, each with a round central nucleus: simple cuboidal epithelium. The flattened nuclei between the rows belong to connective tissue and vessel walls, not to the epithelium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cub-identify-text",
+    title: "Name the epithelium (kidney tubules)",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["simple-cuboidal"],
+    specimenIds: ["hs-001"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph", "text-entry"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-001",
+      answerMode: "text",
+      prompt: "Name the epithelium that lines these tubules (arrangement and cell shape).",
+      hints: [
+        "Arrangement: how many cell layers lie between lumen and base?",
+        "Shape: is a cell flatter, about equal, or taller than its width?",
+      ],
+      accepted: ["simple cuboidal epithelium", "simple cuboidal", "simple cuboidal epithelia"],
+      wrongFeedback: {
+        "cuboidal epithelium": "Right shape — now name the arrangement too (how many layers?).",
+        cuboidal: "Right shape — now name the arrangement too (how many layers?).",
+        "simple columnar epithelium":
+          "Columnar cells are clearly taller than wide with elongated nuclei. These are about as tall as wide.",
+        "simple columnar":
+          "Columnar cells are clearly taller than wide with elongated nuclei. These are about as tall as wide.",
+        "stratified cuboidal epithelium": "Count again: each lumen is lined by a single layer.",
+      },
+      explanation:
+        "Simple cuboidal epithelium: one layer (simple) of cells as tall as they are wide (cuboidal), with round central nuclei — typical of kidney tubules.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ simple columnar
+  act({
+    id: "col-locate-goblet",
+    title: "Find a goblet cell",
+    neutralTitle: "Locate a structure",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-006"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-006",
+      prompt: "Mark one of the clearly visible goblet cells.",
+      hints: [
+        "Goblet cells store mucin, which stains pale in this preparation.",
+        "Look for a pale, cup-shaped cell between the darker absorptive cells.",
+      ],
+      accepted: ["hs-006-goblet", "hs-006-goblet-2", "hs-006-goblet-3", "hs-006-goblet-4"],
+      candidates: ["hs-006-goblet", "hs-006-border", "hs-006-lp", "hs-006-lumen"],
+      wrongFeedback: {
+        "hs-006-border":
+          "That's the striated border on the cell surface. Goblet cells sit within the epithelium.",
+        "hs-006-lp": "That's lamina propria — connective tissue beneath the epithelium.",
+        "hs-006-lumen": "That's the lumen. Goblet cells are part of the epithelium.",
+      },
+      missFeedback:
+        "That point isn't on one of the clearly visible goblet cells. Look for pale, cup-shaped mucin stores between the absorptive cells.",
+      explanation:
+        "Goblet cells fill their apical cytoplasm with mucin, which stains pale and bulges the cell into a cup; the nucleus is pushed to the base. They secrete mucus that protects and lubricates the surface.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-locate-border",
+    title: "Find the striated border",
+    neutralTitle: "Locate a structure",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-006"],
+    difficulty: "intermediate",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-006",
+      prompt: "Mark the striated (brush) border.",
+      hints: [
+        "It lies on the free surface of the absorptive cells.",
+        "Zoom in on the edge facing the lumen.",
+      ],
+      accepted: ["hs-006-border"],
+      candidates: ["hs-006-border", "hs-006-lumen", "hs-006-goblet", "hs-006-lp"],
+      wrongFeedback: {
+        "hs-006-lumen": "You're in the lumen — move back to the very edge of the cells.",
+        "hs-006-goblet": "That's a goblet cell. The border caps the cells' free surfaces.",
+        "hs-006-lp":
+          "That's the base of the epithelium. The border is on the opposite (apical) side.",
+      },
+      explanation:
+        "The striated border is a thin, sharp band of densely packed microvilli on the apical surface. Individual microvilli are too small to resolve, which is why it looks like one line; together they multiply the absorptive area.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-label",
+    title: "Label the intestinal fold",
+    neutralTitle: "Label a micrograph",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-006"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-006",
+      prompt: "Place each term on its numbered target. One term is not needed.",
+      hints: ["Find the lumen first; the apical side of the cells faces it."],
+      targets: [
+        { id: "t1", annotationId: "hs-006-goblet" },
+        { id: "t2", annotationId: "hs-006-border" },
+        { id: "t3", annotationId: "hs-006-lp" },
+        { id: "t4", annotationId: "hs-006-lumen" },
+        { id: "t5", annotationId: "hs-006-epith" },
+      ],
+      labels: [
+        { id: "goblet", text: "Goblet cell" },
+        { id: "border", text: "Striated (brush) border" },
+        { id: "lp", text: "Lamina propria" },
+        { id: "lumen", text: "Lumen" },
+        { id: "epith", text: "Columnar absorptive cells" },
+        { id: "cilia", text: "Cilia" },
+      ],
+      answer: { t1: "goblet", t2: "border", t3: "lp", t4: "lumen", t5: "epith" },
+      itemFeedback: {
+        t2: "Microvilli form a fine, uniform border; cilia would be longer and individually visible.",
+      },
+      explanation:
+        "Absorptive cells and goblet cells form one columnar layer over the lamina propria; the striated border faces the lumen.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-identify-alt",
+    title: "Identify the epithelium lining a duct",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-008"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-008",
+      answerMode: "choice",
+      prompt: "Which epithelium lines this lumen?",
+      hints: [
+        "Compare each cell's height (lumen to base) with its width.",
+        "Where do the nuclei lie — at one level or at many?",
+      ],
+      options: [
+        opt("col"),
+        opt("ps", "The nuclei form one row near the base rather than crowding at several levels."),
+        opt("cub", "These cells are several times taller than they are wide."),
+        opt("ss", "There is a single layer of cells, and none is flattened."),
+      ],
+      correct: "col",
+      explanation:
+        "Tall cells, each spanning from lumen to base, with nuclei aligned in one row near the base: simple columnar epithelium. Without goblet cells or a striated border it looks different from the intestine — the shape and arrangement are what identify it.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-locate-nuclei",
+    title: "Find the row of nuclei",
+    neutralTitle: "Locate a structure",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-008"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-008",
+      prompt: "Mark the row of nuclei in the lower half of the ring of cells.",
+      hints: ["Nuclei stain purple; follow them around the ring."],
+      accepted: ["hs-008-nuclei"],
+      candidates: ["hs-008-nuclei", "hs-008-lumen"],
+      wrongFeedback: {
+        "hs-008-lumen":
+          "That's the lumen; the nuclei are near the opposite, basal end of the cells.",
+      },
+      missFeedback: "Look for the purple nuclei lined up near the outer edge of the cells.",
+      explanation:
+        "In simple columnar epithelium the elongated nuclei line up at one level near the cell bases, far from the lumen — a single row, because there is a single layer of cells.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-overview-muscle",
+    title: "Find the muscle layer of the gut wall",
+    neutralTitle: "Locate a structure",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-007"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-007",
+      prompt: "Mark the layer of smooth muscle in the wall.",
+      hints: ["Work outward from the lumen: folds, then connective tissue, then muscle."],
+      accepted: ["hs-007-muscle"],
+      candidates: ["hs-007-muscle", "hs-007-submucosa", "hs-007-fold", "hs-007-lumen"],
+      wrongFeedback: {
+        "hs-007-submucosa":
+          "That blue-green layer is connective tissue (submucosa). The muscle lies just outside it.",
+        "hs-007-fold": "That's a mucosal fold covered by columnar epithelium.",
+      },
+      explanation:
+        "From the lumen outward: mucosal folds (columnar epithelium on lamina propria), submucosa, then the pink smooth-muscle layer. Placing the epithelium within the wall is part of recognising it.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ pseudostratified
+  act({
+    id: "ps-locate-cilia",
+    title: "Find the ciliated surface",
+    neutralTitle: "Locate a structure",
+    topicIds: ["pseudostratified"],
+    specimenIds: ["hs-009"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-009",
+      prompt: "Mark the ciliated surface of the epithelium.",
+      hints: [
+        "Cilia project from the free surface into the lumen.",
+        "Zoom in on the edge facing the empty space.",
+      ],
+      accepted: ["hs-009-cilia"],
+      candidates: ["hs-009-cilia", "hs-009-nuclear-zone", "hs-009-lumen", "hs-009-cartilage"],
+      wrongFeedback: {
+        "hs-009-nuclear-zone": "That's the basal part of the epithelium, crowded with nuclei.",
+        "hs-009-lumen": "You're in the lumen — move to the very edge of the epithelium.",
+        "hs-009-cartilage": "That's cartilage deep in the wall.",
+      },
+      explanation:
+        "The apical surface carries a fringe of cilia. They beat in coordinated waves to move mucus toward the pharynx — mucociliary clearance.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ps-locate-nuclei",
+    title: "Find where the nuclei crowd",
+    neutralTitle: "Locate a structure",
+    topicIds: ["pseudostratified"],
+    specimenIds: ["hs-009"],
+    difficulty: "intermediate",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-009",
+      prompt: "Mark the zone where the epithelium's nuclei are crowded at different heights.",
+      hints: ["The tall pale cells reach the surface; their nuclei lie lower down."],
+      accepted: ["hs-009-nuclear-zone"],
+      candidates: ["hs-009-nuclear-zone", "hs-009-cilia", "hs-009-cartilage", "hs-009-lumen"],
+      wrongFeedback: {
+        "hs-009-cilia": "That's the apical surface. The nuclei are toward the base.",
+        "hs-009-cartilage": "That's cartilage, well below the epithelium.",
+      },
+      explanation:
+        "Nuclei of tall and short cells sit at different heights in the lower part of the epithelium, so it looks layered — yet every cell touches the basement membrane. At 200× the separate levels are only just resolvable.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ps-label-wall",
+    title: "Label the tracheal wall",
+    neutralTitle: "Label a micrograph",
+    topicIds: ["pseudostratified"],
+    specimenIds: ["hs-010"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-010",
+      prompt: "Place each term on its numbered target. One term is not needed.",
+      hints: ["Start at the lumen and work into the wall."],
+      targets: [
+        { id: "t1", annotationId: "hs-010-epith" },
+        { id: "t2", annotationId: "hs-010-glands" },
+        { id: "t3", annotationId: "hs-010-cartilage" },
+        { id: "t4", annotationId: "hs-010-lumen" },
+      ],
+      labels: [
+        { id: "epith", text: "Lining epithelium" },
+        { id: "glands", text: "Submucosal glands" },
+        { id: "cart", text: "Hyaline cartilage" },
+        { id: "lumen", text: "Airway lumen" },
+        { id: "sm", text: "Smooth muscle" },
+      ],
+      answer: { t1: "epith", t2: "glands", t3: "cart", t4: "lumen" },
+      explanation:
+        "A cartilage-supported tube with submucosal glands and a thin dark lining is an airway; airways like the trachea are lined by pseudostratified ciliated columnar epithelium. No smooth muscle is labelled in this field.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ps-identify-alt",
+    title: "Identify the airway epithelium",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["pseudostratified"],
+    specimenIds: ["hs-011"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-011",
+      answerMode: "choice",
+      prompt: "Which epithelium lines this surface?",
+      hints: [
+        "Look at the surface: is it smooth or fringed?",
+        "What lies deeper in the wall — glands? cartilage?",
+      ],
+      options: [
+        opt("ps"),
+        opt("ss", "Stratified squamous has flattened surface cells and no fringe of cilia."),
+        opt(
+          "tr",
+          "Transitional epithelium has dome-shaped surface cells and lines the urinary tract, which has no cartilage.",
+        ),
+        opt("cub", "This epithelium is much taller than wide, with crowded nuclei."),
+      ],
+      correct: "ps",
+      explanation:
+        "A tall epithelium with a fringed (ciliated) surface and crowded nuclei, over a wall with glands and cartilage, is airway respiratory epithelium — pseudostratified ciliated columnar. At this resolution the context is as important as the cells.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ps-identify-text",
+    title: "Name the tracheal epithelium",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["pseudostratified"],
+    specimenIds: ["hs-009"],
+    difficulty: "advanced",
+    capabilities: ["micrograph", "text-entry"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-009",
+      answerMode: "text",
+      prompt: "Name the epithelium lining this airway.",
+      hints: [
+        "Do all cells reach the surface? Do all touch the base?",
+        "Name its apical specialisation too, if you can.",
+      ],
+      accepted: [
+        "pseudostratified columnar epithelium",
+        "pseudostratified ciliated columnar epithelium",
+        "pseudostratified epithelium",
+        "pseudostratified columnar",
+        "pseudostratified ciliated columnar",
+        "respiratory epithelium",
+      ],
+      wrongFeedback: {
+        "stratified columnar epithelium":
+          "It looks layered, but every cell rests on the basement membrane — so it is not truly stratified.",
+        "simple columnar epithelium":
+          "The nuclei are not in a single row near the base; they crowd at different heights.",
+        "ciliated columnar epithelium": "Add the arrangement: the nuclei sit at different heights.",
+      },
+      explanation:
+        "Pseudostratified (ciliated) columnar epithelium — the respiratory epithelium of the trachea. One layer of cells whose nuclei lie at different heights, with cilia at the surface.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ stratified squamous
+  act({
+    id: "ss-locate-basal",
+    title: "Find the basal layer",
+    neutralTitle: "Locate a structure",
+    topicIds: ["stratified-squamous"],
+    specimenIds: ["hs-012"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-012",
+      prompt: "Mark the deepest (basal) cells of the epithelium.",
+      hints: [
+        "Basal cells rest on the connective tissue.",
+        "They are the smallest, most crowded and darkest cells.",
+      ],
+      accepted: ["hs-012-basal"],
+      candidates: ["hs-012-basal", "hs-012-superficial", "hs-012-lp", "hs-012-epith"],
+      wrongFeedback: {
+        "hs-012-superficial": "Those are the flattened surface cells — the opposite end.",
+        "hs-012-lp": "That's the connective tissue under the epithelium.",
+        "hs-012-epith":
+          "Those are intermediate cells. Go deeper, to where the cells crowd and darken.",
+      },
+      missFeedback: "Find where the epithelium meets the paler connective tissue.",
+      explanation:
+        "Basal cells are small and crowded with dark nuclei; they divide to replace cells lost from the surface. Cells grow larger in the intermediate layers and flatten as they reach the surface.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ss-label",
+    title: "Label the layers",
+    neutralTitle: "Label a micrograph",
+    topicIds: ["stratified-squamous"],
+    specimenIds: ["hs-012"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-012",
+      prompt: "Place each term on its numbered target. One term is not needed.",
+      hints: ["Read the epithelium from the connective tissue toward the free surface."],
+      targets: [
+        { id: "t1", annotationId: "hs-012-basal" },
+        { id: "t2", annotationId: "hs-012-intermediate-nucleus" },
+        { id: "t3", annotationId: "hs-012-superficial" },
+        { id: "t4", annotationId: "hs-012-lp" },
+      ],
+      labels: [
+        { id: "basal", text: "Basal layer" },
+        { id: "inter", text: "Nucleus of an intermediate cell" },
+        { id: "sup", text: "Flattened superficial cells" },
+        { id: "lp", text: "Connective tissue" },
+        { id: "umb", text: "Umbrella cells" },
+      ],
+      answer: { t1: "basal", t2: "inter", t3: "sup", t4: "lp" },
+      itemFeedback: {
+        t3: "These surface cells are flattened, not dome-shaped — umbrella cells belong to urothelium.",
+      },
+      explanation:
+        "Basal layer → large polygonal intermediate cells → flattened superficial cells. The surface cells keep their nuclei, as expected in non-keratinised epithelium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ss-locate-papilla",
+    title: "Find a connective-tissue papilla",
+    neutralTitle: "Locate a structure",
+    topicIds: ["stratified-squamous"],
+    specimenIds: ["hs-013"],
+    difficulty: "intermediate",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-013",
+      prompt: "Mark a connective-tissue papilla projecting into the epithelium.",
+      hints: ["Look for islands ringed by dark basal cells inside the epithelium."],
+      accepted: ["hs-013-papilla", "hs-013-papilla-2", "hs-013-papilla-3", "hs-013-papilla-4"],
+      candidates: ["hs-013-papilla", "hs-013-basal", "hs-013-lumen", "hs-013-lp"],
+      wrongFeedback: {
+        "hs-013-basal":
+          "That's the basal layer along the main junction. Papillae are cut as islands within the epithelium.",
+        "hs-013-lp": "That's the connective tissue itself, outside the epithelium.",
+      },
+      missFeedback: "Find a small island of paler tissue ringed by dark basal cells.",
+      explanation:
+        "Connective-tissue papillae interlock with the base of the epithelium. Cut across, they appear as islands ringed by basal cells. They anchor the epithelium and bring capillaries close to its deep layers.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ss-identify-alt",
+    title: "Identify the oesophageal lining (trichrome)",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["stratified-squamous"],
+    specimenIds: ["hs-014"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-014",
+      answerMode: "choice",
+      prompt: "The colours here come from a different stain. Which epithelium lines this lumen?",
+      hints: [
+        "Ignore the colours — compare the epithelium's thickness and its base.",
+        "A thick lining with an undulating base protects against abrasion.",
+      ],
+      options: [
+        opt("ss"),
+        opt(
+          "tr",
+          "Transitional epithelium lines the urinary tract; this thick lining with deep ridges is not urothelium.",
+        ),
+        opt("col", "A single columnar layer would be far thinner than this band."),
+        opt("ps", "There is no ciliated surface and the lining is much thicker."),
+      ],
+      correct: "ss",
+      explanation:
+        "A thick, many-layered epithelium with an undulating base interlocking with the connective tissue: stratified squamous epithelium — here lining the oesophagus. In this trichrome stain the epithelium is orange-red, collagen blue and muscle red.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ss-identify-text",
+    title: "Name the epithelium (100×)",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["stratified-squamous"],
+    specimenIds: ["hs-013"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph", "text-entry"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-013",
+      answerMode: "text",
+      prompt: "Name the epithelium between the connective tissue and the lumen.",
+      hints: ["How many layers? What shape are the surface cells?"],
+      accepted: [
+        "stratified squamous epithelium",
+        "stratified squamous",
+        "non keratinised stratified squamous epithelium",
+        "non keratinized stratified squamous epithelium",
+        "nonkeratinised stratified squamous epithelium",
+        "nonkeratinized stratified squamous epithelium",
+        "non keratinising stratified squamous epithelium",
+        "non keratinizing stratified squamous epithelium",
+      ],
+      wrongFeedback: {
+        "transitional epithelium":
+          "Its surface cells are flattened, not dome-shaped, and the basal layer is a distinct dark band.",
+        "keratinised stratified squamous epithelium":
+          "Close — but the surface cells still have nuclei and there is no keratin layer: non-keratinised.",
+        "keratinized stratified squamous epithelium":
+          "Close — but the surface cells still have nuclei and there is no keratin layer: non-keratinised.",
+        "squamous epithelium": "Add the arrangement: how many layers?",
+      },
+      explanation:
+        "Stratified squamous epithelium: many layers, flattened at the surface. Nucleated surface cells and no keratin layer make it non-keratinised.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ transitional
+  act({
+    id: "tr-locate-umbrella",
+    title: "Find the umbrella cells",
+    neutralTitle: "Locate a structure",
+    topicIds: ["transitional"],
+    specimenIds: ["hs-015"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-015",
+      prompt: "Mark the superficial cells along the upper edge of the fold.",
+      hints: ["They face the lumen.", "Look for large cells with rounded tops."],
+      accepted: ["hs-015-superficial"],
+      candidates: ["hs-015-superficial", "hs-015-core", "hs-015-lumen", "hs-015-capillary"],
+      wrongFeedback: {
+        "hs-015-core": "That's the connective-tissue core of the fold.",
+        "hs-015-lumen": "You're in the lumen — move onto the cells that face it.",
+        "hs-015-capillary": "That's a capillary beneath the epithelium.",
+      },
+      missFeedback: "Find the outermost row of large cells along the upper surface.",
+      explanation:
+        "Superficial (umbrella) cells are large, with dome-shaped apical surfaces bulging into the lumen. Stiff apical membrane plaques and tight junctions make them a urine-tight barrier; they flatten as the bladder fills.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "tr-label",
+    title: "Label the bladder fold",
+    neutralTitle: "Label a micrograph",
+    topicIds: ["transitional"],
+    specimenIds: ["hs-015"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-015",
+      prompt: "Place each term on its numbered target. One term is not needed.",
+      hints: ["The fold has epithelium on both sides of a central core."],
+      targets: [
+        { id: "t1", annotationId: "hs-015-superficial" },
+        { id: "t2", annotationId: "hs-015-epith" },
+        { id: "t3", annotationId: "hs-015-core" },
+        { id: "t4", annotationId: "hs-015-capillary" },
+      ],
+      labels: [
+        { id: "umb", text: "Superficial (umbrella) cells" },
+        { id: "epith", text: "Transitional epithelium" },
+        { id: "core", text: "Lamina propria core" },
+        { id: "cap", text: "Capillary with red blood cells" },
+        { id: "goblet", text: "Goblet cells" },
+      ],
+      answer: { t1: "umb", t2: "epith", t3: "core", t4: "cap" },
+      explanation:
+        "A fold of urothelium: many layers of rounded cells capped by umbrella cells, around a lamina propria core with capillaries. Goblet cells are not part of urothelium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "tr-identify-alt",
+    title: "Identify the epithelium in folds",
+    neutralTitle: "Identify the tissue",
+    topicIds: ["transitional"],
+    specimenIds: ["hs-017"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-017",
+      answerMode: "choice",
+      prompt: "Which epithelium covers these folds?",
+      hints: [
+        "Count the layers of cells over each core.",
+        "Look closely at the shape of the outermost cells.",
+      ],
+      options: [
+        opt("tr"),
+        opt("ss", "The surface cells are large and rounded, not flattened."),
+        opt("ps", "There are no tall ciliated cells; the cells are rounded."),
+        opt("cub", "There are many layers of cells, not one."),
+      ],
+      correct: "tr",
+      explanation:
+        "Many layers of rounded cells with large, rounded surface cells over thin connective-tissue cores: transitional epithelium (urothelium) of a relaxed bladder.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "tr-features",
+    title: "Which features identify urothelium?",
+    neutralTitle: "Select the features",
+    topicIds: ["transitional"],
+    specimenIds: ["hs-017"],
+    difficulty: "advanced",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "multi_choice",
+      prompt:
+        "Select only the visible features that help identify this epithelium — not features that merely occur in the organ.",
+      hints: ["A feature counts only if it is visible here and distinguishes this epithelium."],
+      options: [
+        { id: "layers", text: "Many layers of rounded cells" },
+        { id: "dome", text: "Large surface cells with rounded tops" },
+        {
+          id: "folds",
+          text: "Folds with connective-tissue cores",
+          feedback: "Folds occur in many hollow organs; they don't identify the epithelium.",
+        },
+        {
+          id: "flat",
+          text: "Flattened, scale-like surface cells",
+          feedback: "The surface cells here are rounded, not flattened.",
+        },
+        { id: "cilia", text: "A ciliated surface", feedback: "No cilia are visible." },
+        {
+          id: "detrusor",
+          text: "Thick smooth-muscle wall",
+          feedback:
+            "True of the bladder, but no muscle is visible in this field — and it would not identify the epithelium.",
+        },
+      ],
+      correct: ["layers", "dome"],
+      explanation:
+        "Many layers of rounded cells under large dome-shaped surface cells identify transitional epithelium. Folds and a muscular wall describe the organ, not the epithelium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "tr-overview-muscle",
+    title: "Find the bladder's smooth muscle",
+    neutralTitle: "Locate a structure",
+    topicIds: ["transitional"],
+    specimenIds: ["hs-016"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-016",
+      prompt: "Mark the smooth muscle of the bladder wall.",
+      hints: ["Work outward from the folded lining."],
+      accepted: ["hs-016-muscle"],
+      candidates: ["hs-016-muscle", "hs-016-fold", "hs-016-fat", "hs-016-lumen"],
+      wrongFeedback: {
+        "hs-016-fold": "That's a mucosal fold of urothelium.",
+        "hs-016-fat": "Those empty-looking cells are fat, outside the muscle.",
+      },
+      explanation:
+        "Interlacing smooth-muscle bundles (the detrusor) surround the mucosa. Its folds flatten as the bladder fills — part of why the epithelium must stretch.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ across epithelia
+  act({
+    id: "ep-classify-arrangement",
+    title: "Simple, stratified or pseudostratified?",
+    neutralTitle: "Classify specimens",
+    topicIds: [
+      "simple-squamous",
+      "simple-cuboidal",
+      "simple-columnar",
+      "pseudostratified",
+      "stratified-squamous",
+      "transitional",
+    ],
+    specimenIds: ["hs-002", "hs-008", "hs-014", "hs-017", "hs-003", "hs-011"],
+    difficulty: "intermediate",
+    capabilities: ["specimen-gallery"],
+    practice: true,
+    def: {
+      template: "classify_tissue",
+      prompt: "Sort each specimen by how its epithelium is arranged. Open any image to inspect it.",
+      hints: [
+        "Count the cells between the free surface and the base.",
+        "Nuclei at several levels do not always mean several layers.",
+      ],
+      specimens: [
+        { id: "s1", specimenId: "hs-002" },
+        { id: "s2", specimenId: "hs-008" },
+        { id: "s3", specimenId: "hs-014" },
+        { id: "s4", specimenId: "hs-017" },
+        { id: "s5", specimenId: "hs-003" },
+        { id: "s6", specimenId: "hs-011" },
+      ],
+      categories: [
+        { id: "simple", label: "Simple" },
+        { id: "stratified", label: "Stratified" },
+        { id: "pseudo", label: "Pseudostratified" },
+      ],
+      answer: {
+        s1: "simple",
+        s2: "simple",
+        s3: "stratified",
+        s4: "stratified",
+        s5: "simple",
+        s6: "pseudo",
+      },
+      itemFeedback: {
+        s3: "The oesophageal lining has many layers of cells.",
+        s4: "Urothelium has many layers of rounded cells.",
+        s5: "The capsule lining is one layer of flattened cells.",
+        s6: "Crowded nuclei at several levels in a tall, ciliated lining: pseudostratified.",
+      },
+      explanation:
+        "Simple: one layer (cuboidal tubules, columnar duct, squamous capsule). Stratified: many layers (oesophagus, urothelium). Pseudostratified: one layer whose nuclei sit at several heights (airway).",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ep-classify-shape",
+    title: "Squamous, cuboidal or columnar?",
+    neutralTitle: "Classify specimens",
+    topicIds: ["simple-squamous", "simple-cuboidal", "simple-columnar"],
+    specimenIds: ["hs-004", "hs-002", "hs-008", "hs-003", "hs-001", "hs-006"],
+    difficulty: "introductory",
+    capabilities: ["specimen-gallery"],
+    practice: true,
+    def: {
+      template: "classify_tissue",
+      prompt: "Sort each specimen by the shape of its lining cells.",
+      hints: [
+        "Compare each cell's height with its width.",
+        "Surface views show outline, not height.",
+      ],
+      specimens: [
+        { id: "s1", specimenId: "hs-004" },
+        { id: "s2", specimenId: "hs-002" },
+        { id: "s3", specimenId: "hs-008" },
+        { id: "s4", specimenId: "hs-003" },
+        { id: "s5", specimenId: "hs-001" },
+        { id: "s6", specimenId: "hs-006" },
+      ],
+      categories: [
+        { id: "squamous", label: "Squamous" },
+        { id: "cuboidal", label: "Cuboidal" },
+        { id: "columnar", label: "Columnar" },
+      ],
+      answer: {
+        s1: "squamous",
+        s2: "cuboidal",
+        s3: "columnar",
+        s4: "squamous",
+        s5: "cuboidal",
+        s6: "columnar",
+      },
+      itemFeedback: {
+        s1: "Broad, thin polygons with a small central nucleus: squamous cells seen from above.",
+        s4: "Look at the capsule wall, not the tubules around it.",
+      },
+      explanation:
+        "Shape is judged from height versus width in section (flattened, equal, taller) — or, in surface view, from broad thin outlines with a small nucleus.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ep-match-locations",
+    title: "Match epithelia to typical locations",
+    neutralTitle: "Match",
+    topicIds: [
+      "simple-squamous",
+      "simple-cuboidal",
+      "simple-columnar",
+      "pseudostratified",
+      "stratified-squamous",
+      "transitional",
+    ],
+    specimenIds: [],
+    difficulty: "introductory",
+    capabilities: [],
+    practice: true,
+    def: {
+      template: "match_pairs",
+      prompt: "Match each epithelium with a place it typically lines.",
+      prompts: [
+        { id: "sq", text: "Simple squamous" },
+        { id: "cub", text: "Simple cuboidal" },
+        { id: "col", text: "Simple columnar" },
+        { id: "ps", text: "Pseudostratified columnar" },
+        { id: "ss", text: "Stratified squamous" },
+        { id: "tr", text: "Transitional" },
+      ],
+      options: [
+        { id: "alv", text: "Lung alveoli and blood vessels" },
+        { id: "tub", text: "Kidney tubules and thyroid follicles" },
+        { id: "int", text: "Small intestine" },
+        { id: "tra", text: "Trachea" },
+        { id: "oes", text: "Oesophagus" },
+        { id: "bla", text: "Urinary bladder" },
+      ],
+      answer: { sq: "alv", cub: "tub", col: "int", ps: "tra", ss: "oes", tr: "bla" },
+      explanation:
+        "Each location matches the epithelium's job: thin for exchange, cuboidal for transport, columnar for absorption, ciliated for clearing mucus, layered for abrasion and stretch.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ep-match-function",
+    title: "Match structure to function",
+    neutralTitle: "Match",
+    topicIds: [
+      "simple-squamous",
+      "simple-columnar",
+      "pseudostratified",
+      "stratified-squamous",
+      "transitional",
+    ],
+    specimenIds: [],
+    difficulty: "intermediate",
+    capabilities: [],
+    practice: true,
+    def: {
+      template: "match_pairs",
+      prompt: "Match each visible feature with what it does.",
+      prompts: [
+        { id: "flat", text: "One layer of flattened cells" },
+        { id: "border", text: "Striated (brush) border" },
+        { id: "cilia", text: "Cilia with goblet cells" },
+        { id: "layers", text: "Many layers renewed from the base" },
+        { id: "umb", text: "Dome-shaped umbrella cells" },
+      ],
+      options: [
+        { id: "diff", text: "Fast diffusion and filtration" },
+        { id: "abs", text: "Enlarged absorptive surface" },
+        { id: "clear", text: "Trapping and moving mucus" },
+        { id: "abr", text: "Resisting abrasion" },
+        { id: "stretch", text: "Stretching while staying urine-tight" },
+      ],
+      answer: { flat: "diff", border: "abs", cilia: "clear", layers: "abr", umb: "stretch" },
+      explanation:
+        "Morphology follows function: thinness for exchange, microvilli for absorption, cilia and mucus for clearance, layers for wear, and umbrella cells for a stretchable barrier.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ss-features",
+    title: "Which features are visible here?",
+    neutralTitle: "Select the features",
+    topicIds: ["stratified-squamous"],
+    specimenIds: ["hs-012"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "multi_choice",
+      prompt: "Select the features you can see in this specimen that support its identification.",
+      hints: ["Scan from the connective tissue (left) to the free surface (right)."],
+      options: [
+        { id: "layers", text: "Many layers of cells" },
+        { id: "flat", text: "Flattened cells at the free surface" },
+        { id: "basal", text: "Small, crowded, dark basal cells" },
+        {
+          id: "anucleate",
+          text: "Surface cells without nuclei (keratin layer)",
+          feedback: "The surface cells here still have nuclei — there is no keratin layer.",
+        },
+        {
+          id: "dome",
+          text: "Dome-shaped surface cells",
+          feedback: "Dome-shaped surface cells belong to urothelium; these are flattened.",
+        },
+        { id: "goblet", text: "Goblet cells", feedback: "No goblet cells are present." },
+      ],
+      correct: ["layers", "flat", "basal"],
+      explanation:
+        "Many layers, small dark basal cells and flattened surface cells identify stratified squamous epithelium; nucleated surface cells make it non-keratinised.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-spot-error",
+    title: "Spot the errors: intestinal fold",
+    neutralTitle: "Spot the error",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-006"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "spot_the_error",
+      specimenId: "hs-006",
+      prompt: "Some of these labels are wrong. Flag every incorrect label.",
+      hints: ["Check each label against what you can actually see at that spot."],
+      claims: [
+        { id: "c1", annotationId: "hs-006-goblet", text: "Goblet cell", wrong: false },
+        {
+          id: "c2",
+          annotationId: "hs-006-border",
+          text: "Cilia",
+          wrong: true,
+          correction:
+            "Striated (brush) border — a fine, uniform band of microvilli. Cilia are longer and individually visible.",
+        },
+        { id: "c3", annotationId: "hs-006-lp", text: "Lamina propria", wrong: false },
+        {
+          id: "c4",
+          annotationId: "hs-006-epith",
+          text: "Pseudostratified epithelium",
+          wrong: true,
+          correction:
+            "Simple columnar epithelium — every cell reaches the surface and the nuclei lie near the base. Crowding at the curved tip comes from the oblique cut.",
+        },
+      ],
+      explanation:
+        "Microvilli form the striated border; cilia are longer. Oblique cuts can stack nuclei, but this is one layer of columnar cells.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "tr-spot-error",
+    title: "Spot the errors: bladder fold",
+    neutralTitle: "Spot the error",
+    topicIds: ["transitional"],
+    specimenIds: ["hs-015"],
+    difficulty: "advanced",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "spot_the_error",
+      specimenId: "hs-015",
+      prompt: "Some of these labels are wrong. Flag every incorrect label.",
+      hints: ["Look closely at the shape of the outermost cells."],
+      claims: [
+        {
+          id: "c1",
+          annotationId: "hs-015-superficial",
+          text: "Flattened squamous surface cells",
+          wrong: true,
+          correction:
+            "Superficial (umbrella) cells — large and dome-shaped in the relaxed bladder, not flattened.",
+        },
+        {
+          id: "c2",
+          annotationId: "hs-015-core",
+          text: "Lamina propria core of a fold",
+          wrong: false,
+        },
+        {
+          id: "c3",
+          annotationId: "hs-015-capillary",
+          text: "Capillary with red blood cells",
+          wrong: false,
+        },
+        {
+          id: "c4",
+          annotationId: "hs-015-epith",
+          text: "Stratified squamous epithelium",
+          wrong: true,
+          correction:
+            "Transitional epithelium — many layers of rounded cells under dome-shaped umbrella cells.",
+        },
+      ],
+      explanation:
+        "Rounded surface cells and the urinary location identify urothelium; stratified squamous epithelium would end in flattened cells.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "sq-spot-error",
+    title: "Spot the errors: renal corpuscle",
+    neutralTitle: "Spot the error",
+    topicIds: ["simple-squamous"],
+    specimenIds: ["hs-003"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "spot_the_error",
+      specimenId: "hs-003",
+      prompt: "Some of these labels are wrong. Flag every incorrect label.",
+      hints: ["A space and a structure look very different."],
+      claims: [
+        {
+          id: "c1",
+          annotationId: "hs-003-parietal",
+          text: "Parietal layer of Bowman's capsule",
+          wrong: false,
+        },
+        {
+          id: "c2",
+          annotationId: "hs-003-glomerulus",
+          text: "Tubule lumen",
+          wrong: true,
+          correction: "Glomerulus — a tuft of capillary loops, not an empty lumen.",
+        },
+        {
+          id: "c3",
+          annotationId: "hs-003-urinary-space",
+          text: "Basement membrane",
+          wrong: true,
+          correction:
+            "Urinary (Bowman's) space — the clear space between glomerulus and capsule. The basement membrane is the magenta line outside it.",
+        },
+        {
+          id: "c4",
+          annotationId: "hs-003-tubule",
+          text: "Tubule lined by cuboidal cells",
+          wrong: false,
+        },
+      ],
+      explanation:
+        "Filtrate passes from the glomerulus into the urinary space, which is walled by simple squamous parietal cells on a PAS-positive basement membrane.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ comparisons (independent mode)
+  act({
+    id: "cmp-cub-col",
+    title: "Compare: cuboidal vs columnar",
+    neutralTitle: "Compare two specimens",
+    topicIds: ["simple-cuboidal", "simple-columnar"],
+    specimenIds: ["hs-001", "hs-006"],
+    difficulty: "introductory",
+    capabilities: ["dual-micrograph"],
+    practice: true,
+    def: {
+      template: "compare_tissues",
+      specimenA: "hs-001",
+      specimenB: "hs-006",
+      prompt: "For each observation, choose which specimen shows it: A, B, both or neither.",
+      hints: ["Zoom both to a similar digital zoom and compare cell height with width."],
+      statements: [
+        { id: "s1", text: "Cells about as tall as they are wide" },
+        { id: "s2", text: "Elongated nuclei lined up near the cell bases" },
+        { id: "s3", text: "Goblet cells among the lining cells" },
+        { id: "s4", text: "A single layer of cells lines the lumen" },
+        { id: "s5", text: "A striated border on the free surface" },
+        { id: "s6", text: "Many layers of flattened cells" },
+      ],
+      answer: { s1: "a", s2: "b", s3: "b", s4: "both", s5: "b", s6: "neither" },
+      itemFeedback: {
+        s4: "Both are simple epithelia: one layer of cells between lumen and base.",
+        s2: "Specimen A's nuclei are round and central.",
+      },
+      explanation:
+        "Both are simple epithelia. Cell height (equal to width vs taller) and nuclear shape and position (round and central vs elongated and basal) separate cuboidal from columnar; goblet cells and a striated border mark intestinal columnar epithelium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cmp-sq-ss",
+    title: "Compare: simple vs stratified squamous",
+    neutralTitle: "Compare two specimens",
+    topicIds: ["simple-squamous", "stratified-squamous"],
+    specimenIds: ["hs-003", "hs-012"],
+    difficulty: "introductory",
+    capabilities: ["dual-micrograph"],
+    practice: true,
+    def: {
+      template: "compare_tissues",
+      specimenA: "hs-003",
+      specimenB: "hs-012",
+      prompt: "For each observation, choose which specimen shows it: A, B, both or neither.",
+      hints: ["In A, focus on the thin wall around the clear space."],
+      statements: [
+        { id: "s1", text: "A lining one cell thick" },
+        { id: "s2", text: "Many layers of cells" },
+        { id: "s3", text: "Flattened nuclei at the free surface" },
+        { id: "s4", text: "Small, crowded, dark basal cells" },
+        { id: "s5", text: "Goblet cells" },
+      ],
+      answer: { s1: "a", s2: "b", s3: "both", s4: "b", s5: "neither" },
+      itemFeedback: {
+        s3: "Both have flattened cells at the surface — in A that is the whole epithelium, in B only its top layer.",
+      },
+      explanation:
+        "Both are 'squamous' because their surface cells are flat. Simple squamous is only that single flat layer; stratified squamous builds many layers on top of a dividing basal layer.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cmp-col-ps",
+    title: "Compare: simple columnar vs pseudostratified",
+    neutralTitle: "Compare two specimens",
+    topicIds: ["simple-columnar", "pseudostratified"],
+    specimenIds: ["hs-008", "hs-009"],
+    difficulty: "intermediate",
+    capabilities: ["dual-micrograph"],
+    practice: true,
+    def: {
+      template: "compare_tissues",
+      specimenA: "hs-008",
+      specimenB: "hs-009",
+      prompt: "For each observation, choose which specimen shows it: A, B, both or neither.",
+      hints: ["Look where the nuclei sit within the height of the epithelium."],
+      statements: [
+        { id: "s1", text: "Nuclei in one row near the base" },
+        { id: "s2", text: "Nuclei crowded at different heights" },
+        { id: "s3", text: "A fringe of cilia on the surface" },
+        { id: "s4", text: "Tall cells that reach the free surface" },
+        { id: "s5", text: "Cartilage in the wall" },
+      ],
+      answer: { s1: "a", s2: "b", s3: "b", s4: "both", s5: "b" },
+      explanation:
+        "Both are one layer of tall cells. In simple columnar epithelium the nuclei line up near the base; in pseudostratified epithelium they sit at several heights because short basal cells don't reach the surface.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cmp-tr-ss",
+    title: "Compare: transitional vs stratified squamous",
+    neutralTitle: "Compare two specimens",
+    topicIds: ["transitional", "stratified-squamous"],
+    specimenIds: ["hs-015", "hs-012"],
+    difficulty: "intermediate",
+    capabilities: ["dual-micrograph"],
+    practice: true,
+    def: {
+      template: "compare_tissues",
+      specimenA: "hs-015",
+      specimenB: "hs-012",
+      prompt: "For each observation, choose which specimen shows it: A, B, both or neither.",
+      hints: ["Both are stratified — the surface cells decide."],
+      statements: [
+        { id: "s1", text: "Many layers of cells" },
+        { id: "s2", text: "Large, dome-shaped surface cells" },
+        { id: "s3", text: "Flattened surface cells" },
+        { id: "s4", text: "A connective-tissue core with a capillary inside a fold" },
+        { id: "s5", text: "Cilia" },
+      ],
+      answer: { s1: "both", s2: "a", s3: "b", s4: "a", s5: "neither" },
+      explanation:
+        "Both are stratified. Dome-shaped umbrella cells mark transitional epithelium; flattened surface cells mark stratified squamous epithelium.",
+      completion: C,
+    },
+  }),
+];

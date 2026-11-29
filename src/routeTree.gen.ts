@@ -41,7 +41,11 @@ import { Route as LabsAnatomyIndexRouteImport } from './routes/labs.anatomy.inde
 import { Route as LabsAnatomyExploreRouteImport } from './routes/labs.anatomy.explore'
 import { Route as OsceLibraryStationTypeRouteImport } from './routes/osce.library.$stationType'
 import { Route as UsmleClassClassIdRouteImport } from './routes/usmle.class.$classId'
+import { Route as LabsAnatomyHistologyIndexRouteImport } from './routes/labs.anatomy.histology.index'
+import { Route as LabsAnatomyHistologyLabRouteImport } from './routes/labs.anatomy.histology.lab'
+import { Route as LabsAnatomyHistologyPracticeRouteImport } from './routes/labs.anatomy.histology.practice'
 import { Route as LabsAnatomyPathwaysIndexRouteImport } from './routes/labs.anatomy.pathways.index'
+import { Route as LabsAnatomyHistologyTopicsTopicIdRouteImport } from './routes/labs.anatomy.histology.topics.$topicId'
 import { Route as LabsAnatomyLearnPathwayIdModuleIdRouteImport } from './routes/labs.anatomy.learn.$pathwayId.$moduleId'
 import { Route as LabsAnatomyPathwaysPathwayIdIndexRouteImport } from './routes/labs.anatomy.pathways.$pathwayId.index'
 import { Route as LabsAnatomyPathwaysPathwayIdModuleIdRouteImport } from './routes/labs.anatomy.pathways.$pathwayId.$moduleId'
@@ -206,10 +210,33 @@ const UsmleClassClassIdRoute = UsmleClassClassIdRouteImport.update({
   path: '/class/$classId',
   getParentRoute: () => UsmleRoute,
 } as any)
+const LabsAnatomyHistologyIndexRoute =
+  LabsAnatomyHistologyIndexRouteImport.update({
+    id: '/labs/anatomy/histology/',
+    path: '/labs/anatomy/histology/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LabsAnatomyHistologyLabRoute = LabsAnatomyHistologyLabRouteImport.update({
+  id: '/labs/anatomy/histology/lab',
+  path: '/labs/anatomy/histology/lab',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabsAnatomyHistologyPracticeRoute =
+  LabsAnatomyHistologyPracticeRouteImport.update({
+    id: '/labs/anatomy/histology/practice',
+    path: '/labs/anatomy/histology/practice',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LabsAnatomyPathwaysIndexRoute =
   LabsAnatomyPathwaysIndexRouteImport.update({
     id: '/labs/anatomy/pathways/',
     path: '/labs/anatomy/pathways/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const LabsAnatomyHistologyTopicsTopicIdRoute =
+  LabsAnatomyHistologyTopicsTopicIdRouteImport.update({
+    id: '/labs/anatomy/histology/topics/$topicId',
+    path: '/labs/anatomy/histology/topics/$topicId',
     getParentRoute: () => rootRouteImport,
   } as any)
 const LabsAnatomyLearnPathwayIdModuleIdRoute =
@@ -264,7 +291,11 @@ export interface FileRoutesByFullPath {
   '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
   '/labs/anatomy/': typeof LabsAnatomyIndexRoute
+  '/labs/anatomy/histology/lab': typeof LabsAnatomyHistologyLabRoute
+  '/labs/anatomy/histology/practice': typeof LabsAnatomyHistologyPracticeRoute
+  '/labs/anatomy/histology/': typeof LabsAnatomyHistologyIndexRoute
   '/labs/anatomy/pathways/': typeof LabsAnatomyPathwaysIndexRoute
+  '/labs/anatomy/histology/topics/$topicId': typeof LabsAnatomyHistologyTopicsTopicIdRoute
   '/labs/anatomy/learn/$pathwayId/$moduleId': typeof LabsAnatomyLearnPathwayIdModuleIdRoute
   '/labs/anatomy/pathways/$pathwayId/$moduleId': typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
   '/labs/anatomy/pathways/$pathwayId/': typeof LabsAnatomyPathwaysPathwayIdIndexRoute
@@ -296,7 +327,11 @@ export interface FileRoutesByTo {
   '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
   '/labs/anatomy': typeof LabsAnatomyIndexRoute
+  '/labs/anatomy/histology/lab': typeof LabsAnatomyHistologyLabRoute
+  '/labs/anatomy/histology/practice': typeof LabsAnatomyHistologyPracticeRoute
+  '/labs/anatomy/histology': typeof LabsAnatomyHistologyIndexRoute
   '/labs/anatomy/pathways': typeof LabsAnatomyPathwaysIndexRoute
+  '/labs/anatomy/histology/topics/$topicId': typeof LabsAnatomyHistologyTopicsTopicIdRoute
   '/labs/anatomy/learn/$pathwayId/$moduleId': typeof LabsAnatomyLearnPathwayIdModuleIdRoute
   '/labs/anatomy/pathways/$pathwayId/$moduleId': typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
   '/labs/anatomy/pathways/$pathwayId': typeof LabsAnatomyPathwaysPathwayIdIndexRoute
@@ -335,7 +370,11 @@ export interface FileRoutesById {
   '/osce/library/$stationType': typeof OsceLibraryStationTypeRoute
   '/usmle/class/$classId': typeof UsmleClassClassIdRoute
   '/labs/anatomy/': typeof LabsAnatomyIndexRoute
+  '/labs/anatomy/histology/lab': typeof LabsAnatomyHistologyLabRoute
+  '/labs/anatomy/histology/practice': typeof LabsAnatomyHistologyPracticeRoute
+  '/labs/anatomy/histology/': typeof LabsAnatomyHistologyIndexRoute
   '/labs/anatomy/pathways/': typeof LabsAnatomyPathwaysIndexRoute
+  '/labs/anatomy/histology/topics/$topicId': typeof LabsAnatomyHistologyTopicsTopicIdRoute
   '/labs/anatomy/learn/$pathwayId/$moduleId': typeof LabsAnatomyLearnPathwayIdModuleIdRoute
   '/labs/anatomy/pathways/$pathwayId/$moduleId': typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
   '/labs/anatomy/pathways/$pathwayId/': typeof LabsAnatomyPathwaysPathwayIdIndexRoute
@@ -375,7 +414,11 @@ export interface FileRouteTypes {
     | '/osce/library/$stationType'
     | '/usmle/class/$classId'
     | '/labs/anatomy/'
+    | '/labs/anatomy/histology/lab'
+    | '/labs/anatomy/histology/practice'
+    | '/labs/anatomy/histology/'
     | '/labs/anatomy/pathways/'
+    | '/labs/anatomy/histology/topics/$topicId'
     | '/labs/anatomy/learn/$pathwayId/$moduleId'
     | '/labs/anatomy/pathways/$pathwayId/$moduleId'
     | '/labs/anatomy/pathways/$pathwayId/'
@@ -407,7 +450,11 @@ export interface FileRouteTypes {
     | '/osce/library/$stationType'
     | '/usmle/class/$classId'
     | '/labs/anatomy'
+    | '/labs/anatomy/histology/lab'
+    | '/labs/anatomy/histology/practice'
+    | '/labs/anatomy/histology'
     | '/labs/anatomy/pathways'
+    | '/labs/anatomy/histology/topics/$topicId'
     | '/labs/anatomy/learn/$pathwayId/$moduleId'
     | '/labs/anatomy/pathways/$pathwayId/$moduleId'
     | '/labs/anatomy/pathways/$pathwayId'
@@ -445,7 +492,11 @@ export interface FileRouteTypes {
     | '/osce/library/$stationType'
     | '/usmle/class/$classId'
     | '/labs/anatomy/'
+    | '/labs/anatomy/histology/lab'
+    | '/labs/anatomy/histology/practice'
+    | '/labs/anatomy/histology/'
     | '/labs/anatomy/pathways/'
+    | '/labs/anatomy/histology/topics/$topicId'
     | '/labs/anatomy/learn/$pathwayId/$moduleId'
     | '/labs/anatomy/pathways/$pathwayId/$moduleId'
     | '/labs/anatomy/pathways/$pathwayId/'
@@ -468,7 +519,11 @@ export interface RootRouteChildren {
   LabsIndexRoute: typeof LabsIndexRoute
   LabsAnatomyExploreRoute: typeof LabsAnatomyExploreRoute
   LabsAnatomyIndexRoute: typeof LabsAnatomyIndexRoute
+  LabsAnatomyHistologyLabRoute: typeof LabsAnatomyHistologyLabRoute
+  LabsAnatomyHistologyPracticeRoute: typeof LabsAnatomyHistologyPracticeRoute
+  LabsAnatomyHistologyIndexRoute: typeof LabsAnatomyHistologyIndexRoute
   LabsAnatomyPathwaysIndexRoute: typeof LabsAnatomyPathwaysIndexRoute
+  LabsAnatomyHistologyTopicsTopicIdRoute: typeof LabsAnatomyHistologyTopicsTopicIdRoute
   LabsAnatomyLearnPathwayIdModuleIdRoute: typeof LabsAnatomyLearnPathwayIdModuleIdRoute
   LabsAnatomyPathwaysPathwayIdModuleIdRoute: typeof LabsAnatomyPathwaysPathwayIdModuleIdRoute
   LabsAnatomyPathwaysPathwayIdIndexRoute: typeof LabsAnatomyPathwaysPathwayIdIndexRoute
@@ -700,11 +755,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UsmleClassClassIdRouteImport
       parentRoute: typeof UsmleRoute
     }
+    '/labs/anatomy/histology/': {
+      id: '/labs/anatomy/histology/'
+      path: '/labs/anatomy/histology'
+      fullPath: '/labs/anatomy/histology/'
+      preLoaderRoute: typeof LabsAnatomyHistologyIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/histology/lab': {
+      id: '/labs/anatomy/histology/lab'
+      path: '/labs/anatomy/histology/lab'
+      fullPath: '/labs/anatomy/histology/lab'
+      preLoaderRoute: typeof LabsAnatomyHistologyLabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/histology/practice': {
+      id: '/labs/anatomy/histology/practice'
+      path: '/labs/anatomy/histology/practice'
+      fullPath: '/labs/anatomy/histology/practice'
+      preLoaderRoute: typeof LabsAnatomyHistologyPracticeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/labs/anatomy/pathways/': {
       id: '/labs/anatomy/pathways/'
       path: '/labs/anatomy/pathways'
       fullPath: '/labs/anatomy/pathways/'
       preLoaderRoute: typeof LabsAnatomyPathwaysIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/labs/anatomy/histology/topics/$topicId': {
+      id: '/labs/anatomy/histology/topics/$topicId'
+      path: '/labs/anatomy/histology/topics/$topicId'
+      fullPath: '/labs/anatomy/histology/topics/$topicId'
+      preLoaderRoute: typeof LabsAnatomyHistologyTopicsTopicIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/labs/anatomy/learn/$pathwayId/$moduleId': {
@@ -830,7 +913,12 @@ const rootRouteChildren: RootRouteChildren = {
   LabsIndexRoute: LabsIndexRoute,
   LabsAnatomyExploreRoute: LabsAnatomyExploreRoute,
   LabsAnatomyIndexRoute: LabsAnatomyIndexRoute,
+  LabsAnatomyHistologyLabRoute: LabsAnatomyHistologyLabRoute,
+  LabsAnatomyHistologyPracticeRoute: LabsAnatomyHistologyPracticeRoute,
+  LabsAnatomyHistologyIndexRoute: LabsAnatomyHistologyIndexRoute,
   LabsAnatomyPathwaysIndexRoute: LabsAnatomyPathwaysIndexRoute,
+  LabsAnatomyHistologyTopicsTopicIdRoute:
+    LabsAnatomyHistologyTopicsTopicIdRoute,
   LabsAnatomyLearnPathwayIdModuleIdRoute:
     LabsAnatomyLearnPathwayIdModuleIdRoute,
   LabsAnatomyPathwaysPathwayIdModuleIdRoute:

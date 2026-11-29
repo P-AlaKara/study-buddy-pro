@@ -23,7 +23,13 @@ export type ActivityTemplate =
   | "label_anchors"
   | "orientation_challenge"
   | "assemble_scene"
-  | "clinical_case_chain";
+  | "clinical_case_chain"
+  // Micrograph templates (Histology Lab); see MicroscopyActivityDef below.
+  | "identify_tissue"
+  | "compare_tissues"
+  | "classify_tissue"
+  | "label_micrograph"
+  | "spot_the_error";
 
 /**
  * How a step completes (correctness and completion are separate):
@@ -209,6 +215,118 @@ export type ActivityDef =
   | AssembleSceneActivity
   | ClinicalCaseActivity;
 
+// ------------------------------------------------------------------ micrograph activities
+//
+// Histology Lab templates. They share Base, the attempt lifecycle and deterministic validation
+// with the pathway templates above, but they are kept out of `ActivityDef` (the pathway content
+// union) so pathway code never has to handle them. Micrograph regions are reviewed annotations
+// referenced by id; geometry and hit testing are supplied through ValidationContext.hitRegion,
+// so the engine never sees DOM positions or zoom.
+
+/** Point in normalised image coordinates (0..1 across the asset's canonical frame). */
+export interface ImagePoint {
+  x: number;
+  y: number;
+}
+
+/** identify_image_region, micrograph form: mark a point; it must fall inside a reviewed region. */
+export interface MicrographRegionActivity extends Base {
+  template: "identify_image_region";
+  specimenId: string;
+  /** Annotation ids whose regions are accepted (several regions may all be correct). */
+  accepted: string[];
+  /**
+   * Annotation ids offered as neutral numbered regions — the keyboard / touch alternative to
+   * precise pointing. Must include at least one accepted region and at least one distractor.
+   */
+  candidates?: string[];
+  /** Specific feedback when the point falls in a known wrong region (annotation id → text). */
+  wrongFeedback?: Record<string, string>;
+  /** Feedback when the point falls outside every authored region. */
+  missFeedback?: string;
+}
+
+/** Name the tissue shown, by curated choice or by typed name (explicit accepted answers only). */
+export interface IdentifyTissueActivity extends Base {
+  template: "identify_tissue";
+  specimenId: string;
+  answerMode: "choice" | "text";
+  /** choice mode */
+  options?: Choice[];
+  correct?: string;
+  /** text mode: explicit accepted names and aliases (normalised deterministically, no fuzzy match). */
+  accepted?: string[];
+  /** text mode: normalised wrong answer → specific feedback. */
+  wrongFeedback?: Record<string, string>;
+}
+
+export type CompareSide = "a" | "b" | "both" | "neither";
+
+/** Two specimens: attribute each visible observation to A, B, both or neither. */
+export interface CompareTissuesActivity extends Base {
+  template: "compare_tissues";
+  specimenA: string;
+  specimenB: string;
+  statements: { id: string; text: string }[];
+  answer: Record<string, CompareSide>;
+  itemFeedback?: Record<string, string>;
+}
+
+/** Sort several specimens (shown as images with neutral names) into tissue categories. */
+export interface ClassifyTissueActivity extends Base {
+  template: "classify_tissue";
+  /** Item ids are neutral ("s1"); the specimen's name is never shown before checking. */
+  specimens: { id: string; specimenId: string }[];
+  categories: { id: string; label: string }[];
+  answer: Record<string, string>;
+  itemFeedback?: Record<string, string>;
+}
+
+/** Place terms on numbered targets of an unlabelled micrograph. */
+export interface LabelMicrographActivity extends Base {
+  template: "label_micrograph";
+  specimenId: string;
+  /** Each target sits on a reviewed annotation's label anchor. */
+  targets: { id: string; annotationId: string }[];
+  /** Term bank; may include distractors that belong nowhere. */
+  labels: { id: string; text: string }[];
+  answer: Record<string, string>;
+  /** Target id → explanation shown when that placement is wrong. */
+  itemFeedback?: Record<string, string>;
+}
+
+/** Labels drawn on a micrograph, some deliberately wrong; the student flags the wrong ones. */
+export interface SpotTheErrorActivity extends Base {
+  template: "spot_the_error";
+  specimenId: string;
+  claims: {
+    id: string;
+    annotationId: string;
+    text: string;
+    wrong: boolean;
+    /** Required for wrong claims: the correct identification and why. */
+    correction?: string;
+  }[];
+}
+
+/** Activities the Histology Lab runs on micrographs (plus reused choice and matching templates). */
+export type MicroscopyActivityDef =
+  | MicrographRegionActivity
+  | IdentifyTissueActivity
+  | CompareTissuesActivity
+  | ClassifyTissueActivity
+  | LabelMicrographActivity
+  | SpotTheErrorActivity
+  | SingleChoiceActivity
+  | MultiChoiceActivity
+  | MatchPairsActivity;
+
+/** Everything the shared engine can validate and run. */
+export type EngineActivity = ActivityDef | CaseQuestion | MicroscopyActivityDef;
+
+export const isMicrographRegion = (d: EngineActivity): d is MicrographRegionActivity =>
+  d.template === "identify_image_region" && "specimenId" in d;
+
 /** Templates whose answer could be revealed by names, labels or reference panels. */
 export const ANSWER_SENSITIVE: ReadonlySet<ActivityTemplate> = new Set<ActivityTemplate>([
   "identify_3d",
@@ -216,6 +334,11 @@ export const ANSWER_SENSITIVE: ReadonlySet<ActivityTemplate> = new Set<ActivityT
   "identify_image_region",
   "label_anchors",
   "orientation_challenge",
+  "identify_tissue",
+  "compare_tissues",
+  "classify_tissue",
+  "label_micrograph",
+  "spot_the_error",
 ]);
 
 /** Templates that need a "Check" submission (as opposed to confirmation or automatic checks). */
@@ -231,6 +354,11 @@ export const SUBMITTED: ReadonlySet<ActivityTemplate> = new Set<ActivityTemplate
   "label_anchors",
   "assemble_scene",
   "clinical_case_chain",
+  "identify_tissue",
+  "compare_tissues",
+  "classify_tissue",
+  "label_micrograph",
+  "spot_the_error",
 ]);
 
 export interface ValidationResult {
@@ -249,4 +377,9 @@ export interface ValidationContext {
   matchesStructure(picked: string, target: string): boolean;
   /** Module side, used to accept a leading "right"/"left" in typed names. */
   side?: "left" | "right";
+  /**
+   * Micrograph activities: does a normalised image point fall inside a reviewed annotation's
+   * region (including its authored tolerance)? Supplied by the Histology Lab.
+   */
+  hitRegion?(annotationId: string, point: ImagePoint): boolean;
 }

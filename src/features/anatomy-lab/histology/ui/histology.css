@@ -1,0 +1,909 @@
+/*
+ * Histology Lab — microscopy workspace.
+ *
+ * Built on the Anatomy Lab's dark workspace (anatomy-lab.css: tokens, clay panels, buttons) and
+ * the pathway activity widgets (pathways.css, `.gw`). Specimen pixels are never filtered,
+ * tinted or graded: overlays sit on top in screen space. Scoped under `.anatomy-lab.hl`.
+ */
+
+.anatomy-lab.hl {
+  --hl-left-w: 300px;
+  --hl-right-w: 380px;
+  --hl-top: 74px;
+  --hl-ann: oklch(0.97 0.01 90);
+  --hl-sel: oklch(0.86 0.13 305);
+  --hl-high: oklch(0.9 0.15 95);
+  --hl-ok: oklch(0.85 0.14 160);
+  --hl-no: oklch(0.82 0.15 50);
+  background: oklch(0.2 0.015 274);
+}
+
+/* Viewer ------------------------------------------------------------------- */
+.hl .hl-viewer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  background: oklch(0.17 0.012 274);
+  outline: none;
+}
+.hl .hl-viewer:active {
+  cursor: grabbing;
+}
+.hl .hl-viewer[data-mode="point"],
+.hl .hl-viewer[data-mode="annotation"] {
+  cursor: crosshair;
+}
+.hl .hl-viewer:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--al-accent);
+}
+.hl .hl-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.hl .hl-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: auto;
+  pointer-events: none;
+}
+.hl .hl-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.hl .hl-shapes {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.hl .hl-region-under {
+  fill: none;
+  stroke: oklch(0.12 0.02 280 / 0.8);
+  stroke-width: 4.2;
+}
+.hl .hl-region {
+  fill: transparent;
+  stroke: var(--hl-ann);
+  stroke-width: 2;
+}
+.hl .hl-region.tone-annotation {
+  stroke-dasharray: 5 4;
+  stroke-opacity: 0.85;
+}
+.hl .hl-region.tone-selected {
+  stroke: var(--hl-sel);
+  stroke-width: 2.4;
+  fill: oklch(0.86 0.13 305 / 0.14);
+}
+.hl .hl-region.tone-highlight {
+  stroke: var(--hl-high);
+  stroke-width: 2.6;
+  fill: oklch(0.9 0.15 95 / 0.13);
+}
+.hl .hl-region.tone-correct {
+  stroke: var(--hl-ok);
+  stroke-width: 2.6;
+  fill: oklch(0.85 0.14 160 / 0.14);
+}
+.hl .hl-region.tone-wrong {
+  stroke: var(--hl-no);
+  stroke-width: 2.2;
+  stroke-dasharray: 7 4;
+  fill: oklch(0.82 0.15 50 / 0.1);
+}
+.hl .hl-marker circle {
+  fill: oklch(0.2 0.02 280 / 0.92);
+  stroke: var(--hl-ann);
+  stroke-width: 1.6;
+}
+.hl .hl-marker text {
+  fill: var(--hl-ann);
+  font:
+    800 11px/1 "Nunito Sans",
+    sans-serif;
+}
+.hl .hl-marker.tone-selected circle,
+.hl .hl-marker.tone-selected text {
+  stroke: var(--hl-sel);
+}
+.hl .hl-marker.tone-selected circle {
+  fill: oklch(0.45 0.12 305);
+}
+.hl .hl-marker.tone-highlight circle {
+  stroke: var(--hl-high);
+  fill: oklch(0.38 0.08 95);
+}
+.hl .hl-marker.tone-correct circle {
+  stroke: var(--hl-ok);
+  fill: oklch(0.38 0.08 160);
+}
+.hl .hl-marker.tone-wrong circle {
+  stroke: var(--hl-no);
+  fill: oklch(0.38 0.09 50);
+  stroke-dasharray: 3 2;
+}
+.hl .hl-marker.tone-target circle,
+.hl .hl-marker.tone-candidate circle {
+  fill: oklch(0.25 0.04 280 / 0.95);
+  stroke: oklch(0.95 0.02 280);
+  stroke-width: 2;
+}
+.hl .hl-tag rect {
+  fill: oklch(0.18 0.02 280 / 0.94);
+  stroke: oklch(1 0 0 / 0.18);
+}
+.hl .hl-tag text {
+  fill: oklch(0.97 0.01 90);
+  stroke: none;
+  font:
+    700 11.5px/1 "Nunito Sans",
+    sans-serif;
+}
+.hl .hl-pin circle {
+  fill: oklch(0.2 0.02 280 / 0.6);
+  stroke: var(--hl-sel);
+  stroke-width: 2.5;
+}
+.hl .hl-pin path {
+  stroke: var(--hl-sel);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  fill: none;
+}
+.hl .hl-pin.tone-correct circle,
+.hl .hl-pin.tone-correct path {
+  stroke: var(--hl-ok);
+}
+.hl .hl-pin.tone-wrong circle,
+.hl .hl-pin.tone-wrong path {
+  stroke: var(--hl-no);
+}
+.hl .hl-pin .glyph {
+  stroke-width: 2.4;
+}
+.hl .hl-crosshair path {
+  stroke: oklch(1 0 0 / 0.9);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 1px #000);
+}
+.hl .hl-viewer-status {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: oklch(0.2 0.02 280 / 0.85);
+  font-size: 13px;
+  font-weight: 800;
+}
+.hl .hl-viewer-error {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 380px;
+  padding: 18px;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  font-size: 13.5px;
+}
+.hl .hl-zoom {
+  position: absolute;
+  right: calc(var(--hl-inset-right, 0px) + 14px);
+  bottom: calc(var(--hl-inset-bottom, 0px) + 12px);
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: oklch(0.18 0.02 280 / 0.78);
+  font-size: 11.5px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.hl .hl-zoom span {
+  font-weight: 600;
+  color: var(--al-muted);
+}
+.hl .hl-minimap {
+  position: absolute;
+  left: calc(var(--hl-inset-left, 0px) + 14px);
+  bottom: calc(var(--hl-inset-bottom, 0px) + 12px);
+  padding: 0;
+  border: 1px solid oklch(1 0 0 / 0.35);
+  border-radius: 8px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #000;
+}
+.hl .hl-minimap img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hl .hl-minimap-box {
+  position: absolute;
+  border: 2px solid var(--hl-high);
+  box-shadow: 0 0 0 999px oklch(0 0 0 / 0.35);
+}
+
+/* Shell -------------------------------------------------------------------- */
+.hl .hl-header {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.hl .hl-header > * {
+  pointer-events: auto;
+}
+.hl .hl-titles {
+  min-width: 0;
+}
+.hl .hl-titles p {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--al-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hl .hl-titles h1 {
+  margin: 0;
+  font:
+    900 15px/1.2 "Nunito",
+    sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hl .hl-modes {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 14px;
+  background: oklch(0.22 0.02 274 / 0.88);
+  border: 1px solid var(--al-stroke);
+}
+.hl .hl-modes button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--al-muted);
+  cursor: pointer;
+}
+.hl .hl-modes button[aria-current="page"] {
+  background: var(--al-accent-soft);
+  color: var(--foreground);
+}
+.hl .hl-actions {
+  display: flex;
+  gap: 6px;
+}
+.hl .al-action.primary {
+  background: var(--al-accent);
+  color: var(--primary-foreground);
+  border-color: transparent;
+}
+
+.hl .hl-left,
+.hl .hl-right {
+  position: absolute;
+  top: var(--hl-top);
+  bottom: 14px;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.hl .hl-left {
+  left: 14px;
+  width: var(--hl-left-w);
+}
+.hl .hl-right {
+  right: 14px;
+  width: var(--hl-right-w);
+}
+.hl .hl-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 8px 16px;
+}
+.hl .hl-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 16px;
+  overscroll-behavior: contain;
+}
+.hl .hl-rail {
+  position: absolute;
+  top: var(--hl-top);
+  z-index: 18;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  cursor: pointer;
+}
+.hl .hl-rail.left {
+  left: 14px;
+}
+.hl .hl-rail.right {
+  right: 14px;
+}
+
+.hl .hl-toolbar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 16px;
+}
+.hl .hl-toolbar .al-icon-btn[aria-pressed="true"] {
+  background: var(--al-accent-soft);
+  color: var(--foreground);
+}
+.hl .hl-toolbar .sep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--al-stroke);
+}
+.hl .al-icon-btn:hover {
+  color: var(--foreground);
+  background: oklch(1 0 0 / 0.07);
+}
+
+/* Specimen list ------------------------------------------------------------ */
+.hl .hl-specimens {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.hl .hl-specimen {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.hl .hl-specimen:hover {
+  background: oklch(1 0 0 / 0.05);
+}
+.hl .hl-specimen[aria-current="true"] {
+  background: var(--al-accent-soft);
+  border-color: oklch(0.83 0.13 305 / 0.45);
+}
+.hl .hl-specimen img {
+  width: 64px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 9px;
+  display: block;
+}
+.hl .hl-specimen strong {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+.hl .hl-specimen span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--al-muted);
+}
+.hl .hl-seg-sm {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: oklch(1 0 0 / 0.06);
+}
+.hl .hl-seg-sm button {
+  border: 0;
+  background: transparent;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--al-muted);
+  cursor: pointer;
+}
+.hl .hl-seg-sm button[aria-pressed="true"] {
+  background: var(--al-raised);
+  color: var(--foreground);
+}
+.hl .hl-structs {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.hl .hl-struct {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hl .hl-struct:hover {
+  background: oklch(1 0 0 / 0.05);
+}
+.hl .hl-struct[aria-pressed="true"] {
+  background: var(--al-accent-soft);
+}
+.hl .hl-num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1.5px solid var(--hl-ann);
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+/* Information -------------------------------------------------------------- */
+.hl .hl-h2 {
+  margin: 4px 0 6px;
+  font:
+    900 18px/1.25 "Nunito",
+    sans-serif;
+}
+.hl .hl-h3 {
+  margin: 16px 0 6px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--al-muted);
+}
+.hl .hl-text {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.hl .hl-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 12.5px;
+}
+.hl .hl-facts dt {
+  color: var(--al-muted);
+  font-weight: 700;
+}
+.hl .hl-facts dd {
+  margin: 0;
+}
+.hl .hl-basis {
+  color: var(--al-muted);
+  font-size: 11px;
+}
+.hl .hl-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.hl .hl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hl .hl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--al-stroke);
+  background: var(--al-raised);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hl .hl-chip[data-static] {
+  cursor: default;
+}
+.hl .hl-card {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: oklch(1 0 0 / 0.045);
+  border: 1px solid var(--al-stroke);
+}
+.hl .hl-card.selected {
+  border-color: oklch(0.86 0.13 305 / 0.55);
+  background: oklch(0.55 0.08 305 / 0.18);
+}
+.hl .hl-note {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: oklch(0.86 0.1 80 / 0.1);
+  border: 1px solid oklch(0.86 0.1 80 / 0.3);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.hl .hl-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.hl details.hl-more summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--al-accent);
+}
+.hl .hl-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.hl .hl-activity-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--al-stroke);
+  background: var(--al-raised);
+  text-align: left;
+  cursor: pointer;
+}
+.hl .hl-activity-item small {
+  display: block;
+  color: var(--al-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.hl .hl-activity-item strong {
+  font-size: 13px;
+}
+.hl .hl-activity .gw-tray {
+  position: static;
+  margin-top: 14px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--al-stroke);
+}
+.hl .hl-classify-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hl .hl-thumb-btn {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--al-stroke);
+  border-radius: 9px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #000;
+}
+.hl .hl-thumb-btn img {
+  display: block;
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+}
+.hl .hl-thumb-btn svg {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  color: #fff;
+  filter: drop-shadow(0 0 2px #000);
+}
+.hl .hl-reveal-name {
+  font-weight: 600;
+  color: var(--al-muted);
+}
+.hl .gw-row[data-drop] {
+  outline: 2px dashed var(--al-accent);
+  outline-offset: 2px;
+}
+.hl .gw-chip[data-used] {
+  opacity: 0.6;
+}
+.hl .hl-guide-steps {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 4px;
+}
+.hl .hl-guide-steps button {
+  flex: 1;
+  height: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: oklch(1 0 0 / 0.14);
+  cursor: pointer;
+}
+.hl .hl-guide-steps button[aria-current="step"] {
+  background: var(--al-accent);
+}
+
+/* Compare ------------------------------------------------------------------ */
+.hl .hl-compare {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: var(--hl-top) calc(var(--hl-inset-right, 0px) + 14px) 76px 14px;
+}
+.hl .hl-pane {
+  --hl-inset-left: 0px;
+  --hl-inset-right: 0px;
+  --hl-inset-bottom: 0px;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--al-stroke);
+}
+.hl .hl-pane-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 8px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.hl .hl-pane-bar > * {
+  pointer-events: auto;
+}
+.hl .hl-pane-tag {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--al-accent);
+  color: var(--primary-foreground);
+  font-weight: 900;
+}
+.hl .hl-pane-name {
+  min-width: 0;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: oklch(0.18 0.02 280 / 0.85);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hl .hl-pane-tools {
+  margin-left: auto;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 11px;
+  background: oklch(0.18 0.02 280 / 0.85);
+}
+.hl .hl-pane select {
+  max-width: 190px;
+  border-radius: 9px;
+  border: 1px solid var(--al-stroke);
+  background: var(--al-field);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 6px;
+}
+.hl .hl-pane .hl-viewer {
+  border-radius: 16px;
+}
+
+/* Practice ----------------------------------------------------------------- */
+.hl .hl-center {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: grid;
+  place-items: start center;
+  padding: 92px 16px 32px;
+}
+.hl .hl-sheet-card {
+  width: min(640px, 100%);
+  padding: 22px;
+}
+.hl .hl-check-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px;
+}
+.hl .hl-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid var(--al-stroke);
+  background: var(--al-raised);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hl .hl-check input {
+  accent-color: var(--al-accent);
+}
+.hl .hl-recap-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.hl .hl-recap-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: oklch(1 0 0 / 0.045);
+  font-size: 13px;
+}
+.hl .hl-recap-list li > :last-child {
+  margin-left: auto;
+}
+.hl .hl-progress {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--al-muted);
+}
+
+/* Mobile ------------------------------------------------------------------- */
+.hl[data-mobile="true"] {
+  --hl-top: 64px;
+}
+.hl[data-mobile="true"] .hl-header {
+  left: 8px;
+  right: 8px;
+  gap: 6px;
+}
+.hl[data-mobile="true"] .hl-modes {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  right: 0;
+  justify-content: center;
+}
+.hl[data-mobile="true"] .hl-modes button {
+  flex: 1;
+  justify-content: center;
+}
+.hl[data-mobile="true"] .hl-drawer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 30;
+  width: min(330px, 88vw);
+  border-radius: 0 20px 20px 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+}
+.hl[data-mobile="true"] .hl-bsheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 26;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  transition: height 0.2s ease;
+}
+.hl[data-mobile="true"] .hl-bsheet[data-size="peek"] {
+  height: 168px;
+}
+.hl[data-mobile="true"] .hl-bsheet[data-size="half"] {
+  height: 52dvh;
+}
+.hl[data-mobile="true"] .hl-bsheet[data-size="full"] {
+  height: calc(100dvh - 120px);
+}
+.hl[data-mobile="true"] .hl-toolbar {
+  bottom: auto;
+  top: 112px;
+  left: auto;
+  right: 8px;
+  transform: none;
+  flex-direction: column;
+}
+.hl[data-mobile="true"] .hl-toolbar .sep {
+  width: 22px;
+  height: 1px;
+  margin: 3px 0;
+}
+.hl[data-mobile="true"] .hl-compare {
+  grid-template-columns: 1fr;
+  padding: 112px 8px 180px;
+}
+.hl[data-mobile="true"] .hl-pane[data-hidden="true"] {
+  visibility: hidden;
+  position: absolute;
+  inset: 112px 8px 180px;
+}
+.hl .hl-grip {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 2px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl *,
+  .hl *::before,
+  .hl *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

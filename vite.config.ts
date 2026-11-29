@@ -19,7 +19,18 @@ export default defineConfig(({ command }) => ({
       // src/server.ts wraps the Start server entry with the SSR error page.
       server: { entry: "server" },
     }),
-    ...(command === "build" ? [nitro({ preset: "vercel" })] : []),
+    ...(command === "build"
+      ? [
+          nitro({
+            preset: "vercel",
+            // Histology derivatives live under versioned paths (/histology/<asset>/v<n>/…), so a
+            // changed image always gets a new URL and the old one can be cached forever.
+            routeRules: {
+              "/histology/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+            },
+          }),
+        ]
+      : []),
     viteReact(),
   ],
   resolve: {

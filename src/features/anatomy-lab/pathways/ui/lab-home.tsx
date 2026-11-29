@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Box, Compass, PersonStanding, Route as RouteIcon } from "lucide-react";
+import {
+  ArrowRight,
+  Box,
+  Compass,
+  Microscope,
+  PersonStanding,
+  Route as RouteIcon,
+} from "lucide-react";
 import { PATHWAYS, isPathwayAvailable } from "../content/catalogue";
 import { useProgress } from "../progress/use-progress";
 import { continueLearning } from "./progress-summary";
@@ -8,8 +15,8 @@ import { PathwayCard } from "./pathway-card";
 import { STAGE_META } from "../schema";
 
 /**
- * Anatomy Lab home: guided pathways first, Free Anatomy Exploration always one click away.
- * Histology, Embryology and a Practice Centre are not shown because they do not exist yet.
+ * Anatomy Lab home: guided pathways first, Free Anatomy Exploration and the Histology Lab always
+ * one click away. Embryology and a Practice Centre are not shown because they do not exist yet.
  */
 export function AnatomyLabHome() {
   const { doc, loaded } = useProgress();
@@ -112,6 +119,32 @@ export function AnatomyLabHome() {
             </div>
           </li>
         </ul>
+      </section>
+
+      <section aria-labelledby="histology-heading">
+        <Link
+          to="/labs/anatomy/histology"
+          className="clay-card flex flex-col gap-5 bg-pink-soft p-6 sm:flex-row sm:items-center"
+        >
+          <span className="flex size-20 shrink-0 items-center justify-center rounded-3xl bg-card/80 shadow-[inset_0_2px_1px_var(--card)]">
+            <Microscope size={38} className="text-pink" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-ink-soft">
+              <Microscope size={15} /> Virtual microscopy
+            </div>
+            <h2 id="histology-heading" className="mt-1 font-display text-2xl font-black">
+              Histology Lab
+            </h2>
+            <p className="mt-1 text-sm text-ink-soft">
+              Pan and zoom real micrographs, explore annotated structures, compare tissues side by
+              side and practise recognising them. Starting with epithelium.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
+            Open lab <ArrowRight size={16} />
+          </span>
+        </Link>
       </section>
 
       <section aria-labelledby="explore-heading">

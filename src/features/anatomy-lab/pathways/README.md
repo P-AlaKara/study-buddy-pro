@@ -91,6 +91,11 @@ bun scripts/anatomy-pathways/compute-anchors.ts
 
 ## Activity engine
 
+> The engine is shared with the Histology Lab, which adds micrograph templates through
+> `MicroscopyActivityDef` / `EngineActivity` without changing `ActivityDef`; see
+> `../histology/README.md`. Two lifecycle refinements apply to pathways too: `retry` can clear the
+> response, and Show solution stays available while a student revises after an attempt.
+
 Templates: `confirm`, `guided_camera_step`, `guided_reveal`, `single_choice`, `multi_choice`,
 `identify_3d`, `unlabel_3d`, `identify_image_region`, `match_pairs`, `order_items`,
 `categorize_items`, `label_anchors` (3D markers or diagram anchors), `orientation_challenge`,

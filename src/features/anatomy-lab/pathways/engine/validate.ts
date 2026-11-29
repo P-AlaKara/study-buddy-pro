@@ -1,14 +1,20 @@
 import type {
-  ActivityDef,
   AssembleSceneActivity,
-  CaseQuestion,
   CategorizeItemsActivity,
+  ClassifyTissueActivity,
+  CompareTissuesActivity,
+  EngineActivity,
+  IdentifyTissueActivity,
   LabelAnchorsActivity,
+  LabelMicrographActivity,
   MatchPairsActivity,
+  MicrographRegionActivity,
   OrderItemsActivity,
+  SpotTheErrorActivity,
   ValidationContext,
   ValidationResult,
 } from "./types";
+import { isMicrographRegion } from "./types";
 
 /**
  * Deterministic validation. Answers are checked only against curated answers, canonical
@@ -40,13 +46,15 @@ export type Response =
   | { kind: "structure"; id: string | null }
   | { kind: "text"; text: string }
   | { kind: "region"; id: string | null }
+  /** A marked point in normalised image coordinates (micrograph identification). */
+  | { kind: "point"; x: number; y: number }
   | { kind: "map"; value: Record<string, string> }
   | { kind: "order"; ids: string[] }
   | { kind: "set"; ids: string[] }
   | { kind: "case"; answers: Record<string, Response> };
 
 /** The response an activity starts with (never pre-filled with an answer). */
-export function emptyResponse(def: ActivityDef | CaseQuestion): Response | null {
+export function emptyResponse(def: EngineActivity): Response | null {
   switch (def.template) {
     case "single_choice":
       return { kind: "choice", id: null };
@@ -58,10 +66,17 @@ export function emptyResponse(def: ActivityDef | CaseQuestion): Response | null 
       return { kind: "text", text: "" };
     case "identify_image_region":
       return { kind: "region", id: null };
+    case "identify_tissue":
+      return def.answerMode === "text" ? { kind: "text", text: "" } : { kind: "choice", id: null };
     case "match_pairs":
     case "categorize_items":
     case "label_anchors":
+    case "compare_tissues":
+    case "classify_tissue":
+    case "label_micrograph":
       return { kind: "map", value: {} };
+    case "spot_the_error":
+      return { kind: "set", ids: [] };
     case "order_items":
       return { kind: "order", ids: [...def.initialOrder] };
     case "assemble_scene":
@@ -74,7 +89,7 @@ export function emptyResponse(def: ActivityDef | CaseQuestion): Response | null 
 }
 
 /** Whether a response is complete enough to check (every item answered). */
-export function isAnswerable(def: ActivityDef | CaseQuestion, r: Response | null): boolean {
+export function isAnswerable(def: EngineActivity, r: Response | null): boolean {
   if (!r) return false;
   switch (def.template) {
     case "single_choice":
@@ -86,7 +101,18 @@ export function isAnswerable(def: ActivityDef | CaseQuestion, r: Response | null
     case "unlabel_3d":
       return r.kind === "text" && r.text.trim().length > 0;
     case "identify_image_region":
-      return r.kind === "region" && !!r.id;
+      return (r.kind === "region" && !!r.id) || r.kind === "point";
+    case "identify_tissue":
+      return (r.kind === "choice" && !!r.id) || (r.kind === "text" && r.text.trim().length > 0);
+    case "compare_tissues":
+      return r.kind === "map" && def.statements.every((x) => !!r.value[x.id]);
+    case "classify_tissue":
+      return r.kind === "map" && def.specimens.every((x) => !!r.value[x.id]);
+    case "label_micrograph":
+      return r.kind === "map" && def.targets.every((t) => !!r.value[t.id]);
+    case "spot_the_error":
+      // Flagging nothing is a legitimate answer only if the student has looked: allow it.
+      return r.kind === "set";
     case "match_pairs":
       return r.kind === "map" && def.prompts.every((p) => !!r.value[p.id]);
     case "categorize_items":
@@ -125,10 +151,11 @@ function mapResult(
 }
 
 export function validate(
-  def: ActivityDef | CaseQuestion,
+  def: EngineActivity,
   r: Response | null,
   ctx: ValidationContext,
 ): ValidationResult {
+  if (isMicrographRegion(def)) return validateMicrographRegion(def, r, ctx);
   switch (def.template) {
     case "single_choice": {
       const id = r?.kind === "choice" ? r.id : null;
@@ -190,6 +217,16 @@ export function validate(
         messages: !correct && id && def.wrongFeedback?.[id] ? [def.wrongFeedback[id]!] : [],
       };
     }
+    case "identify_tissue":
+      return validateTissue(def, r);
+    case "compare_tissues":
+      return validateCompare(def, r);
+    case "classify_tissue":
+      return validateClassify(def, r);
+    case "label_micrograph":
+      return validateMicrographLabels(def, r);
+    case "spot_the_error":
+      return validateSpotError(def, r);
     case "match_pairs":
       return validateMatch(def, r);
     case "categorize_items":
@@ -299,8 +336,116 @@ function validateAssembly(
   };
 }
 
+// ------------------------------------------------------------------ micrograph templates
+
+function validateMicrographRegion(
+  def: MicrographRegionActivity,
+  r: Response | null,
+  ctx: ValidationContext,
+): ValidationResult {
+  // A numbered candidate region (keyboard / touch alternative) is judged by its id.
+  if (r?.kind === "region") {
+    const correct = !!r.id && def.accepted.includes(r.id);
+    const fb = !correct && r.id ? def.wrongFeedback?.[r.id] : undefined;
+    return { correct, messages: fb ? [fb] : [] };
+  }
+  if (r?.kind !== "point" || !ctx.hitRegion) return { correct: false, messages: [] };
+  const p = { x: r.x, y: r.y };
+  const correct = def.accepted.some((id) => ctx.hitRegion!(id, p));
+  if (correct) return { correct, messages: [] };
+  const wrong = Object.keys(def.wrongFeedback ?? {}).find((id) => ctx.hitRegion!(id, p));
+  if (wrong) return { correct, messages: [def.wrongFeedback![wrong]!] };
+  return { correct, messages: def.missFeedback ? [def.missFeedback] : [] };
+}
+
+function validateTissue(def: IdentifyTissueActivity, r: Response | null): ValidationResult {
+  if (def.answerMode === "choice") {
+    const id = r?.kind === "choice" ? r.id : null;
+    const correct = !!id && id === def.correct;
+    const chosen = def.options?.find((o) => o.id === id);
+    return { correct, messages: !correct && chosen?.feedback ? [chosen.feedback] : [] };
+  }
+  const text = r?.kind === "text" ? normaliseAnswer(r.text) : "";
+  const correct = !!text && (def.accepted ?? []).some((a) => normaliseAnswer(a) === text);
+  const fb = def.wrongFeedback
+    ? Object.entries(def.wrongFeedback).find(([k]) => normaliseAnswer(k) === text)
+    : undefined;
+  return { correct, messages: !correct && fb ? [fb[1]] : [] };
+}
+
+function validateCompare(def: CompareTissuesActivity, r: Response | null) {
+  const given = r?.kind === "map" ? r.value : {};
+  return mapResult(
+    def.statements.map((x) => x.id),
+    def.answer,
+    given,
+    def.itemFeedback,
+    (k) => def.statements.find((x) => x.id === k)?.text ?? k,
+  );
+}
+
+function validateClassify(def: ClassifyTissueActivity, r: Response | null) {
+  const given = r?.kind === "map" ? r.value : {};
+  return mapResult(
+    def.specimens.map((x) => x.id),
+    def.answer,
+    given,
+    def.itemFeedback,
+    (k) => `Specimen ${def.specimens.findIndex((x) => x.id === k) + 1}`,
+  );
+}
+
+function validateMicrographLabels(def: LabelMicrographActivity, r: Response | null) {
+  const given = r?.kind === "map" ? r.value : {};
+  const res = mapResult(
+    def.targets.map((t) => t.id),
+    def.answer,
+    given,
+    def.itemFeedback,
+    (k) => `Target ${def.targets.findIndex((t) => t.id === k) + 1}`,
+  );
+  const used = Object.values(given);
+  if (new Set(used).size !== used.length)
+    res.messages.push("Each term belongs to one target only — one term has been used twice.");
+  return res;
+}
+
+function validateSpotError(def: SpotTheErrorActivity, r: Response | null): ValidationResult {
+  const flagged = r?.kind === "set" ? r.ids : [];
+  const items: Record<string, boolean> = {};
+  let n = 0;
+  for (const c of def.claims) {
+    const ok = c.wrong === flagged.includes(c.id);
+    items[c.id] = ok;
+    if (ok) n++;
+  }
+  const missed = def.claims.filter((c) => c.wrong && !flagged.includes(c.id)).length;
+  const falseAlarms = def.claims.filter((c) => !c.wrong && flagged.includes(c.id)).length;
+  const messages: string[] = [];
+  if (missed)
+    messages.push(
+      missed === 1
+        ? "One incorrect label is still unflagged."
+        : `${missed} incorrect labels are still unflagged.`,
+    );
+  if (falseAlarms)
+    messages.push(
+      falseAlarms === 1
+        ? "One label you flagged is actually correct."
+        : `${falseAlarms} labels you flagged are actually correct.`,
+    );
+  return {
+    correct: missed === 0 && falseAlarms === 0,
+    items,
+    correctCount: n,
+    total: def.claims.length,
+    messages,
+  };
+}
+
 /** The correct response, used when the solution is shown. */
-export function solutionOf(def: ActivityDef | CaseQuestion): Response | null {
+export function solutionOf(def: EngineActivity): Response | null {
+  if (isMicrographRegion(def)) return { kind: "region", id: def.accepted[0] ?? null };
   switch (def.template) {
     case "single_choice":
       return { kind: "choice", id: def.correct };
@@ -312,9 +457,18 @@ export function solutionOf(def: ActivityDef | CaseQuestion): Response | null {
       return { kind: "text", text: def.accepted[0] ?? "" };
     case "identify_image_region":
       return { kind: "region", id: def.target };
+    case "identify_tissue":
+      return def.answerMode === "text"
+        ? { kind: "text", text: def.accepted?.[0] ?? "" }
+        : { kind: "choice", id: def.correct ?? null };
+    case "spot_the_error":
+      return { kind: "set", ids: def.claims.filter((c) => c.wrong).map((c) => c.id) };
     case "match_pairs":
     case "categorize_items":
     case "label_anchors":
+    case "compare_tissues":
+    case "classify_tissue":
+    case "label_micrograph":
       return { kind: "map", value: { ...def.answer } };
     case "order_items":
       return { kind: "order", ids: [...def.correctOrder] };

@@ -1,10 +1,4 @@
-import type {
-  ActivityDef,
-  CaseQuestion,
-  CompletionRule,
-  ValidationContext,
-  ValidationResult,
-} from "./types";
+import type { CompletionRule, EngineActivity, ValidationContext, ValidationResult } from "./types";
 import { SUBMITTED } from "./types";
 import { emptyResponse, isAnswerable, solutionOf, validate, type Response } from "./validate";
 
@@ -49,7 +43,8 @@ export type AttemptAction =
   | { type: "check" }
   | { type: "hint" }
   | { type: "reveal" }
-  | { type: "retry" }
+  /** Back to answering after incorrect feedback; `clear` also empties the response. */
+  | { type: "retry"; clear?: boolean }
   /** Start the item again from an empty response (completion and first-attempt result kept). */
   | { type: "reset" }
   | { type: "skip" }
@@ -59,7 +54,7 @@ export type AttemptAction =
   | { type: "orientation"; ok: boolean }
   | { type: "nextPart" };
 
-type Def = ActivityDef | CaseQuestion;
+type Def = EngineActivity;
 
 export function initialAttempt(def: Def): AttemptState {
   return {
@@ -105,7 +100,12 @@ export function canReveal(def: Def, s: AttemptState): boolean {
     return !!q && !!p && canReveal({ ...q, completion: def.completion }, p);
   }
   if (!SUBMITTED.has(def.template) || def.completion === "submitted") return false;
-  return s.phase === "incorrect" && s.attempts >= (def.solutionAfter ?? 1) && !s.solutionShown;
+  // Offered once there has been an attempt — also while the student is revising after it.
+  return (
+    (s.phase === "incorrect" || s.phase === "answering") &&
+    s.attempts >= (def.solutionAfter ?? 1) &&
+    !s.solutionShown
+  );
 }
 
 function completeNow(def: Def, s: AttemptState): boolean {
@@ -172,7 +172,12 @@ export function attemptReducer(def: Def, ctx: ValidationContext) {
         return { ...s, phase: "revealed", solutionShown: true, response: solutionOf(def) };
       case "retry":
         if (s.phase !== "incorrect") return s;
-        return { ...s, phase: "answering", result: null };
+        return {
+          ...s,
+          phase: "answering",
+          result: null,
+          ...(a.clear ? { response: emptyResponse(def) } : {}),
+        };
       case "reset":
         return {
           ...initialAttempt(def),

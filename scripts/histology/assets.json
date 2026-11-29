@@ -1,0 +1,187 @@
+{
+  "note": "Pipeline input for scripts/histology/build_derivatives.py. Rights and provenance live in src/features/anatomy-lab/histology/content/assets.ts.",
+  "assets": [
+    {
+      "id": "bcc-41681552782",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/65535/41681552782_95dde9e4ab_o.jpg",
+      "sha1": "7c8bc313afae794bf9c160b0814eb87810084ef5",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-27854454278",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/867/27854454278_c0388064a7_o.jpg",
+      "sha1": "13912dbc0bd2eca697142da27b4ec44ecdd5afc5",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-41723117661",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/945/41723117661_35c8b0ebb7_o.jpg",
+      "sha1": "b09fabace2d3a02f3c29d2e2daf213df677098a8",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-26915091897",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/971/26915091897_b28bcbae1c_o.jpg",
+      "sha1": "f9106b2a63bed9be5cce49b0f48c25903f754a28",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-40883906325",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/977/40883906325_510df4bec3_o.jpg",
+      "sha1": "1f22383149ba69b5e6c0def7aa487be44fb5bc31",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-41994232802",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/968/41994232802_4c11653fff_o.jpg",
+      "sha1": "4a1a4c393fff7ccab977ace883a04f4614092761",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-40230840420",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/904/40230840420_15108e31ee_o.jpg",
+      "sha1": "ae5c416e7b0f9d6f0a901bdf010d6ae347c193e1",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-41850592732",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/970/41850592732_f1feb1a5be_o.jpg",
+      "sha1": "617ccaa0828c4baf7833092509a6637a7418bc9a",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-27025223777",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/955/27025223777_5567163bf8_o.jpg",
+      "sha1": "54c613d3c5fe4b0fbb477191ee012468c4ccd2a8",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-27847646938",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/944/27847646938_54de6c6eb4_o.jpg",
+      "sha1": "30b90075953c4d1edc7bbda1c9a9825f29acba89",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "bcc-41722161301",
+      "version": 1,
+      "originalUrl": "https://live.staticflickr.com/869/41722161301_6117a93e70_o.jpg",
+      "sha1": "000ded6f756afb4bb9e2a4e0ba370983ef6b5f91",
+      "originalSize": [
+        3264,
+        1840
+      ]
+    },
+    {
+      "id": "wc-9fde19a7c7",
+      "version": 1,
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/54/Renal_corpuscle.jpg",
+      "sha1": "9fde19a7c7b5e5affae3871673fb9be5c6b62ba7",
+      "originalSize": [
+        1546,
+        1201
+      ]
+    },
+    {
+      "id": "wc-db18c3e8e8",
+      "version": 1,
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/4/41/Epith_simple_cuboidal4.jpg",
+      "sha1": "db18c3e8e8432865b1e771512df80e3a40e481cd",
+      "originalSize": [
+        2048,
+        1536
+      ]
+    },
+    {
+      "id": "wc-e3c0e3c56c",
+      "version": 1,
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/Epith_simple_columnar1.jpg",
+      "sha1": "e3c0e3c56cefdd98c2ac18650ee2cb2cc52506c9",
+      "originalSize": [
+        2048,
+        1536
+      ]
+    },
+    {
+      "id": "wc-eba5f94f0a",
+      "version": 1,
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Epith_transitional1.jpg",
+      "sha1": "eba5f94f0a85757014cb5918118f1c3335bb3494",
+      "originalSize": [
+        2048,
+        1536
+      ]
+    },
+    {
+      "id": "wc-bc185d66a6",
+      "version": 1,
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/54/Trasversal_histologic_section_of_human_esophagus.jpg",
+      "sha1": "bc185d66a686ee48fe419bd98e8987cc81f5f40e",
+      "originalSize": [
+        2448,
+        2448
+      ],
+      "crop": {
+        "x": 294,
+        "y": 612,
+        "w": 1762,
+        "h": 1102
+      }
+    },
+    {
+      "id": "wc-c5de41082f",
+      "version": 1,
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/84/Human_pseudostratified_ciliated_columnar_epithelium_13.png",
+      "sha1": "c5de41082ff9a4c3615f7d82ac06cb471345dabc",
+      "originalSize": [
+        1400,
+        1295
+      ],
+      "crop": {
+        "x": 182,
+        "y": 259,
+        "w": 1036,
+        "h": 777
+      }
+    }
+  ]
+}
