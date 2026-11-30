@@ -117,7 +117,9 @@ export function validateContent(c: HistologyContent): ValidationReport {
       if (!(f.w > 0 && f.h > 0)) err(where, `Invalid ${k} dimensions.`);
       else if (Math.abs(f.w / f.h - ratio) > 2 / Math.min(f.w, f.h))
         err(where, `${k} aspect ratio differs from the frame (coordinates would misalign).`);
-      if (!f.path.includes(`/v${a.version}/`)) err(where, `${k} path is not versioned.`);
+      if (!f.path.startsWith(`${a.id}/v${a.version}/`)) err(where, `${k} path is not versioned.`);
+      if (!f.url.startsWith("https://") || !f.url.endsWith(`/${f.path}`))
+        err(where, `${k} URL does not point at its storage object.`);
     }
     if (d.preview.w > d.full.w) err(where, "Preview is larger than the full image.");
   }

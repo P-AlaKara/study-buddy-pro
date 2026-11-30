@@ -206,7 +206,7 @@ export const MicroscopeViewer = forwardRef<MicroscopeHandle, MicroscopeViewerPro
       if (!needsFullResolution(vp, image, d.preview, dpr)) return;
       let cancelled = false;
       const img = new Image();
-      img.src = d.full.path;
+      img.src = d.full.url;
       img
         .decode()
         .then(() => !cancelled && setLevel("full"))
@@ -532,7 +532,7 @@ export const MicroscopeViewer = forwardRef<MicroscopeHandle, MicroscopeViewerPro
     const S = (p: Pt) => (vp ? normalizedToScreen(vp, image, p) : { x: 0, y: 0 });
     const zoom = vp && view ? digitalZoom(vp, image, view, insets) : 1;
     const box = vp && view ? visibleBox(vp, image, view) : null;
-    const src = level === "full" ? d.full.path : d.preview.path;
+    const src = level === "full" ? d.full.url : d.preview.url;
 
     return (
       <div
@@ -562,7 +562,7 @@ export const MicroscopeViewer = forwardRef<MicroscopeHandle, MicroscopeViewerPro
         {ready && (
           <div className="hl-stage" style={{ transform: tf, width: image.w, height: image.h }}>
             {status !== "ready" && (
-              <img className="hl-img placeholder" src={d.thumb.path} alt="" draggable={false} />
+              <img className="hl-img placeholder" src={d.thumb.url} alt="" draggable={false} />
             )}
             <img
               key={`${specimenId}-${attempt}`}
@@ -670,7 +670,7 @@ export const MicroscopeViewer = forwardRef<MicroscopeHandle, MicroscopeViewerPro
               if (vp && view) apply(centreOn(vp, image, view, n), true);
             }}
           >
-            <img src={d.icon.path} alt="" draggable={false} />
+            <img src={d.icon.url} alt="" draggable={false} />
             <span
               className="hl-minimap-box"
               style={{

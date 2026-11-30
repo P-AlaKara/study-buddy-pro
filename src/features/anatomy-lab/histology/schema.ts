@@ -143,7 +143,10 @@ export interface AssetRecord {
 }
 
 export interface DerivativeFile {
+  /** Object key in the "histology" storage bucket: <asset-id>/v<version>/<size>.webp. */
   path: string;
+  /** Public URL the browser loads (bucket base URL + path). */
+  url: string;
   w: number;
   h: number;
   bytes: number;

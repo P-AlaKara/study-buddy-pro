@@ -339,7 +339,7 @@ function TopicCard({ topic: t }: { topic: TopicDef }) {
     >
       {thumb && (
         <img
-          src={derivativesOf(thumb).thumb.path}
+          src={derivativesOf(thumb).thumb.url}
           alt={`Micrograph: ${thumb.title}`}
           className="h-36 w-full object-cover"
           loading="lazy"
@@ -376,7 +376,7 @@ function SpecimenCard({ specimen: s, topicId }: { specimen: SpecimenDef; topicId
       className="clay-card flex w-full flex-col overflow-hidden bg-card"
     >
       <img
-        src={derivativesOf(s).thumb.path}
+        src={derivativesOf(s).thumb.url}
         alt={`Micrograph: ${s.title}`}
         className="h-28 w-full object-cover"
         loading="lazy"
@@ -494,7 +494,7 @@ export function HistologyTopicPage({ topicId }: { topicId: string }) {
           </div>
         </div>
         <img
-          src={derivativesOf(ref).preview.path}
+          src={derivativesOf(ref).preview.url}
           alt={`Micrograph: ${ref.title}`}
           className="clay-card w-full rounded-[24px] object-cover"
           style={{ aspectRatio: "16 / 10", transform: "none" }}

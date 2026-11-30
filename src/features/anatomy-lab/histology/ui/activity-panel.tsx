@@ -514,7 +514,7 @@ function Classify(p: ActivityPanelProps & { done: boolean; locked: boolean }) {
                   onClick={() => p.onOpenSpecimen?.(it.specimenId)}
                   aria-label={`Open specimen ${i + 1} in the viewer`}
                 >
-                  <img src={derivativesOf(s).icon.path} alt="" />
+                  <img src={derivativesOf(s).icon.url} alt="" />
                   <Maximize2 size={13} aria-hidden />
                 </button>
               )}

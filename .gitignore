@@ -32,3 +32,6 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# Histology Lab derivatives: built locally, served from the Supabase "histology" bucket
+.histology-media/

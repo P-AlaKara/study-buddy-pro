@@ -179,6 +179,31 @@ in React state and vanish with the page. The histology code never imports the pa
 store, server functions, Supabase, `localStorage`, `sessionStorage` or IndexedDB (a test greps for
 them). The URL only carries navigation (specimen/topic/mode).
 
+## Image hosting
+
+Since 2026-11-30 the micrographs are **not in the repository**. Each asset's four WebP derivatives
+live in the public Supabase Storage bucket `histology` (migration
+`20261130120000_histology_media_bucket.sql`), under versioned keys
+`<asset-id>/v<version>/{icon,thumb,preview,full}.webp`, uploaded with a one-year cache lifetime. A
+changed image needs a new asset version, which gives it new keys, so a cached copy is never stale.
+Browsers load them with plain `<img>` tags from the storage CDN (no canvas, so no CORS setup).
+
+| Piece                                    | Role                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `scripts/histology/assets.json`          | Originals: URL, SHA-1, size, crop, version (input)                              |
+| `scripts/histology/build_derivatives.py` | Builds derivatives into the git-ignored `.histology-media/`                     |
+| `scripts/histology/derivatives.json`     | Generated manifest: sizes, object keys and public URLs (source of truth)        |
+| `content/derivatives.gen.ts`             | Generated from the manifest; `HISTOLOGY_MEDIA_BASE` + per-file `path` and `url` |
+| `scripts/histology/upload-media.ts`      | Uploads missing objects (`--apply`), checks every public URL (`--verify`)       |
+
+The public base URL is baked in at build time from `SUPABASE_URL`, so the deployed app needs no
+extra environment variable. Moving to another project: `python3
+scripts/histology/build_derivatives.py --gen-only --media-base <url>` and re-upload. The tests
+check that every derivative URL points at its versioned object and that `public/histology` does
+not come back; the file sizes are checked against `.histology-media/` when that folder exists.
+
+The images committed before the move (ffbec42, de7a72a) remain in git history.
+
 ## Media rights
 
 Checked 2026-11-28 on each image's own source page. Only CC0, public domain, CC BY and CC BY-SA
@@ -255,14 +280,14 @@ pipeline exists, a reviewer should:
 
 ## QA
 
-- `npm run test:histology` — 31 tests (no reused source image, a practice item for every topic, plus): content validation on the real catalogue; validator
+- `npm run test:histology` — 32 tests (storage-hosted media, no reused source image, a practice item for every topic, plus): content validation on the real catalogue; validator
   rejections (duplicates, broken refs, crossing polygons, version mismatches, NC/pending rights,
   missing attribution, missing answers/feedback, unresolvable or
   invisible targets, invalid comparisons, prompt/hint leaks); geometry (point-in-polygon, concave
   shapes, isotropic tolerances, crops and reframing, alignment across derivatives); viewport maths;
   every template's validation; every locate task's accepted and distractor regions; lifecycle
   (no reveal on first error, retry clears inputs, solution after an attempt, gestures are not
-  attempts); rights gate; leak policy; search; practice sessions and recap; derivative files'
+  attempts); rights gate; leak policy; search; practice sessions and recap; local derivative files'
   real WebP dimensions; and a static no-persistence check.
 - Browser journeys (headless Chrome against a scratchpad Vite harness with the real feature code
   and images; no browser runner exists in the repo, so they are not part of `npm test`):
@@ -333,9 +358,9 @@ the limitations.
 1. Verify the image's licence on its own page; reject NC/ND and anything unverifiable.
 2. Add it to `scripts/histology/assets.json` (neutral id, URL, SHA-1, size, optional crop), run
    `python3 scripts/histology/build_derivatives.py --only <new ids>` (add `--originals DIR` with
-   files named `<asset-id>.<ext>` to avoid re-downloading; Commons rate-limits hard), and add its
-   rights record to `content/assets.ts` / `assets-expansion.ts`. With `--only`, the other assets'
-   entries are rebuilt from the WebP files already on disk.
+   files named `<asset-id>.<ext>` to avoid re-downloading; Commons rate-limits hard), upload with
+   `bun scripts/histology/upload-media.ts --apply`, then check with `--verify`. Add its rights
+   record to `content/assets.ts` / `assets-expansion.ts`. See [Image hosting](#image-hosting).
 3. Add a `SpecimenDef` (topic tags, basis of every fact, visible features, limitations) and
    annotations on that asset version; bump the asset version (and re-author) if the frame changes.
 4. Add guides, comparisons and activities; locate tasks must annotate every instance of their

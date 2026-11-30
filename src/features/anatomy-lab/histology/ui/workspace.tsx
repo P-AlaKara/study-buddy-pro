@@ -814,7 +814,7 @@ function SpecimenDrawer(p: {
               aria-current={s.id === p.current}
               onClick={() => p.onOpen(s.id)}
             >
-              <img src={derivativesOf(s).icon.path} alt="" loading="lazy" />
+              <img src={derivativesOf(s).icon.url} alt="" loading="lazy" />
               <span>
                 <strong>{s.title}</strong>
                 <span>

@@ -21,14 +21,9 @@ export default defineConfig(({ command }) => ({
     }),
     ...(command === "build"
       ? [
-          nitro({
-            preset: "vercel",
-            // Histology derivatives live under versioned paths (/histology/<asset>/v<n>/…), so a
-            // changed image always gets a new URL and the old one can be cached forever.
-            routeRules: {
-              "/histology/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
-            },
-          }),
+          // Histology micrographs are not served from here: they live in the Supabase
+          // "histology" storage bucket (scripts/histology/upload-media.ts).
+          nitro({ preset: "vercel" }),
         ]
       : []),
     viteReact(),

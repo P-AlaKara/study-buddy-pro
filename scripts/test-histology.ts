@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
   attemptReducer,
@@ -30,7 +30,10 @@ import {
   specimensOfTopic,
   TOPIC_LIST,
 } from "../src/features/anatomy-lab/histology/content";
-import { DERIVATIVES } from "../src/features/anatomy-lab/histology/content/derivatives.gen";
+import {
+  DERIVATIVES,
+  HISTOLOGY_MEDIA_BASE,
+} from "../src/features/anatomy-lab/histology/content/derivatives.gen";
 import {
   bounds,
   centroid,
@@ -70,7 +73,8 @@ import {
 
 /**
  * Histology Lab — content, geometry, viewport, engine, rights, search, practice and policy tests,
- * run against the real content and the derivative files shipped in /public/histology.
+ * run against the real content. The image files themselves live in the Supabase "histology"
+ * bucket; when the local build folder .histology-media/ exists, they are checked there too.
  */
 
 type Test = { name: string; run: () => void };
@@ -552,15 +556,40 @@ function webpSize(buf: Buffer): [number, number] {
   return [1 + (b & 0x3fff), 1 + ((b >> 14) & 0x3fff)];
 }
 
-test("files: every derivative exists with its recorded size; nothing is upscaled", () => {
+test("media: every derivative is a versioned object in the public histology bucket", () => {
+  assert.match(
+    HISTOLOGY_MEDIA_BASE,
+    /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/histology$/,
+  );
+  const manifest = JSON.parse(readFileSync("scripts/histology/derivatives.json", "utf8")) as {
+    mediaBase: string;
+    sets: typeof DERIVATIVES;
+  };
+  assert.equal(manifest.mediaBase, HISTOLOGY_MEDIA_BASE, "derivatives.gen.ts is out of date");
+  assert.deepEqual(manifest.sets, DERIVATIVES, "derivatives.gen.ts is out of date");
   for (const [id, d] of Object.entries(DERIVATIVES)) {
     for (const k of ["icon", "thumb", "preview", "full"] as const) {
       const f = d[k];
-      const buf = readFileSync(join("public", f.path));
+      assert.equal(f.path, `${id}/v${d.version}/${k}.webp`, `${id} ${k} object key`);
+      assert.equal(f.url, `${HISTOLOGY_MEDIA_BASE}/${f.path}`, `${id} ${k} URL`);
+    }
+    assert.deepEqual([d.full.w, d.full.h], d.frame, `${id} full is the native frame`);
+  }
+  assert.ok(!existsSync("public/histology"), "images must not be shipped in public/");
+});
+
+test("files: local build matches the recorded sizes; nothing is upscaled", () => {
+  if (!existsSync(".histology-media")) {
+    console.log("  (skipped: no local .histology-media/ — the images live only in storage)");
+    return;
+  }
+  for (const [id, d] of Object.entries(DERIVATIVES)) {
+    for (const k of ["icon", "thumb", "preview", "full"] as const) {
+      const f = d[k];
+      const buf = readFileSync(join(".histology-media", f.path));
       assert.equal(buf.length, f.bytes, `${id} ${k} bytes`);
       assert.deepEqual(webpSize(buf), [f.w, f.h], `${id} ${k} size`);
     }
-    assert.deepEqual([d.full.w, d.full.h], d.frame, `${id} full is the native frame`);
   }
 });
 
@@ -576,7 +605,7 @@ test("persistence: histology code never stores learning data or touches pathway 
   walk("src/features/anatomy-lab/histology");
   walk("src/routes");
   const forbidden =
-    /localStorage|sessionStorage|indexedDB|document\.cookie|progress\/|anatomy_pathway_progress|createServerFn|supabase/;
+    /localStorage|sessionStorage|indexedDB|document\.cookie|progress\/|anatomy_pathway_progress|createServerFn|@supabase\/|integrations\/supabase/;
   for (const f of files) {
     if (f.startsWith("src/routes") && !f.includes("histology")) continue;
     assert.ok(!forbidden.test(readFileSync(f, "utf8")), `${f} persists or syncs data`);

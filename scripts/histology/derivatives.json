@@ -1,0 +1,1953 @@
+{
+  "bucket": "histology",
+  "mediaBase": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology",
+  "sets": {
+    "bcc-41681552782": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "7c8bc313afae794bf9c160b0814eb87810084ef5",
+      "icon": {
+        "path": "bcc-41681552782/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3328,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41681552782/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41681552782/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 26324,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41681552782/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41681552782/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 184604,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41681552782/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41681552782/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 728290,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41681552782/v1/full.webp"
+      }
+    },
+    "bcc-27854454278": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "13912dbc0bd2eca697142da27b4ec44ecdd5afc5",
+      "icon": {
+        "path": "bcc-27854454278/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3792,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27854454278/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-27854454278/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 33358,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27854454278/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-27854454278/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 219056,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27854454278/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-27854454278/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 817218,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27854454278/v1/full.webp"
+      }
+    },
+    "bcc-41723117661": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "b09fabace2d3a02f3c29d2e2daf213df677098a8",
+      "icon": {
+        "path": "bcc-41723117661/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5412,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41723117661/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41723117661/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 46966,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41723117661/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41723117661/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 399656,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41723117661/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41723117661/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1389150,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41723117661/v1/full.webp"
+      }
+    },
+    "bcc-26915091897": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "f9106b2a63bed9be5cce49b0f48c25903f754a28",
+      "icon": {
+        "path": "bcc-26915091897/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 2670,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915091897/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-26915091897/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 19634,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915091897/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-26915091897/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 128782,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915091897/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-26915091897/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 532988,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915091897/v1/full.webp"
+      }
+    },
+    "bcc-40883906325": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "1f22383149ba69b5e6c0def7aa487be44fb5bc31",
+      "icon": {
+        "path": "bcc-40883906325/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3012,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40883906325/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40883906325/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 31686,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40883906325/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40883906325/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 374786,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40883906325/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40883906325/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1193170,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40883906325/v1/full.webp"
+      }
+    },
+    "bcc-41994232802": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "4a1a4c393fff7ccab977ace883a04f4614092761",
+      "icon": {
+        "path": "bcc-41994232802/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 4364,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41994232802/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41994232802/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 32874,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41994232802/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41994232802/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 206146,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41994232802/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41994232802/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 731474,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41994232802/v1/full.webp"
+      }
+    },
+    "bcc-40230840420": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "ae5c416e7b0f9d6f0a901bdf010d6ae347c193e1",
+      "icon": {
+        "path": "bcc-40230840420/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 4628,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40230840420/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40230840420/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 41612,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40230840420/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40230840420/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 348056,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40230840420/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40230840420/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1094158,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40230840420/v1/full.webp"
+      }
+    },
+    "bcc-41850592732": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "617ccaa0828c4baf7833092509a6637a7418bc9a",
+      "icon": {
+        "path": "bcc-41850592732/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5192,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850592732/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41850592732/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 40784,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850592732/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41850592732/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 286846,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850592732/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41850592732/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 963442,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850592732/v1/full.webp"
+      }
+    },
+    "bcc-27025223777": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "54c613d3c5fe4b0fbb477191ee012468c4ccd2a8",
+      "icon": {
+        "path": "bcc-27025223777/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5324,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27025223777/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-27025223777/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 55072,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27025223777/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-27025223777/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 509766,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27025223777/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-27025223777/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1605622,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27025223777/v1/full.webp"
+      }
+    },
+    "bcc-27847646938": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "30b90075953c4d1edc7bbda1c9a9825f29acba89",
+      "icon": {
+        "path": "bcc-27847646938/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5290,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27847646938/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-27847646938/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 39756,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27847646938/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-27847646938/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 322694,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27847646938/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-27847646938/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1044390,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27847646938/v1/full.webp"
+      }
+    },
+    "bcc-41722161301": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "000ded6f756afb4bb9e2a4e0ba370983ef6b5f91",
+      "icon": {
+        "path": "bcc-41722161301/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5072,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41722161301/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41722161301/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 47502,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41722161301/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41722161301/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 275460,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41722161301/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41722161301/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 875656,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41722161301/v1/full.webp"
+      }
+    },
+    "wc-9fde19a7c7": {
+      "version": 1,
+      "frame": [1546, 1201],
+      "sha1": "9fde19a7c7b5e5affae3871673fb9be5c6b62ba7",
+      "icon": {
+        "path": "wc-9fde19a7c7/v1/icon.webp",
+        "w": 160,
+        "h": 124,
+        "bytes": 8130,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-9fde19a7c7/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-9fde19a7c7/v1/thumb.webp",
+        "w": 480,
+        "h": 373,
+        "bytes": 55062,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-9fde19a7c7/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-9fde19a7c7/v1/preview.webp",
+        "w": 1546,
+        "h": 1201,
+        "bytes": 547036,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-9fde19a7c7/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-9fde19a7c7/v1/full.webp",
+        "w": 1546,
+        "h": 1201,
+        "bytes": 729096,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-9fde19a7c7/v1/full.webp"
+      }
+    },
+    "wc-db18c3e8e8": {
+      "version": 1,
+      "frame": [2048, 1536],
+      "sha1": "db18c3e8e8432865b1e771512df80e3a40e481cd",
+      "icon": {
+        "path": "wc-db18c3e8e8/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 3970,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-db18c3e8e8/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-db18c3e8e8/v1/thumb.webp",
+        "w": 480,
+        "h": 360,
+        "bytes": 20350,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-db18c3e8e8/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-db18c3e8e8/v1/preview.webp",
+        "w": 1600,
+        "h": 1200,
+        "bytes": 254162,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-db18c3e8e8/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-db18c3e8e8/v1/full.webp",
+        "w": 2048,
+        "h": 1536,
+        "bytes": 569202,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-db18c3e8e8/v1/full.webp"
+      }
+    },
+    "wc-e3c0e3c56c": {
+      "version": 1,
+      "frame": [2048, 1536],
+      "sha1": "e3c0e3c56cefdd98c2ac18650ee2cb2cc52506c9",
+      "icon": {
+        "path": "wc-e3c0e3c56c/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 3626,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e3c0e3c56c/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-e3c0e3c56c/v1/thumb.webp",
+        "w": 480,
+        "h": 360,
+        "bytes": 27718,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e3c0e3c56c/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-e3c0e3c56c/v1/preview.webp",
+        "w": 1600,
+        "h": 1200,
+        "bytes": 301626,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e3c0e3c56c/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-e3c0e3c56c/v1/full.webp",
+        "w": 2048,
+        "h": 1536,
+        "bytes": 631456,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e3c0e3c56c/v1/full.webp"
+      }
+    },
+    "wc-eba5f94f0a": {
+      "version": 1,
+      "frame": [2048, 1536],
+      "sha1": "eba5f94f0a85757014cb5918118f1c3335bb3494",
+      "icon": {
+        "path": "wc-eba5f94f0a/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 5874,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-eba5f94f0a/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-eba5f94f0a/v1/thumb.webp",
+        "w": 480,
+        "h": 360,
+        "bytes": 30226,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-eba5f94f0a/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-eba5f94f0a/v1/preview.webp",
+        "w": 1600,
+        "h": 1200,
+        "bytes": 219104,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-eba5f94f0a/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-eba5f94f0a/v1/full.webp",
+        "w": 2048,
+        "h": 1536,
+        "bytes": 511576,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-eba5f94f0a/v1/full.webp"
+      }
+    },
+    "wc-bc185d66a6": {
+      "version": 1,
+      "frame": [1762, 1102],
+      "sha1": "bc185d66a686ee48fe419bd98e8987cc81f5f40e",
+      "icon": {
+        "path": "wc-bc185d66a6/v1/icon.webp",
+        "w": 160,
+        "h": 100,
+        "bytes": 5056,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-bc185d66a6/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-bc185d66a6/v1/thumb.webp",
+        "w": 480,
+        "h": 300,
+        "bytes": 40636,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-bc185d66a6/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-bc185d66a6/v1/preview.webp",
+        "w": 1600,
+        "h": 1001,
+        "bytes": 324042,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-bc185d66a6/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-bc185d66a6/v1/full.webp",
+        "w": 1762,
+        "h": 1102,
+        "bytes": 537060,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-bc185d66a6/v1/full.webp"
+      }
+    },
+    "wc-c5de41082f": {
+      "version": 1,
+      "frame": [1036, 777],
+      "sha1": "c5de41082ff9a4c3615f7d82ac06cb471345dabc",
+      "icon": {
+        "path": "wc-c5de41082f/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 3730,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-c5de41082f/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-c5de41082f/v1/thumb.webp",
+        "w": 480,
+        "h": 360,
+        "bytes": 22614,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-c5de41082f/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-c5de41082f/v1/preview.webp",
+        "w": 1036,
+        "h": 777,
+        "bytes": 99926,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-c5de41082f/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-c5de41082f/v1/full.webp",
+        "w": 1036,
+        "h": 777,
+        "bytes": 161238,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-c5de41082f/v1/full.webp"
+      }
+    },
+    "bcc-41743649122": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "d208bd260c053a4fcd1e7cc0ae9f97818e808bac",
+      "icon": {
+        "path": "bcc-41743649122/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5006,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649122/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41743649122/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 38142,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649122/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41743649122/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 238244,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649122/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41743649122/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 862372,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649122/v1/full.webp"
+      }
+    },
+    "bcc-41743649782": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "af297a3878dea4e11266dbfa5d53a7d02e9050bc",
+      "icon": {
+        "path": "bcc-41743649782/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3682,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649782/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41743649782/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 24188,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649782/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41743649782/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 189422,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649782/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41743649782/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 699222,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41743649782/v1/full.webp"
+      }
+    },
+    "bcc-41066513194": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "25abf0c36ac982aad44d2219047338ec7ba603cf",
+      "icon": {
+        "path": "bcc-41066513194/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 2126,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41066513194/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41066513194/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 10298,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41066513194/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41066513194/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 56672,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41066513194/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41066513194/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 283196,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41066513194/v1/full.webp"
+      }
+    },
+    "bcc-26915768267": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "0c3c4f9a9014f63b6a5b782c14bd725732756af9",
+      "icon": {
+        "path": "bcc-26915768267/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 4066,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915768267/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-26915768267/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 29920,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915768267/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-26915768267/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 180476,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915768267/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-26915768267/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 630438,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26915768267/v1/full.webp"
+      }
+    },
+    "bcc-40885194425": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "38c1bfe2004fc7fa892bac9c6d36f608b1d04c12",
+      "icon": {
+        "path": "bcc-40885194425/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 7328,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885194425/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40885194425/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 54870,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885194425/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40885194425/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 311566,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885194425/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40885194425/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 999500,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885194425/v1/full.webp"
+      }
+    },
+    "bcc-40885191255": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "ca0d21a43e663807f1ec8f5d70a713c761b0b83e",
+      "icon": {
+        "path": "bcc-40885191255/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5144,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885191255/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40885191255/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 73422,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885191255/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40885191255/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 873366,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885191255/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40885191255/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 3072556,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40885191255/v1/full.webp"
+      }
+    },
+    "bcc-26987100397": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "323e1e1c029ed950737b1ac9b90f04e2223c733c",
+      "icon": {
+        "path": "bcc-26987100397/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3678,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26987100397/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-26987100397/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 37348,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26987100397/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-26987100397/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 288430,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26987100397/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-26987100397/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1013018,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26987100397/v1/full.webp"
+      }
+    },
+    "bcc-41812677172": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "5203690483b61df2c4f759c35105cb19ff3a27a2",
+      "icon": {
+        "path": "bcc-41812677172/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 4458,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812677172/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41812677172/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 40596,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812677172/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41812677172/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 346702,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812677172/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41812677172/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1106258,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812677172/v1/full.webp"
+      }
+    },
+    "bcc-40049097400": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "3ee4b665c2512cbd755e4ba2c79e56da7c2c8c27",
+      "icon": {
+        "path": "bcc-40049097400/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 7304,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40049097400/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40049097400/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 62240,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40049097400/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40049097400/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 372380,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40049097400/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40049097400/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1146550,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40049097400/v1/full.webp"
+      }
+    },
+    "bcc-41813163462": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "cb67f16e94960764bc8b655d7ecc4f005d2475da",
+      "icon": {
+        "path": "bcc-41813163462/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5514,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41813163462/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41813163462/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 56850,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41813163462/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41813163462/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 454436,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41813163462/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41813163462/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1409048,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41813163462/v1/full.webp"
+      }
+    },
+    "bcc-26989336477": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "79cf51b63a1ef24aa5fa1fae45401340a40770d8",
+      "icon": {
+        "path": "bcc-26989336477/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 6166,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336477/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-26989336477/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 36908,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336477/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-26989336477/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 209816,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336477/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-26989336477/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 771070,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336477/v1/full.webp"
+      }
+    },
+    "bcc-41815120462": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "236b5c79728d96acad74ffb85f25f7f3aa2822f5",
+      "icon": {
+        "path": "bcc-41815120462/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3394,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41815120462/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41815120462/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 23314,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41815120462/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41815120462/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 235518,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41815120462/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41815120462/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 842120,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41815120462/v1/full.webp"
+      }
+    },
+    "bcc-26989336997": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "6afc6bf563e5905dc1c6ab47763b1a017e8b251e",
+      "icon": {
+        "path": "bcc-26989336997/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 1908,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336997/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-26989336997/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 16468,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336997/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-26989336997/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 128110,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336997/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-26989336997/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 545764,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-26989336997/v1/full.webp"
+      }
+    },
+    "bcc-41812804042": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "dab55698e35c78ad86072939a17a4dc6f0cc5658",
+      "icon": {
+        "path": "bcc-41812804042/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5994,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812804042/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41812804042/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 42796,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812804042/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41812804042/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 247908,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812804042/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41812804042/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 769818,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41812804042/v1/full.webp"
+      }
+    },
+    "bcc-41855666711": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "7a31368cfeea8583025122bbfe1893c822b214de",
+      "icon": {
+        "path": "bcc-41855666711/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 6260,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855666711/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41855666711/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 40010,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855666711/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41855666711/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 234098,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855666711/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41855666711/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 790162,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855666711/v1/full.webp"
+      }
+    },
+    "bcc-41855667361": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "75b802133a0e9de5c645e0868fe9da6ef68d6b0b",
+      "icon": {
+        "path": "bcc-41855667361/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 6008,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855667361/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41855667361/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 59616,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855667361/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41855667361/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 519106,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855667361/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41855667361/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1704254,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41855667361/v1/full.webp"
+      }
+    },
+    "bcc-41140134634": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "34ddaabd43b70441ddcde1f153d885e236961a4d",
+      "icon": {
+        "path": "bcc-41140134634/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3950,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134634/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41140134634/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 35700,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134634/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41140134634/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 218170,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134634/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41140134634/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 757336,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134634/v1/full.webp"
+      }
+    },
+    "bcc-41140134344": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "7e8760854ac7607b7e88e594f27560905f98f292",
+      "icon": {
+        "path": "bcc-41140134344/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5514,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134344/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41140134344/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 49006,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134344/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41140134344/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 357308,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134344/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41140134344/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1105786,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41140134344/v1/full.webp"
+      }
+    },
+    "bcc-39978304920": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "0c3d108c3fb5d0305a5ba764bc230098930eed64",
+      "icon": {
+        "path": "bcc-39978304920/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5246,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304920/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-39978304920/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 40028,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304920/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-39978304920/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 299890,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304920/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-39978304920/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 952172,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304920/v1/full.webp"
+      }
+    },
+    "bcc-39978304590": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "dbbcad89bd999198aca78721f22070c39d674c82",
+      "icon": {
+        "path": "bcc-39978304590/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3356,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304590/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-39978304590/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 28646,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304590/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-39978304590/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 242864,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304590/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-39978304590/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 742490,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39978304590/v1/full.webp"
+      }
+    },
+    "bcc-41854907371": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "6ba3114205687109bbea6585b0158502f85a2cc3",
+      "icon": {
+        "path": "bcc-41854907371/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 6500,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41854907371/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41854907371/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 32766,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41854907371/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41854907371/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 254376,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41854907371/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41854907371/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 889398,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41854907371/v1/full.webp"
+      }
+    },
+    "bcc-39982281920": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "0bbf505453b2945fd9fb09f837d1100897f39180",
+      "icon": {
+        "path": "bcc-39982281920/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5306,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39982281920/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-39982281920/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 23324,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39982281920/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-39982281920/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 167302,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39982281920/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-39982281920/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 726952,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-39982281920/v1/full.webp"
+      }
+    },
+    "bcc-40153601630": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "6266411c30688bc244c79d0315349e2049b801f7",
+      "icon": {
+        "path": "bcc-40153601630/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 2450,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40153601630/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40153601630/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 18654,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40153601630/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40153601630/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 127052,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40153601630/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40153601630/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 548058,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40153601630/v1/full.webp"
+      }
+    },
+    "bcc-41241953624": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "4815077b43f70df38dfe12a9d09754ef9541b292",
+      "icon": {
+        "path": "bcc-41241953624/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5308,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41241953624/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41241953624/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 49688,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41241953624/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41241953624/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 385084,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41241953624/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41241953624/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1206686,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41241953624/v1/full.webp"
+      }
+    },
+    "bcc-28184529378": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "c4d7f6b8248afd0598460f535fe94968f5ae2e82",
+      "icon": {
+        "path": "bcc-28184529378/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 4334,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28184529378/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-28184529378/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 27818,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28184529378/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-28184529378/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 168278,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28184529378/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-28184529378/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 671336,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28184529378/v1/full.webp"
+      }
+    },
+    "bcc-27187637147": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "eefa76bf97f2273bf2d9ff479f3b18a9f38ebd09",
+      "icon": {
+        "path": "bcc-27187637147/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 6426,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27187637147/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-27187637147/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 48138,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27187637147/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-27187637147/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 356466,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27187637147/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-27187637147/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1072974,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-27187637147/v1/full.webp"
+      }
+    },
+    "bcc-40087098730": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "59eef5a032ba654817ab4991dc26f435d27c76a5",
+      "icon": {
+        "path": "bcc-40087098730/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 6302,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087098730/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40087098730/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 57274,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087098730/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40087098730/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 431238,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087098730/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40087098730/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1313860,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087098730/v1/full.webp"
+      }
+    },
+    "bcc-40087100490": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "a918657fba7e9705102659df340628fe14faf062",
+      "icon": {
+        "path": "bcc-40087100490/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 5076,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087100490/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40087100490/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 40912,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087100490/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40087100490/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 318156,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087100490/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40087100490/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1029076,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40087100490/v1/full.webp"
+      }
+    },
+    "bcc-28024315438": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "d7b0aed0b9445ee8481afda011d488c33e78d4f4",
+      "icon": {
+        "path": "bcc-28024315438/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 316,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28024315438/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-28024315438/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 1396,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28024315438/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-28024315438/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 11720,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28024315438/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-28024315438/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 192694,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-28024315438/v1/full.webp"
+      }
+    },
+    "bcc-41850850692": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "7197ee197e738014a017bdbd3a1be2c878f89c3b",
+      "icon": {
+        "path": "bcc-41850850692/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 2538,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850692/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41850850692/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 17296,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850692/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41850850692/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 103604,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850692/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41850850692/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 430388,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850692/v1/full.webp"
+      }
+    },
+    "bcc-41850850452": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "c0e512fb16154b0a7647f319a6db5ecdf20f4a60",
+      "icon": {
+        "path": "bcc-41850850452/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3354,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850452/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-41850850452/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 24982,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850452/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-41850850452/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 166688,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850452/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-41850850452/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 567614,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-41850850452/v1/full.webp"
+      }
+    },
+    "bcc-40106759660": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "56c388c0d2086ecca115d8b412373c664c6e9e19",
+      "icon": {
+        "path": "bcc-40106759660/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 7240,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106759660/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40106759660/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 58614,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106759660/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40106759660/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 382558,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106759660/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40106759660/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1188116,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106759660/v1/full.webp"
+      }
+    },
+    "bcc-40106758500": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "df86b83fb039146b86b24a277ee19043b1cc7959",
+      "icon": {
+        "path": "bcc-40106758500/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3948,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106758500/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40106758500/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 46710,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106758500/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40106758500/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 530028,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106758500/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40106758500/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 1647298,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40106758500/v1/full.webp"
+      }
+    },
+    "bcc-40121801480": {
+      "version": 1,
+      "frame": [3264, 1840],
+      "sha1": "7d7b18b326058200e025e1a835a1e57efac4f9f3",
+      "icon": {
+        "path": "bcc-40121801480/v1/icon.webp",
+        "w": 160,
+        "h": 90,
+        "bytes": 3598,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40121801480/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "bcc-40121801480/v1/thumb.webp",
+        "w": 480,
+        "h": 271,
+        "bytes": 17130,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40121801480/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "bcc-40121801480/v1/preview.webp",
+        "w": 1600,
+        "h": 902,
+        "bytes": 90434,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40121801480/v1/preview.webp"
+      },
+      "full": {
+        "path": "bcc-40121801480/v1/full.webp",
+        "w": 3264,
+        "h": 1840,
+        "bytes": 380594,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/bcc-40121801480/v1/full.webp"
+      }
+    },
+    "wc-f1a0897eb2": {
+      "version": 1,
+      "frame": [3024, 3962],
+      "sha1": "f1a0897eb29c2a98b6097b0efff73dbb39c13b2b",
+      "icon": {
+        "path": "wc-f1a0897eb2/v1/icon.webp",
+        "w": 160,
+        "h": 210,
+        "bytes": 12096,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-f1a0897eb2/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-f1a0897eb2/v1/thumb.webp",
+        "w": 480,
+        "h": 629,
+        "bytes": 122254,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-f1a0897eb2/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-f1a0897eb2/v1/preview.webp",
+        "w": 1221,
+        "h": 1600,
+        "bytes": 609884,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-f1a0897eb2/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-f1a0897eb2/v1/full.webp",
+        "w": 3024,
+        "h": 3962,
+        "bytes": 2821444,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-f1a0897eb2/v1/full.webp"
+      }
+    },
+    "wc-1578c14b38": {
+      "version": 1,
+      "frame": [2048, 1532],
+      "sha1": "1578c14b38e1dc10a0b757c9214fdd0b669d3290",
+      "icon": {
+        "path": "wc-1578c14b38/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 5016,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-1578c14b38/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-1578c14b38/v1/thumb.webp",
+        "w": 480,
+        "h": 359,
+        "bytes": 54810,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-1578c14b38/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-1578c14b38/v1/preview.webp",
+        "w": 1600,
+        "h": 1197,
+        "bytes": 419318,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-1578c14b38/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-1578c14b38/v1/full.webp",
+        "w": 2048,
+        "h": 1532,
+        "bytes": 768418,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-1578c14b38/v1/full.webp"
+      }
+    },
+    "wc-93f4ff9acb": {
+      "version": 1,
+      "frame": [2048, 1532],
+      "sha1": "93f4ff9acbe23ba580d764a15c7cb3d386b216aa",
+      "icon": {
+        "path": "wc-93f4ff9acb/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 5632,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-93f4ff9acb/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-93f4ff9acb/v1/thumb.webp",
+        "w": 480,
+        "h": 359,
+        "bytes": 45658,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-93f4ff9acb/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-93f4ff9acb/v1/preview.webp",
+        "w": 1600,
+        "h": 1197,
+        "bytes": 287376,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-93f4ff9acb/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-93f4ff9acb/v1/full.webp",
+        "w": 2048,
+        "h": 1532,
+        "bytes": 554512,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-93f4ff9acb/v1/full.webp"
+      }
+    },
+    "wc-b1ae5a3559": {
+      "version": 1,
+      "frame": [2730, 2042],
+      "sha1": "b1ae5a3559cf2829cf56565cbdc3dcd9dd53277b",
+      "icon": {
+        "path": "wc-b1ae5a3559/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 4778,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-b1ae5a3559/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-b1ae5a3559/v1/thumb.webp",
+        "w": 480,
+        "h": 359,
+        "bytes": 57814,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-b1ae5a3559/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-b1ae5a3559/v1/preview.webp",
+        "w": 1600,
+        "h": 1197,
+        "bytes": 360236,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-b1ae5a3559/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-b1ae5a3559/v1/full.webp",
+        "w": 2730,
+        "h": 2042,
+        "bytes": 890034,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-b1ae5a3559/v1/full.webp"
+      }
+    },
+    "wc-865663fbfd": {
+      "version": 1,
+      "frame": [1791, 1700],
+      "sha1": "865663fbfdf7f65dfda2ed9532e77543036b463f",
+      "icon": {
+        "path": "wc-865663fbfd/v1/icon.webp",
+        "w": 160,
+        "h": 152,
+        "bytes": 7036,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-865663fbfd/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-865663fbfd/v1/thumb.webp",
+        "w": 480,
+        "h": 456,
+        "bytes": 22922,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-865663fbfd/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-865663fbfd/v1/preview.webp",
+        "w": 1600,
+        "h": 1519,
+        "bytes": 139930,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-865663fbfd/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-865663fbfd/v1/full.webp",
+        "w": 1791,
+        "h": 1700,
+        "bytes": 302658,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-865663fbfd/v1/full.webp"
+      }
+    },
+    "wc-e678e2baa8": {
+      "version": 1,
+      "frame": [1069, 741],
+      "sha1": "e678e2baa84f383182de9aac772b79bac3910888",
+      "icon": {
+        "path": "wc-e678e2baa8/v1/icon.webp",
+        "w": 160,
+        "h": 111,
+        "bytes": 4626,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e678e2baa8/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-e678e2baa8/v1/thumb.webp",
+        "w": 480,
+        "h": 333,
+        "bytes": 29090,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e678e2baa8/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-e678e2baa8/v1/preview.webp",
+        "w": 1069,
+        "h": 741,
+        "bytes": 95236,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e678e2baa8/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-e678e2baa8/v1/full.webp",
+        "w": 1069,
+        "h": 741,
+        "bytes": 130882,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-e678e2baa8/v1/full.webp"
+      }
+    },
+    "wc-380ad1ec9e": {
+      "version": 1,
+      "frame": [2048, 1532],
+      "sha1": "380ad1ec9e157492a1a7d5d5231b9e20ff93500e",
+      "icon": {
+        "path": "wc-380ad1ec9e/v1/icon.webp",
+        "w": 160,
+        "h": 120,
+        "bytes": 3310,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-380ad1ec9e/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-380ad1ec9e/v1/thumb.webp",
+        "w": 480,
+        "h": 359,
+        "bytes": 18034,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-380ad1ec9e/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-380ad1ec9e/v1/preview.webp",
+        "w": 1600,
+        "h": 1197,
+        "bytes": 109662,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-380ad1ec9e/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-380ad1ec9e/v1/full.webp",
+        "w": 2048,
+        "h": 1532,
+        "bytes": 274206,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-380ad1ec9e/v1/full.webp"
+      }
+    },
+    "wc-75929fe534": {
+      "version": 1,
+      "frame": [2464, 2056],
+      "sha1": "75929fe53429ad8945eb5e1a5b64d1dd38aef44b",
+      "icon": {
+        "path": "wc-75929fe534/v1/icon.webp",
+        "w": 160,
+        "h": 134,
+        "bytes": 10002,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-75929fe534/v1/icon.webp"
+      },
+      "thumb": {
+        "path": "wc-75929fe534/v1/thumb.webp",
+        "w": 480,
+        "h": 401,
+        "bytes": 70246,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-75929fe534/v1/thumb.webp"
+      },
+      "preview": {
+        "path": "wc-75929fe534/v1/preview.webp",
+        "w": 1600,
+        "h": 1335,
+        "bytes": 375674,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-75929fe534/v1/preview.webp"
+      },
+      "full": {
+        "path": "wc-75929fe534/v1/full.webp",
+        "w": 2464,
+        "h": 2056,
+        "bytes": 1211234,
+        "url": "https://lvqatsptuqaqvmivfjkj.supabase.co/storage/v1/object/public/histology/wc-75929fe534/v1/full.webp"
+      }
+    }
+  }
+}
