@@ -20,18 +20,19 @@ import {
   comparisonsOfTopic,
   derivativesOf,
   getTopic,
+  groupTitle,
   GROUPS,
   independentPreparations,
   PREPARATIONS,
   SEARCH_INDEX,
-  SPECIMEN_LIST,
+  specimensByGroup,
   specimensOfTopic,
   STAINS,
-  TOPIC_LIST,
+  topicsOfGroup,
 } from "../content";
 import { HISTOLOGY_SOURCES } from "../content/sources";
 import { searchIndex, type SearchFilters, type SearchKind } from "../search";
-import { TEMPLATE_LABEL, type SpecimenDef, type TopicDef } from "../schema";
+import { TEMPLATE_LABEL, type SpecimenDef, type TaxonomyGroup, type TopicDef } from "../schema";
 
 /**
  * Histology Lab pages in Medley's light claymorphism. No progress rings, mastery, completion or
@@ -57,7 +58,9 @@ export function HistologyLanding() {
     () => (searching ? searchIndex(SEARCH_INDEX, q, f) : []),
     [q, f, searching],
   );
-  const epithelium = TOPIC_LIST.filter((t) => t.groupId === "epithelium");
+  const fundamental = GROUPS.filter((g) => g.kind === "fundamental");
+  const liveFundamental = fundamental.filter((g) => topicsOfGroup(g.id).length > 0);
+  const plannedFundamental = fundamental.filter((g) => topicsOfGroup(g.id).length === 0);
   return (
     <div className="space-y-10">
       <header>
@@ -194,8 +197,8 @@ export function HistologyLanding() {
               </ul>
             ) : (
               <p className="rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-ink-soft">
-                Nothing matches yet. Only the epithelial pilot is published — try a tissue name, a
-                stain (H&amp;E, PAS, trichrome) or a structure such as “cilia”.
+                Nothing matches yet — try a tissue name, a stain (H&amp;E, PAS, silver, elastic) or
+                a structure such as “cilia” or “osteon”.
               </p>
             )}
           </div>
@@ -232,73 +235,87 @@ export function HistologyLanding() {
         </Link>
       </section>
 
-      <section aria-labelledby="hl-fund" className="space-y-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-ink-soft">
-            Fundamental tissues
-          </p>
-          <h2 id="hl-fund" className="mt-1 font-display text-2xl font-black md:text-3xl">
-            Epithelium
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            The epithelial pilot: six topics, each with an annotated reference specimen and
-            independent alternative specimens.
-          </p>
-        </div>
+      <section aria-labelledby="hl-fund" className="space-y-10">
+        <p id="hl-fund" className="text-xs font-black uppercase tracking-wider text-ink-soft">
+          Fundamental tissues
+        </p>
+        {liveFundamental.map((g) => (
+          <GroupSection key={g.id} group={g} />
+        ))}
+        {plannedFundamental.length > 0 && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {plannedFundamental.map((g) => (
+              <div
+                key={g.id}
+                className="rounded-[22px] border-2 border-dashed border-border bg-card/60 p-5"
+              >
+                <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                  Planned
+                </p>
+                <p className="mt-1 font-display text-lg font-black text-ink-soft">{g.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{g.planned.join(" · ")}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="hl-group-organ-systems" className="space-y-4">
+        <GroupSection
+          group={GROUPS.find((g) => g.id === "organ-systems")!}
+          plannedTitle="Planned systems"
+        />
+      </section>
+
+      <section aria-labelledby="hl-all" className="space-y-6">
+        <h2 id="hl-all" className="font-display text-2xl font-black md:text-3xl">
+          Browse all specimens
+        </h2>
+        {specimensByGroup().map(({ group, specimens }) => (
+          <div key={group.id} className="space-y-3">
+            <h3 className="text-xs font-black uppercase tracking-wider text-ink-soft">
+              {group.title} · {specimens.length}
+            </h3>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {specimens.map((s) => (
+                <li key={s.id} className="flex">
+                  <SpecimenCard specimen={s} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <Disclaimer />
+    </div>
+  );
+}
+
+/** One taxonomy group: its published topics as cards, then what is still planned. */
+function GroupSection({ group: g, plannedTitle }: { group: TaxonomyGroup; plannedTitle?: string }) {
+  const topics = topicsOfGroup(g.id);
+  const headingId = `hl-group-${g.id}`;
+  return (
+    <div className="space-y-4" role="group" aria-labelledby={headingId}>
+      <div>
+        <h2 id={headingId} className="font-display text-2xl font-black md:text-3xl">
+          {g.title}
+        </h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{g.description}</p>
+      </div>
+      {topics.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {epithelium.map((t) => (
+          {topics.map((t) => (
             <li key={t.id} className="flex">
               <TopicCard topic={t} />
             </li>
           ))}
         </ul>
-        <PlannedList
-          title="Planned in Epithelium"
-          items={GROUPS.find((g) => g.id === "epithelium")!.planned}
-        />
-        <div className="grid gap-3 md:grid-cols-2">
-          {GROUPS.filter((g) => g.kind === "fundamental" && g.id !== "epithelium").map((g) => (
-            <div
-              key={g.id}
-              className="rounded-[22px] border-2 border-dashed border-border bg-card/60 p-5"
-            >
-              <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-                Planned
-              </p>
-              <p className="mt-1 font-display text-lg font-black text-ink-soft">{g.title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{g.planned.join(" · ")}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="hl-organ" className="space-y-3">
-        <p className="text-xs font-black uppercase tracking-wider text-ink-soft">
-          Organ and system histology
-        </p>
-        <h2 id="hl-organ" className="font-display text-2xl font-black md:text-3xl">
-          Coming after the tissue pilots
-        </h2>
-        <PlannedList
-          title="Planned systems"
-          items={GROUPS.find((g) => g.id === "organ-systems")!.planned}
-        />
-      </section>
-
-      <section aria-labelledby="hl-all" className="space-y-4">
-        <h2 id="hl-all" className="font-display text-2xl font-black md:text-3xl">
-          Browse all specimens
-        </h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SPECIMEN_LIST.map((s) => (
-            <li key={s.id} className="flex">
-              <SpecimenCard specimen={s} />
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <Disclaimer />
+      )}
+      {g.planned.length > 0 && (
+        <PlannedList title={plannedTitle ?? `Planned in ${g.title}`} items={g.planned} />
+      )}
     </div>
   );
 }
@@ -331,7 +348,7 @@ function TopicCard({ topic: t }: { topic: TopicDef }) {
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-            Epithelium
+            {groupTitle(t.groupId)}
           </span>
           <PublicationPill status={t.status} />
         </div>
@@ -437,7 +454,7 @@ export function HistologyTopicPage({ topicId }: { topicId: string }) {
       <header className="grid gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-center">
         <div>
           <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-ink-soft">
-            Epithelium <PublicationPill status={t.status} />
+            {groupTitle(t.groupId)} <PublicationPill status={t.status} />
           </div>
           <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">{t.title}</h1>
           <p className="mt-3 text-base text-ink-soft md:text-lg">{t.summary}</p>

@@ -1,4 +1,5 @@
 import type { HistologyActivity } from "../schema";
+import { TISSUE_ACTIVITIES } from "./activities-tissues";
 
 /**
  * Histology activities. Every target is a reviewed (currently: draft) annotation or specimen,
@@ -1460,4 +1461,5 @@ export const ACTIVITIES: HistologyActivity[] = [
       completion: C,
     },
   }),
+  ...TISSUE_ACTIVITIES,
 ];

@@ -130,4 +130,76 @@ export const COMPARISONS: ComparisonDef[] = [
     activityId: "cmp-tr-ss",
     reviewStatus: "draft",
   },
+  {
+    id: "skeletal-vs-cardiac",
+    title: "Skeletal vs cardiac muscle",
+    summary: "Both striated; nuclear position, branching and capillaries tell them apart.",
+    topicA: "skeletal-muscle",
+    topicB: "cardiac-muscle",
+    specimenA: "hs-040",
+    specimenB: "hs-042",
+    prompts: [
+      {
+        id: "p1",
+        text: "Where do the nuclei sit?",
+        focusA: ["hs-040-nucleus"],
+        focusB: ["hs-042-nucleus"],
+        significance: "Peripheral nuclei mark skeletal muscle; central nuclei mark cardiac muscle.",
+      },
+      {
+        id: "p2",
+        text: "Follow one cell along its length.",
+        focusA: ["hs-040-fibre", "hs-040-striations"],
+        focusB: ["hs-042-fibre"],
+        significance:
+          "Skeletal fibres are long, even and unbranched with crisp striations; cardiac cells branch and their striations are fainter.",
+      },
+      {
+        id: "p3",
+        text: "Look between the cells.",
+        focusA: ["hs-040-gap"],
+        focusB: ["hs-042-capillary"],
+        significance:
+          "Cardiac muscle is packed with capillaries; the teased skeletal fibres were pulled apart, which removes theirs.",
+      },
+    ],
+    activityId: "cmp-sk-ca",
+    reviewStatus: "draft",
+  },
+  {
+    id: "hyaline-vs-elastic",
+    title: "Hyaline vs elastic cartilage",
+    summary: "Same cells and perichondrium; the matrix differs.",
+    topicA: "hyaline-cartilage",
+    topicB: "elastic-cartilage",
+    specimenA: "hs-028",
+    specimenB: "hs-031",
+    prompts: [
+      {
+        id: "p1",
+        text: "Compare the matrix between the lacunae.",
+        focusA: ["hs-028-matrix"],
+        focusB: ["hs-031-matrix"],
+        significance:
+          "Hyaline matrix is glassy; elastic cartilage matrix is packed with elastic fibres (black in this stain).",
+      },
+      {
+        id: "p2",
+        text: "Compare the chondrocytes.",
+        focusA: ["hs-028-chondrocyte"],
+        focusB: ["hs-031-chondrocyte"],
+        significance:
+          "Both have chondrocytes in lacunae; those of elastic cartilage are often larger and more crowded.",
+      },
+      {
+        id: "p3",
+        text: "Find the edge of each cartilage.",
+        focusA: ["hs-028-perichondrium"],
+        focusB: ["hs-031-perichondrium"],
+        significance: "Both are wrapped in perichondrium — unlike fibrocartilage.",
+      },
+    ],
+    activityId: "cmp-hy-el",
+    reviewStatus: "draft",
+  },
 ];

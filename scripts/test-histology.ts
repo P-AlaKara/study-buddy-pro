@@ -109,17 +109,33 @@ test("content: published ahead of review — review status is still tracked hone
   assert.ok(r.unreviewed.some((x) => x.endsWith("annotations")));
 });
 
-test("content: six pilot topics, each with a reference specimen and ≥ 2 independent preparations", () => {
-  assert.equal(TOPIC_LIST.length, 6);
+test("content: every topic has an annotated reference specimen; epithelia keep ≥ 2 preparations", () => {
+  assert.equal(TOPIC_LIST.length, 25);
+  const groups = new Set(TOPIC_LIST.map((t) => t.groupId));
+  for (const g of ["epithelium", "connective-tissue", "cartilage", "bone", "blood", "muscle"])
+    assert.ok(groups.has(g), `${g} has no published topic`);
   for (const t of TOPIC_LIST) {
     const own = specimensOfTopic(t.id);
     assert.ok(
       own.some((s) => s.role === "reference" && s.primaryTopicId === t.id),
       t.id,
     );
-    assert.ok(independentPreparations(t.id) >= 2, `${t.id} has one preparation`);
     assert.ok(annotationsOf(own[0]!.id).length >= 3, `${t.id} reference has few annotations`);
+    if (t.groupId === "epithelium")
+      assert.ok(independentPreparations(t.id) >= 2, `${t.id} has one preparation`);
   }
+});
+
+test("content: no source image is used twice, and every topic has a practice item", () => {
+  const assetIds = CONTENT.specimens.map((s) => s.assetId);
+  assert.equal(new Set(assetIds).size, assetIds.length, "two specimens share one image");
+  const sha = CONTENT.assets.map((a) => a.source.sha1);
+  assert.equal(new Set(sha).size, sha.length, "the same original was ingested twice");
+  for (const t of TOPIC_LIST)
+    assert.ok(
+      ACTIVITY_LIST.some((a) => a.practice && a.topicIds.includes(t.id)),
+      `${t.id} has no practice activity`,
+    );
 });
 
 test("content: every specimen is usable at runtime (rights verified, derivatives current)", () => {

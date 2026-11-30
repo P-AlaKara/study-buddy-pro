@@ -42,7 +42,7 @@ export const HISTOLOGY_SOURCES: Record<string, SourceRecord> = {
     license: "CC0 1.0 (collection statement); every photo's licence checked on its Flickr page.",
     reviewStatus: "unreviewed",
     usage:
-      "Primary source of micrographs (kidney, gut, trachea, oesophagus-type, bladder, whole mounts).",
+      "Primary source of micrographs: epithelia, connective tissues, cartilage, ground bone, blood smears, muscle, spinal cord smear and nerve.",
   },
   "wikimedia-commons": {
     id: "wikimedia-commons",

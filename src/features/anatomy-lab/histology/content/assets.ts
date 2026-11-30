@@ -1,4 +1,5 @@
 import type { AssetRecord } from "../schema";
+import { EXPANSION_ASSETS } from "./assets-expansion";
 
 /**
  * Media register. Every asset is one source image whose licence was checked on its own source
@@ -435,4 +436,5 @@ export const ASSETS: AssetRecord[] = [
       h: 777,
     },
   },
+  ...EXPANSION_ASSETS,
 ];

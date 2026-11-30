@@ -770,6 +770,16 @@
   width: min(640px, 100%);
   padding: 22px;
 }
+.hl .hl-check-group {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.hl .hl-check-group legend {
+  margin-bottom: 5px;
+  padding: 0;
+}
 .hl .hl-check-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));

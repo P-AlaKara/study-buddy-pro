@@ -185,7 +185,8 @@ export interface SpecimenDef {
   organ: { name: string | null; basis: BasisOf };
   species: { name: string; basis: BasisOf };
   stain: { name: string; basis: BasisOf };
-  preparation: "section" | "whole mount" | "smear";
+  /** spread: tissue pulled thin on the slide (areolar); teased: fibres pulled apart (muscle, tendon, nerve). */
+  preparation: "section" | "ground section" | "whole mount" | "smear" | "spread" | "teased";
   orientation?: string;
   /** Magnification as stated by the source (objective × eyepiece); not a calibration. */
   magnification?: { total: number; basis: "source-stated" };

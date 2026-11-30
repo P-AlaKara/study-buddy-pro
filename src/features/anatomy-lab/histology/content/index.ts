@@ -113,6 +113,21 @@ export const TOPIC_LIST = TOPICS.filter(
 const topics = byId(TOPIC_LIST);
 export { GROUPS };
 
+/** Display name of a taxonomy group ("Connective tissue"). */
+export const groupTitle = (groupId: string): string =>
+  GROUPS.find((g) => g.id === groupId)?.title ?? groupId;
+export const topicsOfGroup = (groupId: string): TopicDef[] =>
+  TOPIC_LIST.filter((t) => t.groupId === groupId);
+/** Usable specimens grouped by the taxonomy group of their primary topic, in taxonomy order. */
+export const specimensByGroup = (): {
+  group: (typeof GROUPS)[number];
+  specimens: SpecimenDef[];
+}[] =>
+  GROUPS.map((group) => ({
+    group,
+    specimens: SPECIMEN_LIST.filter((s) => topics.get(s.primaryTopicId)?.groupId === group.id),
+  })).filter((x) => x.specimens.length > 0);
+
 // ------------------------------------------------------------------ lookups
 
 export const getTopic = (id: string): TopicDef | undefined => topics.get(id);

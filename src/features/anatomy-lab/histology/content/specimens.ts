@@ -1,4 +1,5 @@
 import type { SpecimenDef } from "../schema";
+import { TISSUE_SPECIMENS } from "./specimens-tissues";
 
 /**
  * Canonical specimen records (one per micrograph). Ids are neutral so URLs and files never name
@@ -56,6 +57,52 @@ export const SPECIMENS: SpecimenDef[] = [
     description:
       "Rows of cuboidal cells with round central nuclei line narrow lumens, separated by thin connective tissue with flattened nuclei.",
     limitations: ["Organ and species are not stated by the source."],
+    reviewStatus: "draft",
+  },
+  {
+    id: "hs-058",
+    assetId: "wc-380ad1ec9e",
+    preparationId: "prep-wc-haggstrom-ovary",
+    title: "Ovarian surface epithelium (H&E)",
+    topicIds: ["simple-cuboidal"],
+    primaryTopicId: "simple-cuboidal",
+    role: "alternative",
+    organ: { name: "Ovary (surface)", basis: "source-stated" },
+    species: NS,
+    stain: { name: "H&E", basis: "source-stated" },
+    preparation: "section",
+    calibration: null,
+    detail: "cellular",
+    visibleFeatures: ["epithelium", "nucleus", "connective-tissue"],
+    description:
+      "A single row of low cuboidal cells with round dark nuclei covers the ovary like a chain, over a dense, cellular stroma.",
+    limitations: [
+      "The cells are low: some look flattened rather than cuboidal, as ovarian surface epithelium varies between the two.",
+    ],
+    reviewStatus: "draft",
+  },
+  {
+    id: "hs-059",
+    assetId: "wc-75929fe534",
+    preparationId: "prep-wc-renal-medulla",
+    title: "Renal medulla — tubules in cross-section",
+    topicIds: ["simple-cuboidal"],
+    primaryTopicId: "simple-cuboidal",
+    role: "alternative",
+    organ: { name: "Kidney (medulla)", basis: "source-stated" },
+    species: NS,
+    stain: { name: "H&E", basis: "observed" },
+    preparation: "section",
+    orientation: "Tubules cut across",
+    calibration: null,
+    detail: "cellular",
+    visibleFeatures: ["renal-tubule", "lumen", "epithelium", "nucleus"],
+    description:
+      "Many tubules cut across, each a ring of cuboidal cells with round central nuclei around an open lumen, set in a cellular interstitium.",
+    limitations: [
+      "The tubule segments (collecting ducts, thick limbs) are not distinguished.",
+      "Species is not stated by the source.",
+    ],
     reviewStatus: "draft",
   },
   // ---------------------------------------------------------------- simple squamous
@@ -216,6 +263,54 @@ export const SPECIMENS: SpecimenDef[] = [
     limitations: ["Organ and species are not stated by the source."],
     reviewStatus: "draft",
   },
+  {
+    id: "hs-056",
+    assetId: "wc-865663fbfd",
+    preparationId: "prep-wc-gebauer-ileum",
+    title: "Ileum — villus at high magnification",
+    topicIds: ["simple-columnar"],
+    primaryTopicId: "simple-columnar",
+    role: "alternative",
+    organ: { name: "Ileum", basis: "source-stated" },
+    species: NS,
+    stain: { name: "H&E", basis: "observed" },
+    preparation: "section",
+    orientation: "Villus cut lengthways",
+    calibration: null,
+    detail: "cellular",
+    visibleFeatures: ["epithelium", "goblet-cell", "lamina-propria", "basal-nuclei-row"],
+    description:
+      "Part of an intestinal villus: tall columnar cells with elongated nuclei line both sides, pale goblet cells sit among them (upper right), and the core of lamina propria holds capillaries and immune cells, including some with red granules.",
+    limitations: [
+      "The source states '100x magnification', probably the objective; total magnification is not given.",
+      "The striated border is not clearly resolved in this photograph.",
+      "Cropped to remove the photographer's signature.",
+    ],
+    reviewStatus: "draft",
+  },
+  {
+    id: "hs-057",
+    assetId: "wc-e678e2baa8",
+    preparationId: "prep-wc-haggstrom-endometrium",
+    title: "Endometrium — surface simple columnar epithelium",
+    topicIds: ["simple-columnar"],
+    primaryTopicId: "simple-columnar",
+    role: "alternative",
+    organ: { name: "Endometrium (uterus)", basis: "source-stated" },
+    species: NS,
+    stain: { name: "H&E", basis: "source-stated" },
+    preparation: "section",
+    calibration: null,
+    detail: "cellular",
+    visibleFeatures: ["epithelium", "basal-nuclei-row", "lumen"],
+    description:
+      "The endometrial surface: one row of columnar cells with elongated nuclei, dipping down into a gland, over a cellular endometrial stroma — columnar epithelium without goblet cells or a striated border.",
+    limitations: [
+      "Where the gland is cut obliquely its nuclei look crowded at several levels.",
+      "The tissue under the epithelium is endometrial stroma, not a typical lamina propria, so it is not labelled as such.",
+    ],
+    reviewStatus: "draft",
+  },
   // ---------------------------------------------------------------- pseudostratified
   {
     id: "hs-009",
@@ -283,6 +378,34 @@ export const SPECIMENS: SpecimenDef[] = [
     limitations: [
       "Photographed through an eyepiece and cropped; detail is soft, so nuclear levels are only suggested.",
       "No reviewed annotations yet — use it for recognition practice.",
+    ],
+    reviewStatus: "draft",
+  },
+  {
+    id: "hs-030",
+    assetId: "bcc-26989336997",
+    preparationId: "prep-bcc-hyaline",
+    title: "Tall epithelium over a cartilage plate (400×)",
+    topicIds: ["pseudostratified", "hyaline-cartilage"],
+    primaryTopicId: "pseudostratified",
+    role: "alternative",
+    organ: {
+      name: "Not stated (epithelium over a cartilage plate suggests an airway)",
+      basis: "not-stated",
+    },
+    species: NS,
+    stain: { name: "H&E", basis: "observed" },
+    preparation: "section",
+    magnification: { total: 400, basis: "source-stated" },
+    calibration: null,
+    detail: "cellular",
+    visibleFeatures: ["epithelium", "multilevel-nuclei", "hyaline-cartilage"],
+    description:
+      "Tall columnar cells reach the surface while their nuclei sit at several heights; pale rounded bulges at the surface suggest mucus-secreting cells. Connective tissue and the edge of a cartilage plate lie beneath.",
+    limitations: [
+      "The source photographed this slide for its cartilage and does not name the epithelium; it is identified here as pseudostratified by its appearance.",
+      "Cilia are not clearly resolved, so the surface is not labelled as ciliated.",
+      "Same slide as the hyaline-cartilage reference, but a different slide from the BCC trachea.",
     ],
     reviewStatus: "draft",
   },
@@ -426,4 +549,5 @@ export const SPECIMENS: SpecimenDef[] = [
     limitations: ["Species is not stated by the source."],
     reviewStatus: "draft",
   },
+  ...TISSUE_SPECIMENS,
 ];

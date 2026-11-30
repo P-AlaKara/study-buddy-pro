@@ -1,0 +1,1823 @@
+import type { HistologyActivity } from "../schema";
+
+/**
+ * Activities for connective tissue, cartilage, bone, blood, muscle, nervous tissue and organ
+ * topics, plus practice items for the new epithelial alternatives (added 2026-11-29). Same rules
+ * as activities.ts: targets are annotations, answers are curated, locate tasks annotate every
+ * instance of their target or name which one they mean. AI-drafted, published ahead of review.
+ */
+
+type Input = Omit<HistologyActivity, "discipline" | "status" | "reviewStatus" | "organSystem"> & {
+  organSystem?: string | null;
+};
+const act = (a: Input): HistologyActivity => ({
+  discipline: "histology",
+  status: "published",
+  reviewStatus: "draft",
+  organSystem: null,
+  ...a,
+});
+const C = "correct-or-solution" as const;
+const MICRO: HistologyActivity["capabilities"] = ["micrograph", "point-selection"];
+const LABEL_PROMPT = "Place each term on its numbered target. One term is not needed.";
+
+const CT = {
+  ar: { id: "ar", text: "Loose (areolar) connective tissue" },
+  ad: { id: "ad", text: "Adipose tissue" },
+  ret: { id: "ret", text: "Reticular connective tissue" },
+  dr: { id: "dr", text: "Dense regular connective tissue" },
+  di: { id: "di", text: "Dense irregular connective tissue" },
+};
+const CART = {
+  hy: { id: "hy", text: "Hyaline cartilage" },
+  el: { id: "el", text: "Elastic cartilage" },
+  fc: { id: "fc", text: "Fibrocartilage" },
+  bone: { id: "bone", text: "Compact bone" },
+};
+const MUS = {
+  sk: { id: "sk", text: "Skeletal muscle" },
+  ca: { id: "ca", text: "Cardiac muscle" },
+  sm: { id: "sm", text: "Smooth muscle" },
+  dr: { id: "dr", text: "Dense regular connective tissue" },
+};
+const EP = {
+  sq: { id: "sq", text: "Simple squamous epithelium" },
+  cub: { id: "cub", text: "Simple cuboidal epithelium" },
+  col: { id: "col", text: "Simple columnar epithelium" },
+  ps: { id: "ps", text: "Pseudostratified columnar epithelium" },
+  tr: { id: "tr", text: "Transitional epithelium" },
+};
+const fb = <T extends { id: string; text: string }>(o: T, feedback?: string) =>
+  feedback ? { ...o, feedback } : o;
+
+export const TISSUE_ACTIVITIES: HistologyActivity[] = [
+  // ================================================================ connective tissue proper
+  act({
+    id: "ct-areolar-identify",
+    title: "Identify the connective tissue (spread, 400×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "connective-tissue",
+    topicIds: ["loose-areolar"],
+    specimenIds: ["hs-019"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-019",
+      answerMode: "choice",
+      prompt: "This is a thin spread of tissue, not a section. Which tissue is it?",
+      hints: [
+        "Compare how much space there is between the fibres with how much the fibres fill.",
+        "Look for two kinds of fibre: broad pink bands and thin dark threads.",
+      ],
+      options: [
+        CT.ar,
+        fb(
+          CT.di,
+          "Dense irregular tissue has thick bundles packed closely, with little space between them.",
+        ),
+        fb(CT.dr, "Dense regular tissue has parallel bundles all running one way."),
+        fb(CT.ad, "Adipose tissue is a honeycomb of large, empty-looking cells."),
+      ],
+      correct: "ar",
+      explanation:
+        "Broad collagen fibres and thin elastic fibres cross loosely in every direction with plenty of clear ground substance and scattered fibroblasts: loose (areolar) connective tissue.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-areolar-label",
+    title: "Label a loose connective tissue spread",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "connective-tissue",
+    topicIds: ["loose-areolar"],
+    specimenIds: ["hs-018"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-018",
+      prompt: LABEL_PROMPT,
+      hints: ["Compare the width of the fibres: some are broad bands, others are single threads."],
+      targets: [
+        { id: "t1", annotationId: "hs-018-collagen" },
+        { id: "t2", annotationId: "hs-018-elastic" },
+        { id: "t3", annotationId: "hs-018-fibroblast" },
+        { id: "t4", annotationId: "hs-018-ground" },
+      ],
+      labels: [
+        { id: "col", text: "Collagen fibre bundle" },
+        { id: "el", text: "Elastic fibre" },
+        { id: "fib", text: "Fibroblast nucleus" },
+        { id: "gs", text: "Ground substance" },
+        { id: "ret", text: "Reticular fibre mesh" },
+      ],
+      answer: { t1: "col", t2: "el", t3: "fib", t4: "gs" },
+      itemFeedback: {
+        t1: "This broad, pale-pink band is a collagen bundle; elastic fibres are thin, dark single threads.",
+        t2: "This thin, dark thread is an elastic fibre — much narrower than a collagen bundle.",
+      },
+      explanation:
+        "Loose connective tissue holds broad collagen bundles, thin branching elastic fibres and scattered fibroblasts in abundant ground substance. A fine reticular mesh needs a silver stain and is not shown here.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-adipose-identify",
+    title: "Identify the tissue (low magnification)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "connective-tissue",
+    topicIds: ["adipose"],
+    specimenIds: ["hs-021"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-021",
+      answerMode: "choice",
+      prompt: "Which tissue fills most of this field?",
+      hints: [
+        "The spaces are not artefacts: each one is a single cell.",
+        "Ask what substance would dissolve out of a cell during processing.",
+      ],
+      options: [
+        CT.ad,
+        fb(CT.ar, "Loose connective tissue is a weave of fibres, not a honeycomb of cells."),
+        fb(CT.ret, "Reticular tissue is a fine mesh crowded with small cells."),
+        fb(CT.di, "Dense irregular tissue is mostly thick collagen bundles."),
+      ],
+      correct: "ad",
+      explanation:
+        "Closely packed large cells that look empty, separated only by thin rims and septa, are adipocytes whose lipid was dissolved during processing: adipose tissue.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-adipose-label",
+    title: "Label adipose tissue",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "connective-tissue",
+    topicIds: ["adipose"],
+    specimenIds: ["hs-020"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-020",
+      prompt: LABEL_PROMPT,
+      hints: ["Zoom in on the thin lines between the large spaces."],
+      targets: [
+        { id: "t1", annotationId: "hs-020-adipocyte" },
+        { id: "t2", annotationId: "hs-020-nucleus" },
+        { id: "t3", annotationId: "hs-020-rim" },
+      ],
+      labels: [
+        { id: "cell", text: "Adipocyte (lipid dissolved)" },
+        { id: "nuc", text: "Flattened nucleus at the cell edge" },
+        { id: "rim", text: "Thin rim of cytoplasm" },
+        { id: "gob", text: "Goblet cell" },
+      ],
+      answer: { t1: "cell", t2: "nuc", t3: "rim" },
+      itemFeedback: {
+        t1: "The whole empty-looking space is one cell — its lipid droplet was dissolved.",
+      },
+      explanation:
+        "Each large space is one adipocyte; its single lipid droplet squeezes the cytoplasm into a thin rim and flattens the nucleus against the membrane. Goblet cells are small mucus cells in epithelia.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-reticular-identify",
+    title: "Identify the tissue (silver stain, 40×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "connective-tissue",
+    topicIds: ["reticular"],
+    specimenIds: ["hs-023"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-023",
+      answerMode: "choice",
+      prompt:
+        "This section was treated with a silver stain. Which tissue forms the black framework?",
+      hints: [
+        "Zoom in: are the black lines thick bundles or a fine branching mesh?",
+        "The spaces of the framework are packed with small cells.",
+      ],
+      options: [
+        CT.ret,
+        fb(
+          CT.ar,
+          "Loose connective tissue shows broad collagen bundles in open space, not a fine black mesh.",
+        ),
+        fb(
+          CT.di,
+          "Dense irregular tissue is made of thick collagen bundles, not a fine branching mesh.",
+        ),
+        fb(CT.ad, "Adipose tissue would show large empty cells."),
+      ],
+      correct: "ret",
+      explanation:
+        "Silver impregnation blackens reticular (type III collagen) fibres. A fine, branching black mesh holding crowded small cells, outlining rounded nodules, is the reticular framework of a lymphoid organ.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-reticular-label",
+    title: "Label a reticular meshwork",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "connective-tissue",
+    topicIds: ["reticular"],
+    specimenIds: ["hs-022"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-022",
+      prompt: LABEL_PROMPT,
+      hints: ["Silver blackens one kind of fibre; the cells keep their ordinary colours."],
+      targets: [
+        { id: "t1", annotationId: "hs-022-fibre" },
+        { id: "t2", annotationId: "hs-022-cell" },
+        { id: "t3", annotationId: "hs-022-space" },
+      ],
+      labels: [
+        { id: "ret", text: "Reticular fibres" },
+        { id: "cell", text: "Free cell (lymphocyte-like)" },
+        { id: "space", text: "Space in the meshwork" },
+        { id: "el", text: "Elastic fibre" },
+      ],
+      answer: { t1: "ret", t2: "cell", t3: "space" },
+      itemFeedback: {
+        t1: "Short, branching black fibres forming a mesh are reticular fibres; elastic fibres run as long single threads.",
+      },
+      explanation:
+        "Reticular fibres form a branching mesh whose spaces hold free cells — in lymphoid organs, mostly lymphocytes.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-densereg-identify",
+    title: "Identify the tissue (longitudinal section)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "connective-tissue",
+    topicIds: ["dense-regular"],
+    specimenIds: ["hs-024"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-024",
+      answerMode: "choice",
+      prompt: "Which tissue is this?",
+      hints: [
+        "Do the bundles all run the same way?",
+        "Compare the nuclei: plump inside cells, or thin streaks squeezed between fibres?",
+      ],
+      options: [
+        CT.dr,
+        fb(
+          CT.di,
+          "Here every bundle runs in the same direction; dense irregular bundles run in many directions.",
+        ),
+        fb(
+          MUS.sm,
+          "Smooth muscle has plump cigar-shaped nuclei in pink cytoplasm and no regular crimp.",
+        ),
+        fb(CT.ar, "The fibres are packed tightly, with almost no ground substance."),
+      ],
+      correct: "dr",
+      explanation:
+        "Thick collagen bundles packed in parallel with a regular wave (crimp), and thin nuclei in rows between them: dense regular connective tissue, as in tendon.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-densereg-label",
+    title: "Label a tendon section",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "connective-tissue",
+    topicIds: ["dense-regular"],
+    specimenIds: ["hs-024"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-024",
+      prompt: LABEL_PROMPT,
+      hints: ["One target is a darker band that breaks the regular pattern."],
+      targets: [
+        { id: "t1", annotationId: "hs-024-collagen" },
+        { id: "t2", annotationId: "hs-024-crimp" },
+        { id: "t3", annotationId: "hs-024-septum" },
+      ],
+      labels: [
+        { id: "col", text: "Parallel collagen bundles" },
+        { id: "crimp", text: "Crimp (regular waviness)" },
+        { id: "sep", text: "Connective-tissue septum" },
+        { id: "sm", text: "Smooth muscle" },
+      ],
+      answer: { t1: "col", t2: "crimp", t3: "sep" },
+      explanation:
+        "Tendon is built of parallel collagen bundles with a regular crimp; looser, more cellular septa divide the bundles and carry vessels. There is no muscle in this field.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-denseirr-identify",
+    title: "Identify the tissue (elastic stain)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "connective-tissue",
+    topicIds: ["dense-irregular"],
+    specimenIds: ["hs-026"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-026",
+      answerMode: "choice",
+      prompt: "Collagen is red and elastic fibres are black in this stain. Which tissue is it?",
+      hints: [
+        "Follow several red bundles: do they all run the same way?",
+        "How much open space lies between them?",
+      ],
+      options: [
+        CT.di,
+        fb(CT.dr, "The bundles here run in many directions, not all in parallel."),
+        fb(
+          CT.ar,
+          "The bundles are thick and closely packed, with less open space than loose tissue.",
+        ),
+        fb(CART.el, "No lacunae or chondrocytes are present — this is not cartilage."),
+      ],
+      correct: "di",
+      explanation:
+        "Thick collagen bundles packed closely but running in many directions, with elastic fibres between them: dense irregular connective tissue, here the dermis.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-denseirr-label",
+    title: "Label dense irregular connective tissue",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "connective-tissue",
+    topicIds: ["dense-irregular"],
+    specimenIds: ["hs-026"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-026",
+      prompt: LABEL_PROMPT,
+      hints: ["The elastic stain colours two kinds of fibre differently."],
+      targets: [
+        { id: "t1", annotationId: "hs-026-collagen" },
+        { id: "t2", annotationId: "hs-026-elastic" },
+        { id: "t3", annotationId: "hs-026-space" },
+      ],
+      labels: [
+        { id: "col", text: "Collagen bundle" },
+        { id: "el", text: "Elastic fibres" },
+        { id: "gs", text: "Ground substance" },
+        { id: "ret", text: "Reticular fibres" },
+      ],
+      answer: { t1: "col", t2: "el", t3: "gs" },
+      explanation:
+        "In this elastic stain collagen bundles are red and elastic fibres black; the pale spaces held ground substance. Reticular fibres need a silver stain.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "ct-classify",
+    title: "Sort the connective tissues",
+    neutralTitle: "Classify specimens",
+    tissueCategory: "connective-tissue",
+    topicIds: ["loose-areolar", "adipose", "reticular", "dense-regular", "dense-irregular"],
+    specimenIds: ["hs-019", "hs-021", "hs-023", "hs-025", "hs-026"],
+    difficulty: "intermediate",
+    capabilities: ["specimen-gallery"],
+    practice: true,
+    def: {
+      template: "classify_tissue",
+      prompt:
+        "Sort each specimen into its type of connective tissue. Open any image to inspect it.",
+      hints: [
+        "First ask: is it mostly fibres, mostly cells, or a fine mesh?",
+        "For fibre-rich tissues, check how closely packed and how aligned the fibres are.",
+      ],
+      specimens: [
+        { id: "s1", specimenId: "hs-019" },
+        { id: "s2", specimenId: "hs-021" },
+        { id: "s3", specimenId: "hs-023" },
+        { id: "s4", specimenId: "hs-025" },
+        { id: "s5", specimenId: "hs-026" },
+      ],
+      categories: [
+        { id: "loose", label: "Loose (areolar)" },
+        { id: "adipose", label: "Adipose" },
+        { id: "reticular", label: "Reticular" },
+        { id: "dreg", label: "Dense regular" },
+        { id: "dirr", label: "Dense irregular" },
+      ],
+      answer: { s1: "loose", s2: "adipose", s3: "reticular", s4: "dreg", s5: "dirr" },
+      itemFeedback: {
+        s4: "Teased tendon: bundles pulled apart, but each runs lengthways — dense regular tissue.",
+        s5: "Thick red bundles in many directions with black elastic fibres: dense irregular.",
+      },
+      explanation:
+        "Loose tissue: a light weave of fibres in ground substance. Adipose: packed empty-looking cells. Reticular: a fine black mesh with silver. Dense regular: parallel bundles (tendon). Dense irregular: thick bundles in all directions (dermis).",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ cartilage
+  act({
+    id: "cart-hyaline-identify",
+    title: "Identify the tissue (developing skeleton)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "cartilage",
+    topicIds: ["hyaline-cartilage"],
+    specimenIds: ["hs-029"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-029",
+      answerMode: "choice",
+      prompt: "Which tissue is this?",
+      hints: [
+        "Each cell sits in its own little space in the matrix.",
+        "Does the matrix look smooth, fibrous, or ringed around canals?",
+      ],
+      options: [
+        CART.hy,
+        fb(CART.fc, "There are no coarse collagen bundles in this matrix."),
+        fb(CART.el, "This matrix is pale and smooth, not dark with elastic fibres."),
+        fb(
+          CART.bone,
+          "Bone matrix forms lamellae around central canals, and its lacunae have canaliculi.",
+        ),
+      ],
+      correct: "hy",
+      explanation:
+        "Cells in lacunae within a smooth, pale, featureless matrix: hyaline cartilage, here from a developing skeleton.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cart-hyaline-label",
+    title: "Label a hyaline cartilage plate",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "cartilage",
+    topicIds: ["hyaline-cartilage"],
+    specimenIds: ["hs-028"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-028",
+      prompt: LABEL_PROMPT,
+      hints: ["Work from the centre of the plate out to its edges."],
+      targets: [
+        { id: "t1", annotationId: "hs-028-chondrocyte" },
+        { id: "t2", annotationId: "hs-028-matrix" },
+        { id: "t3", annotationId: "hs-028-perichondrium" },
+        { id: "t4", annotationId: "hs-028-epithelium" },
+      ],
+      labels: [
+        { id: "ch", text: "Chondrocyte in its lacuna" },
+        { id: "mx", text: "Glassy cartilage matrix" },
+        { id: "pc", text: "Perichondrium" },
+        { id: "ep", text: "Epithelium" },
+        { id: "ost", text: "Osteon" },
+      ],
+      answer: { t1: "ch", t2: "mx", t3: "pc", t4: "ep" },
+      itemFeedback: {
+        t3: "The dense band of fibrous tissue wrapping the cartilage is the perichondrium.",
+      },
+      explanation:
+        "Chondrocytes sit in lacunae within a glassy matrix; the perichondrium wraps the plate, and an epithelium covers the surface. Osteons belong to compact bone.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cart-elastic-identify",
+    title: "Identify the cartilage (elastic stain, 400×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "cartilage",
+    topicIds: ["elastic-cartilage"],
+    specimenIds: ["hs-032"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-032",
+      answerMode: "choice",
+      prompt: "This section was stained for elastic fibres. Which tissue is the dark band?",
+      hints: [
+        "Look at the matrix between the lacunae: what makes it so dark?",
+        "Is there a perichondrium along the edges?",
+      ],
+      options: [
+        CART.el,
+        fb(CART.hy, "Hyaline matrix stays smooth and pale with an elastic stain."),
+        fb(CART.fc, "Fibrocartilage has coarse collagen bundles and no perichondrium."),
+        fb(CT.di, "There are chondrocytes in lacunae, so this is cartilage."),
+      ],
+      correct: "el",
+      explanation:
+        "Chondrocytes in lacunae in a matrix packed with dark-staining elastic fibres, wrapped in perichondrium: elastic cartilage.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cart-elastic-label",
+    title: "Label elastic cartilage",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "cartilage",
+    topicIds: ["elastic-cartilage"],
+    specimenIds: ["hs-031"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-031",
+      prompt: LABEL_PROMPT,
+      hints: ["The stain colours elastic fibres almost black."],
+      targets: [
+        { id: "t1", annotationId: "hs-031-chondrocyte" },
+        { id: "t2", annotationId: "hs-031-matrix" },
+        { id: "t3", annotationId: "hs-031-perichondrium" },
+        { id: "t4", annotationId: "hs-031-ct" },
+      ],
+      labels: [
+        { id: "ch", text: "Chondrocyte in its lacuna" },
+        { id: "mx", text: "Matrix packed with elastic fibres" },
+        { id: "pc", text: "Perichondrium" },
+        { id: "ct", text: "Loose connective tissue" },
+        { id: "gl", text: "Glassy hyaline matrix" },
+      ],
+      answer: { t1: "ch", t2: "mx", t3: "pc", t4: "ct" },
+      itemFeedback: {
+        t2: "This matrix is nearly black with elastic fibres — not the smooth, pale matrix of hyaline cartilage.",
+      },
+      explanation:
+        "Elastic cartilage: chondrocytes in lacunae within a matrix full of elastic fibres, wrapped by perichondrium, with loose connective tissue outside.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cart-fibro-identify",
+    title: "Identify the tissue (100×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "cartilage",
+    topicIds: ["fibrocartilage"],
+    specimenIds: ["hs-035"],
+    difficulty: "advanced",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-035",
+      answerMode: "choice",
+      prompt: "Collagen is stained blue here. Which tissue is it?",
+      hints: [
+        "Zoom in on the nuclei: thin streaks, or rounded cells with a pale rim around them?",
+        "Look for coarse bundles of fibres in the matrix.",
+      ],
+      options: [
+        CART.fc,
+        fb(
+          CT.dr,
+          "Tendon fibroblasts are flat streaks; these cells are rounded and sit in small lacunae.",
+        ),
+        fb(CART.hy, "Hyaline matrix is smooth, without visible collagen bundles."),
+        fb(CART.el, "Elastic cartilage has crowded large lacunae in a matrix of elastic fibres."),
+      ],
+      correct: "fc",
+      explanation:
+        "Coarse collagen bundles with rounded chondrocytes in small lacunae between them, and no perichondrium: fibrocartilage.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cart-fibro-label",
+    title: "Label fibrocartilage",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "cartilage",
+    topicIds: ["fibrocartilage"],
+    specimenIds: ["hs-034"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-034",
+      prompt: LABEL_PROMPT,
+      hints: ["Rounded cells sit in small lacunae between the bundles."],
+      targets: [
+        { id: "t1", annotationId: "hs-034-chondrocyte" },
+        { id: "t2", annotationId: "hs-034-collagen" },
+      ],
+      labels: [
+        { id: "ch", text: "Chondrocyte" },
+        { id: "col", text: "Collagen bundles" },
+        { id: "pc", text: "Perichondrium" },
+      ],
+      answer: { t1: "ch", t2: "col" },
+      explanation:
+        "Fibrocartilage combines coarse collagen bundles with chondrocytes in lacunae. It has no perichondrium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cart-classify",
+    title: "Hyaline, elastic or fibrocartilage?",
+    neutralTitle: "Classify specimens",
+    tissueCategory: "cartilage",
+    topicIds: ["hyaline-cartilage", "elastic-cartilage", "fibrocartilage"],
+    specimenIds: ["hs-028", "hs-029", "hs-032", "hs-033", "hs-034", "hs-035"],
+    difficulty: "intermediate",
+    capabilities: ["specimen-gallery"],
+    practice: true,
+    def: {
+      template: "classify_tissue",
+      prompt: "Sort each specimen by its type of cartilage. Open any image to inspect it.",
+      hints: [
+        "Look at the matrix between the lacunae: smooth, dark with fibres, or full of coarse bundles?",
+        "Check the stain note: some of these were stained for elastic fibres.",
+      ],
+      specimens: [
+        { id: "s1", specimenId: "hs-028" },
+        { id: "s2", specimenId: "hs-032" },
+        { id: "s3", specimenId: "hs-034" },
+        { id: "s4", specimenId: "hs-029" },
+        { id: "s5", specimenId: "hs-033" },
+        { id: "s6", specimenId: "hs-035" },
+      ],
+      categories: [
+        { id: "hy", label: "Hyaline" },
+        { id: "el", label: "Elastic" },
+        { id: "fc", label: "Fibrocartilage" },
+      ],
+      answer: { s1: "hy", s2: "el", s3: "fc", s4: "hy", s5: "el", s6: "fc" },
+      itemFeedback: {
+        s5: "Dark-staining cartilage islands among glands and fat: elastic cartilage.",
+        s6: "Collagen bundles in a herringbone pattern with scattered chondrocytes: fibrocartilage.",
+      },
+      explanation:
+        "Hyaline: smooth glassy matrix. Elastic: matrix dark with elastic fibres in an elastic stain. Fibrocartilage: coarse collagen bundles with cells in rows and no perichondrium.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ bone
+  act({
+    id: "bone-identify",
+    title: "Identify the tissue (ground section, 40×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "bone",
+    topicIds: ["compact-bone"],
+    specimenIds: ["hs-037"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-037",
+      answerMode: "choice",
+      prompt: "This unstained section was ground thin rather than cut. Which tissue is it?",
+      hints: [
+        "Look for repeating units: a dark spot ringed by layers.",
+        "Only a mineralised tissue has to be ground rather than sectioned.",
+      ],
+      options: [
+        CART.bone,
+        fb(CART.hy, "Cartilage is cut, not ground, and has no rings of lamellae around canals."),
+        {
+          id: "spongy",
+          text: "Spongy bone",
+          feedback:
+            "Spongy bone is a network of thin trabeculae around marrow spaces, not packed osteons.",
+        },
+        fb(CART.fc, "Fibrocartilage shows collagen bundles, not osteons."),
+      ],
+      correct: "bone",
+      explanation:
+        "Packed osteons — central canals ringed by concentric lamellae, with lacunae between the lamellae — make this compact bone.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "bone-locate-canal",
+    title: "Find a central (Haversian) canal",
+    neutralTitle: "Locate a structure",
+    tissueCategory: "bone",
+    topicIds: ["compact-bone"],
+    specimenIds: ["hs-036"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-036",
+      prompt: "Mark the central canal of either of the two osteons whose centres are in view.",
+      hints: [
+        "The layers of matrix are arranged in rings — find the centre of a set of rings.",
+        "In a ground section the canal is filled with dark debris.",
+      ],
+      accepted: ["hs-036-canal", "hs-036-canal-b"],
+      candidates: ["hs-036-canal", "hs-036-lacuna", "hs-036-lamellae", "hs-036-canal-b"],
+      wrongFeedback: {
+        "hs-036-lacuna":
+          "That's a lacuna — a small space for one osteocyte. The canal is the large space at the centre of the rings.",
+        "hs-036-lamellae":
+          "These are the lamellae around a canal. Move to the centre of the rings.",
+      },
+      missFeedback:
+        "Not on a central canal. Look for the large dark space at the centre of a set of rings.",
+      explanation:
+        "Each osteon is built around a central (Haversian) canal that carried vessels and nerves; concentric lamellae and lacunae surround it.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "bone-label",
+    title: "Label an osteon",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "bone",
+    topicIds: ["compact-bone"],
+    specimenIds: ["hs-036"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-036",
+      prompt: LABEL_PROMPT,
+      hints: ["Start at the centre of an osteon and work outward."],
+      targets: [
+        { id: "t1", annotationId: "hs-036-canal" },
+        { id: "t2", annotationId: "hs-036-lamellae" },
+        { id: "t3", annotationId: "hs-036-lacuna" },
+      ],
+      labels: [
+        { id: "canal", text: "Central (Haversian) canal" },
+        { id: "lam", text: "Concentric lamellae" },
+        { id: "lac", text: "Osteocyte lacuna" },
+        { id: "ch", text: "Chondrocyte" },
+      ],
+      answer: { t1: "canal", t2: "lam", t3: "lac" },
+      explanation:
+        "An osteon is a central canal surrounded by concentric lamellae, with osteocyte lacunae between them. Chondrocytes belong to cartilage.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ blood
+  act({
+    id: "blood-locate-neutrophil",
+    title: "Find a neutrophil",
+    neutralTitle: "Locate a structure",
+    tissueCategory: "blood",
+    topicIds: ["blood-smear"],
+    specimenIds: ["hs-038"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-038",
+      prompt: "Mark any one of the neutrophils in this blood smear.",
+      hints: [
+        "Leukocytes are the only cells here with nuclei.",
+        "Look for a nucleus split into several lobes.",
+      ],
+      accepted: ["hs-038-neutrophil-a", "hs-038-neutrophil-b", "hs-038-neutrophil-c"],
+      candidates: ["hs-038-lymphocyte", "hs-038-neutrophil-a", "hs-038-rbc"],
+      wrongFeedback: {
+        "hs-038-lymphocyte":
+          "That's a lymphocyte: one round nucleus that fills the cell. A neutrophil's nucleus has several lobes.",
+        "hs-038-rbc": "That's a red cell — it has no nucleus at all.",
+      },
+      missFeedback: "Not on a neutrophil. Look for a pale cell with a lobed, dark nucleus.",
+      explanation:
+        "Neutrophils are the most common leukocytes: a nucleus of two to five lobes joined by thin strands, in pale, finely granular cytoplasm.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "blood-label",
+    title: "Label blood cells",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "blood",
+    topicIds: ["blood-smear"],
+    specimenIds: ["hs-038"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-038",
+      prompt: LABEL_PROMPT,
+      hints: ["Compare the nuclei: none, several lobes, or one round mass."],
+      targets: [
+        { id: "t1", annotationId: "hs-038-neutrophil-b" },
+        { id: "t2", annotationId: "hs-038-lymphocyte" },
+        { id: "t3", annotationId: "hs-038-rbc" },
+      ],
+      labels: [
+        { id: "neu", text: "Neutrophil" },
+        { id: "lym", text: "Lymphocyte" },
+        { id: "rbc", text: "Erythrocyte" },
+        { id: "plt", text: "Platelet" },
+      ],
+      answer: { t1: "neu", t2: "lym", t3: "rbc" },
+      itemFeedback: {
+        t2: "One round, dense nucleus with a thin rim of cytoplasm marks a lymphocyte.",
+      },
+      explanation:
+        "Erythrocytes have no nucleus; neutrophils have a lobed nucleus; lymphocytes have a round nucleus that nearly fills the cell. Platelets are tiny fragments, much smaller than any of these.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "blood-features-he",
+    title: "What this smear shows",
+    neutralTitle: "Select the features",
+    tissueCategory: "blood",
+    topicIds: ["blood-smear"],
+    specimenIds: ["hs-039"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "multi_choice",
+      prompt: "Pan around this smear. Which cells can you find?",
+      hints: ["Most cells have no nucleus; look for the few that do."],
+      options: [
+        { id: "rbc", text: "Erythrocytes without nuclei" },
+        { id: "neu", text: "Neutrophils with lobed nuclei" },
+        { id: "lym", text: "Lymphocytes with round, dense nuclei" },
+        {
+          id: "ost",
+          text: "Cells in lacunae",
+          feedback: "Lacunae belong to cartilage and bone, not to blood.",
+        },
+        {
+          id: "nrbc",
+          text: "Many nucleated red cells",
+          feedback:
+            "Mature red cells have no nucleus; nucleated red cells are not a normal finding.",
+        },
+      ],
+      correct: ["rbc", "neu", "lym"],
+      explanation:
+        "A normal smear is mostly anucleate red cells with a few leukocytes — here neutrophils with lobed nuclei and lymphocytes with round nuclei.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ muscle
+  act({
+    id: "mus-skeletal-identify",
+    title: "Identify the muscle (cross and longitudinal)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "muscle",
+    topicIds: ["skeletal-muscle"],
+    specimenIds: ["hs-041"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-041",
+      answerMode: "choice",
+      prompt: "Which type of muscle is this?",
+      hints: [
+        "Zoom in on the fibres cut lengthways: are there cross-bands?",
+        "Are the fibres of even width and unbranched?",
+      ],
+      options: [
+        MUS.sk,
+        fb(
+          MUS.ca,
+          "Cardiac cells branch and have central nuclei; these fibres are large, even and unbranched.",
+        ),
+        fb(MUS.sm, "Smooth muscle has no cross-striations."),
+        fb(MUS.dr, "These are muscle fibres with striations, not collagen bundles."),
+      ],
+      correct: "sk",
+      explanation:
+        "Large, unbranched fibres of even width, polygonal in cross-section and cross-striated lengthways, grouped into fascicles: skeletal muscle.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "mus-skeletal-label",
+    title: "Label skeletal muscle fibres",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "muscle",
+    topicIds: ["skeletal-muscle"],
+    specimenIds: ["hs-040"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-040",
+      prompt: LABEL_PROMPT,
+      hints: ["Zoom in on one fibre and follow it along its length."],
+      targets: [
+        { id: "t1", annotationId: "hs-040-fibre" },
+        { id: "t2", annotationId: "hs-040-nucleus" },
+        { id: "t3", annotationId: "hs-040-striations" },
+      ],
+      labels: [
+        { id: "fib", text: "One muscle fibre (cell)" },
+        { id: "nuc", text: "Peripheral nucleus" },
+        { id: "str", text: "Cross-striations" },
+        { id: "disc", text: "Intercalated disc" },
+      ],
+      answer: { t1: "fib", t2: "nuc", t3: "str" },
+      itemFeedback: {
+        t2: "This nucleus lies at the very edge of the fibre — the peripheral position typical of skeletal muscle.",
+      },
+      explanation:
+        "Each skeletal muscle fibre is one long multinucleate cell with cross-striations and nuclei at its periphery. Intercalated discs belong to cardiac muscle.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "mus-cardiac-identify",
+    title: "Identify the muscle (400×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "muscle",
+    topicIds: ["cardiac-muscle"],
+    specimenIds: ["hs-042"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-042",
+      answerMode: "choice",
+      prompt: "Which type of muscle is this?",
+      hints: [
+        "Where do the nuclei sit — in the middle of the cells or at their edges?",
+        "Look closely for faint cross-bands, and at what lies between the cells.",
+      ],
+      options: [
+        MUS.ca,
+        fb(MUS.sk, "Skeletal muscle nuclei lie at the edges of the fibres; here they are central."),
+        fb(MUS.sm, "Faint striations are visible, and the cells are broad, not slender spindles."),
+        fb(MUS.dr, "These are muscle cells with central nuclei, not collagen bundles."),
+      ],
+      correct: "ca",
+      explanation:
+        "Striated cells with central nuclei, with capillaries packed between them: cardiac muscle. Intercalated discs, its other hallmark, are hard to see with H&E.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "mus-cardiac-label",
+    title: "Label cardiac muscle",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "muscle",
+    topicIds: ["cardiac-muscle"],
+    specimenIds: ["hs-042"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-042",
+      prompt: LABEL_PROMPT,
+      hints: ["Not every nucleus belongs to a muscle cell."],
+      targets: [
+        { id: "t1", annotationId: "hs-042-nucleus" },
+        { id: "t2", annotationId: "hs-042-capillary" },
+        { id: "t3", annotationId: "hs-042-ctnucleus" },
+        { id: "t4", annotationId: "hs-042-interstitium" },
+      ],
+      labels: [
+        { id: "cn", text: "Central nucleus of a muscle cell" },
+        { id: "cap", text: "Capillary with red cells" },
+        { id: "ct", text: "Nucleus of a connective-tissue or endothelial cell" },
+        { id: "int", text: "Connective-tissue space" },
+        { id: "pn", text: "Peripheral nucleus of a skeletal fibre" },
+      ],
+      answer: { t1: "cn", t2: "cap", t3: "ct", t4: "int" },
+      itemFeedback: {
+        t1: "This nucleus is in the middle of a muscle cell — central, as in cardiac muscle.",
+        t3: "This dark, elongated nucleus lies outside the muscle cells, beside a capillary.",
+      },
+      explanation:
+        "Cardiac muscle cells have central nuclei; a dense capillary network and thin connective tissue fill the spaces between them. Peripheral nuclei belong to skeletal muscle.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "mus-smooth-identify",
+    title: "Identify the muscle (low magnification)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "muscle",
+    topicIds: ["smooth-muscle"],
+    specimenIds: ["hs-044"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-044",
+      answerMode: "choice",
+      prompt: "Which tissue forms these interlacing bundles?",
+      hints: [
+        "Zoom in: are there any cross-striations?",
+        "Are the nuclei plump and inside the cells, or thin streaks between fibres?",
+      ],
+      options: [
+        MUS.sm,
+        fb(MUS.sk, "Skeletal muscle shows cross-striations and peripheral nuclei."),
+        fb(MUS.ca, "Cardiac muscle is striated, with a dense capillary network between cells."),
+        fb(
+          MUS.dr,
+          "Tendon has pale parallel bundles with thin nuclei, not cell-packed bundles in several planes.",
+        ),
+      ],
+      correct: "sm",
+      explanation:
+        "Densely packed spindle cells with central elongated nuclei and no striations, in bundles running in different directions: smooth muscle.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "mus-smooth-label",
+    title: "Label smooth muscle",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "muscle",
+    topicIds: ["smooth-muscle"],
+    specimenIds: ["hs-045"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-045",
+      prompt: LABEL_PROMPT,
+      hints: ["Look at the shape of one nucleus closely."],
+      targets: [
+        { id: "t1", annotationId: "hs-045-nucleus" },
+        { id: "t2", annotationId: "hs-045-sheet" },
+        { id: "t3", annotationId: "hs-045-ct" },
+      ],
+      labels: [
+        { id: "nuc", text: "Cigar-shaped central nucleus" },
+        { id: "sm", text: "Sheet of muscle cells" },
+        { id: "ct", text: "Loose connective tissue" },
+        { id: "str", text: "Cross-striations" },
+      ],
+      answer: { t1: "nuc", t2: "sm", t3: "ct" },
+      explanation:
+        "Smooth muscle cells are spindles with one central, cigar-shaped nucleus and no striations; loose connective tissue lies along the edge.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "mus-classify",
+    title: "Skeletal, cardiac or smooth?",
+    neutralTitle: "Classify specimens",
+    tissueCategory: "muscle",
+    topicIds: ["skeletal-muscle", "cardiac-muscle", "smooth-muscle"],
+    specimenIds: ["hs-040", "hs-041", "hs-042", "hs-043", "hs-045", "hs-046"],
+    difficulty: "introductory",
+    capabilities: ["specimen-gallery"],
+    practice: true,
+    def: {
+      template: "classify_tissue",
+      prompt: "Sort each specimen by muscle type. Open any image to inspect it.",
+      hints: [
+        "Check for cross-striations first.",
+        "Then check where the nuclei sit and whether the cells branch.",
+      ],
+      specimens: [
+        { id: "s1", specimenId: "hs-042" },
+        { id: "s2", specimenId: "hs-040" },
+        { id: "s3", specimenId: "hs-046" },
+        { id: "s4", specimenId: "hs-041" },
+        { id: "s5", specimenId: "hs-045" },
+        { id: "s6", specimenId: "hs-043" },
+      ],
+      categories: [
+        { id: "sk", label: "Skeletal" },
+        { id: "ca", label: "Cardiac" },
+        { id: "sm", label: "Smooth" },
+      ],
+      answer: { s1: "ca", s2: "sk", s3: "sm", s4: "sk", s5: "sm", s6: "ca" },
+      itemFeedback: {
+        s3: "A single teased spindle cell without striations: smooth muscle.",
+        s6: "Branching bundles of cardiac muscle at low power.",
+      },
+      explanation:
+        "Skeletal: striated, unbranched, peripheral nuclei. Cardiac: striated, branched, central nuclei, rich capillaries. Smooth: no striations, spindle cells with central cigar-shaped nuclei.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ nervous tissue
+  act({
+    id: "nerv-neuron-locate-nucleolus",
+    title: "Find the nucleolus of the large neuron",
+    neutralTitle: "Locate a structure",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["neurons"],
+    specimenIds: ["hs-048"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-048",
+      prompt: "Mark the nucleolus of the large neuron in the centre of the field.",
+      hints: [
+        "First find the pale, round nucleus inside the cell body.",
+        "The nucleolus is the small dark dot within it.",
+      ],
+      accepted: ["hs-048-nucleolus"],
+      candidates: ["hs-048-glia", "hs-048-dendrite", "hs-048-nucleolus"],
+      wrongFeedback: {
+        "hs-048-glia":
+          "That's a glial nucleus — small and dark, with no large cell body around it.",
+        "hs-048-dendrite":
+          "That's a process leaving the cell body. Look inside the cell body itself.",
+      },
+      missFeedback:
+        "Not on the nucleolus. Find the pale nucleus in the large cell body, then its dark centre.",
+      explanation:
+        "Large neurons have a pale (euchromatic) nucleus with a prominent nucleolus — signs of the heavy protein synthesis needed to maintain long processes.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "nerv-neuron-label",
+    title: "Label a motor neuron",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["neurons"],
+    specimenIds: ["hs-048"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-048",
+      prompt: LABEL_PROMPT,
+      hints: ["Compare the large cell with the many small nuclei around it."],
+      targets: [
+        { id: "t1", annotationId: "hs-048-soma" },
+        { id: "t2", annotationId: "hs-048-nucleolus" },
+        { id: "t3", annotationId: "hs-048-dendrite" },
+        { id: "t4", annotationId: "hs-048-glia" },
+      ],
+      labels: [
+        { id: "soma", text: "Neuron cell body" },
+        { id: "nuc", text: "Nucleolus" },
+        { id: "den", text: "Dendrite" },
+        { id: "glia", text: "Glial nucleus" },
+        { id: "sch", text: "Myelin sheath" },
+      ],
+      answer: { t1: "soma", t2: "nuc", t3: "den", t4: "glia" },
+      explanation:
+        "A motor neuron has a large cell body with a pale nucleus and prominent nucleolus, and thick tapering dendrites; small glial nuclei surround it. Myelin sheaths are not seen in this smear.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "nerv-neuron-identify",
+    title: "Identify the large cell (400×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["neurons"],
+    specimenIds: ["hs-047"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-047",
+      answerMode: "choice",
+      prompt: "This is a smear from the spinal cord. What is the large cell?",
+      hints: [
+        "Count the processes leaving the cell body.",
+        "Look at the nucleus: small and dark, or large and pale with a dark dot?",
+      ],
+      options: [
+        { id: "mn", text: "A multipolar (motor) neuron" },
+        {
+          id: "glia",
+          text: "A glial cell",
+          feedback:
+            "Glial cells are small; around this cell you can see many glial nuclei for comparison.",
+        },
+        {
+          id: "sm",
+          text: "A smooth muscle cell",
+          feedback: "A smooth muscle cell is a single spindle without branching processes.",
+        },
+        {
+          id: "fib",
+          text: "A fibroblast",
+          feedback:
+            "Fibroblasts have a small, dark, elongated nucleus and no large granular cell body.",
+        },
+      ],
+      correct: "mn",
+      explanation:
+        "A large cell body with granular (Nissl) cytoplasm, a pale nucleus with a prominent nucleolus and several thick processes is a multipolar motor neuron.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "nerv-nerve-label",
+    title: "Label a peripheral nerve",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["peripheral-nerve"],
+    specimenIds: ["hs-050"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-050",
+      prompt: LABEL_PROMPT,
+      hints: ["Work from a bundle outward through its sheaths."],
+      targets: [
+        { id: "t1", annotationId: "hs-050-fascicle" },
+        { id: "t2", annotationId: "hs-050-perineurium" },
+        { id: "t3", annotationId: "hs-050-epineurium" },
+        { id: "t4", annotationId: "hs-050-vessel" },
+      ],
+      labels: [
+        { id: "fas", text: "Nerve fascicle" },
+        { id: "peri", text: "Perineurium" },
+        { id: "epi", text: "Epineurium" },
+        { id: "ves", text: "Blood vessel" },
+        { id: "endo", text: "Endomysium" },
+      ],
+      answer: { t1: "fas", t2: "peri", t3: "epi", t4: "ves" },
+      itemFeedback: {
+        t2: "The thin sheath immediately around each fascicle is the perineurium.",
+        t3: "The loose outer tissue binding fascicles together, with vessels and fat, is the epineurium.",
+      },
+      explanation:
+        "Nerve fibres are grouped into fascicles, each wrapped in perineurium; epineurium binds the fascicles and carries vessels. Endomysium belongs to muscle.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "nerv-nerve-identify",
+    title: "Identify the tissue (cross-section, 400×)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["peripheral-nerve"],
+    specimenIds: ["hs-049"],
+    difficulty: "advanced",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-049",
+      answerMode: "choice",
+      prompt: "Which tissue is this, cut in cross-section?",
+      hints: [
+        "Zoom in on one small ring: is there a dot in its centre?",
+        "Compare the size of the rings with fat cells.",
+      ],
+      options: [
+        { id: "pn", text: "Peripheral nerve" },
+        fb(
+          CT.ad,
+          "Adipocytes are far larger and have no central dot; these small rings each surround an axon.",
+        ),
+        fb(
+          MUS.sm,
+          "Smooth muscle cut across shows solid pink profiles, some with nuclei, not clear rings.",
+        ),
+        fb(CT.dr, "Tendon cut across is solid pink collagen with few nuclei."),
+      ],
+      correct: "pn",
+      explanation:
+        "Each small clear ring with a central dot is a myelinated fibre: the axon in the middle, its dissolved myelin as the clear ring. Packed together they make a nerve fascicle.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "nerv-pacinian-locate-core",
+    title: "Find the inner core of the corpuscle",
+    neutralTitle: "Locate a structure",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["pacinian-corpuscle"],
+    specimenIds: ["hs-053"],
+    difficulty: "introductory",
+    capabilities: MICRO,
+    practice: true,
+    def: {
+      template: "identify_image_region",
+      specimenId: "hs-053",
+      prompt: "Mark the inner core, where the nerve ending lies.",
+      hints: ["Follow the rings inward until they stop."],
+      accepted: ["hs-053-core"],
+      candidates: ["hs-053-lamellae", "hs-053-core", "hs-053-capsule", "hs-053-adipose"],
+      wrongFeedback: {
+        "hs-053-lamellae": "These are lamellae. Keep following the rings inward to the centre.",
+        "hs-053-capsule": "This is the dense outer capsule. The nerve ending is at the centre.",
+        "hs-053-adipose": "That is fat outside the corpuscle.",
+      },
+      missFeedback: "Not on the core. Find the point that all the rings surround.",
+      explanation:
+        "The nerve ending runs through the inner core at the centre; the fluid-separated lamellae around it filter out slow pressure so the ending responds to vibration.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "nerv-pacinian-identify",
+    title: "Identify the structure",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "nervous-tissue",
+    topicIds: ["pacinian-corpuscle"],
+    specimenIds: ["hs-053"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-053",
+      answerMode: "choice",
+      prompt: "What is the large round structure in the middle of the field?",
+      hints: [
+        "Is there an open lumen in the centre, or is the centre solid?",
+        "The layers look like a sliced onion.",
+      ],
+      options: [
+        { id: "pc", text: "A lamellar (Pacinian) corpuscle" },
+        {
+          id: "nerve",
+          text: "A nerve fascicle",
+          feedback:
+            "A fascicle is packed with many small axon profiles, not rings around one centre.",
+        },
+        {
+          id: "artery",
+          text: "A muscular artery",
+          feedback: "An artery has an open lumen and a wall of smooth muscle.",
+        },
+        {
+          id: "osteon",
+          text: "An osteon",
+          feedback:
+            "Osteons are in mineralised bone and have a central canal with lacunae between the lamellae.",
+        },
+      ],
+      correct: "pc",
+      explanation:
+        "Dozens of thin concentric lamellae around a solid central core, among fat and connective tissue: a lamellar (Pacinian) corpuscle, a vibration receptor.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "cmp-sk-ca",
+    title: "Compare: skeletal vs cardiac muscle",
+    neutralTitle: "Compare two specimens",
+    tissueCategory: "muscle",
+    topicIds: ["skeletal-muscle", "cardiac-muscle"],
+    specimenIds: ["hs-040", "hs-042"],
+    difficulty: "introductory",
+    capabilities: ["dual-micrograph"],
+    practice: true,
+    def: {
+      template: "compare_tissues",
+      specimenA: "hs-040",
+      specimenB: "hs-042",
+      prompt: "For each observation, choose which specimen shows it: A, B, both or neither.",
+      hints: ["Zoom both to a similar digital zoom and compare where the nuclei sit."],
+      statements: [
+        { id: "s1", text: "Nuclei at the edge of the fibres" },
+        { id: "s2", text: "Nuclei in the middle of the cells" },
+        { id: "s3", text: "Cross-striations" },
+        { id: "s4", text: "Capillaries with red cells between the fibres" },
+        { id: "s5", text: "Long, unbranched fibres of even width" },
+        { id: "s6", text: "Spindle-shaped cells without striations" },
+      ],
+      answer: { s1: "a", s2: "b", s3: "both", s4: "b", s5: "a", s6: "neither" },
+      itemFeedback: {
+        s3: "Both are striated muscle; the striations are fainter in B.",
+        s4: "A was teased apart, which removes the capillaries; B shows them full of red cells.",
+      },
+      explanation:
+        "Both are striated. Skeletal fibres are long, even and unbranched with peripheral nuclei; cardiac cells branch, have central nuclei and are surrounded by a dense capillary network.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ cartilage comparison
+  act({
+    id: "cmp-hy-el",
+    title: "Compare: hyaline vs elastic cartilage",
+    neutralTitle: "Compare two specimens",
+    tissueCategory: "cartilage",
+    topicIds: ["hyaline-cartilage", "elastic-cartilage"],
+    specimenIds: ["hs-028", "hs-031"],
+    difficulty: "introductory",
+    capabilities: ["dual-micrograph"],
+    practice: true,
+    def: {
+      template: "compare_tissues",
+      specimenA: "hs-028",
+      specimenB: "hs-031",
+      prompt: "For each observation, choose which specimen shows it: A, B, both or neither.",
+      hints: ["Compare the matrix between the lacunae."],
+      statements: [
+        { id: "s1", text: "Chondrocytes in lacunae" },
+        { id: "s2", text: "Matrix that looks smooth and glassy" },
+        { id: "s3", text: "Matrix stained almost black by dense fibres" },
+        { id: "s4", text: "Perichondrium along the edge" },
+        { id: "s5", text: "Osteons with central canals" },
+      ],
+      answer: { s1: "both", s2: "a", s3: "b", s4: "both", s5: "neither" },
+      itemFeedback: {
+        s3: "B was stained for elastic fibres, which pack its matrix.",
+      },
+      explanation:
+        "Both are cartilages with chondrocytes in lacunae and a perichondrium. The matrix tells them apart: glassy in hyaline cartilage, full of elastic fibres in elastic cartilage. Osteons belong to bone.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ organs
+  act({
+    id: "org-skin-label",
+    title: "Label thin skin",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "organ-systems",
+    organSystem: "Integumentary",
+    topicIds: ["thin-skin"],
+    specimenIds: ["hs-052"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-052",
+      prompt: LABEL_PROMPT,
+      hints: ["Work from the surface downward."],
+      targets: [
+        { id: "t1", annotationId: "hs-052-corneum" },
+        { id: "t2", annotationId: "hs-052-ridge" },
+        { id: "t3", annotationId: "hs-052-papilla" },
+        { id: "t4", annotationId: "hs-052-reticular" },
+      ],
+      labels: [
+        { id: "sc", text: "Stratum corneum" },
+        { id: "epi", text: "Epidermis" },
+        { id: "pap", text: "Dermal papilla" },
+        { id: "ret", text: "Reticular dermis" },
+        { id: "hyp", text: "Hypodermis (fat)" },
+      ],
+      answer: { t1: "sc", t2: "epi", t3: "pap", t4: "ret" },
+      itemFeedback: {
+        t3: "The loose connective tissue rising between epidermal ridges is a dermal papilla.",
+      },
+      explanation:
+        "From the surface: flaky stratum corneum, living epidermis with ridges, dermal papillae of loose tissue between the ridges, and the dense reticular dermis below. The hypodermis lies deeper than this field.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "org-skin-identify",
+    title: "Identify the organ",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "organ-systems",
+    organSystem: "Integumentary",
+    topicIds: ["thin-skin"],
+    specimenIds: ["hs-052"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-052",
+      answerMode: "choice",
+      prompt: "Which organ is this?",
+      hints: [
+        "Is the surface layer made of dead, anucleate, flaky material?",
+        "How thick is that surface layer compared with the living epithelium?",
+      ],
+      options: [
+        { id: "thin", text: "Thin skin" },
+        {
+          id: "thick",
+          text: "Thick skin",
+          feedback:
+            "Thick skin has a very thick, compact stratum corneum, often thicker than the living layers.",
+        },
+        {
+          id: "oes",
+          text: "Oesophagus",
+          feedback:
+            "The oesophagus has non-keratinised epithelium: its surface cells keep their nuclei.",
+        },
+        {
+          id: "vag",
+          text: "Vagina",
+          feedback:
+            "The vagina is lined by non-keratinised epithelium, with no dead keratin layer.",
+        },
+      ],
+      correct: "thin",
+      explanation:
+        "A keratinised stratified squamous epithelium with only a thin, flaky cornified layer, over papillary and reticular dermis: thin skin.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "org-prostate-label",
+    title: "Label prostatic glands",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "organ-systems",
+    organSystem: "Male reproductive",
+    topicIds: ["prostate"],
+    specimenIds: ["hs-054"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-054",
+      prompt: LABEL_PROMPT,
+      hints: ["Start in the clear space of a gland and work outward."],
+      targets: [
+        { id: "t1", annotationId: "hs-054-lumen" },
+        { id: "t2", annotationId: "hs-054-epithelium" },
+        { id: "t3", annotationId: "hs-054-stroma" },
+      ],
+      labels: [
+        { id: "lum", text: "Gland lumen" },
+        { id: "epi", text: "Glandular epithelium" },
+        { id: "str", text: "Fibromuscular stroma" },
+        { id: "col", text: "Colloid" },
+      ],
+      answer: { t1: "lum", t2: "epi", t3: "str" },
+      explanation:
+        "Prostatic glands have irregular lumens shaped by infoldings, a lining of columnar secretory cells over basal cells, and a fibromuscular stroma. Colloid belongs to thyroid follicles.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "org-prostate-identify",
+    title: "Identify the organ (glands in stroma)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "organ-systems",
+    organSystem: "Male reproductive",
+    topicIds: ["prostate"],
+    specimenIds: ["hs-054"],
+    difficulty: "advanced",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-054",
+      answerMode: "choice",
+      prompt: "Which organ is this?",
+      hints: [
+        "Look at the shape of the gland lumens.",
+        "What is the tissue between the glands made of?",
+      ],
+      options: [
+        { id: "pro", text: "Prostate" },
+        {
+          id: "thy",
+          text: "Thyroid gland",
+          feedback:
+            "Thyroid follicles are round, filled with pink colloid and packed closely with little stroma.",
+        },
+        {
+          id: "sv",
+          text: "Seminal vesicle",
+          feedback:
+            "The seminal vesicle has a much more elaborately folded mucosa around one large lumen.",
+        },
+        {
+          id: "col",
+          text: "Colon",
+          feedback:
+            "Colonic crypts are straight tubes full of goblet cells, in lamina propria rather than fibromuscular stroma.",
+        },
+      ],
+      correct: "pro",
+      explanation:
+        "Glands with irregular, infolded lumens and a two-layered lining, set in abundant fibromuscular stroma: the prostate.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "org-colon-label",
+    title: "Label the colonic mucosa",
+    neutralTitle: "Label a micrograph",
+    tissueCategory: "organ-systems",
+    organSystem: "Digestive",
+    topicIds: ["colon"],
+    specimenIds: ["hs-055"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "label_micrograph",
+      specimenId: "hs-055",
+      prompt: LABEL_PROMPT,
+      hints: ["Rings with a small central opening are glands cut across."],
+      targets: [
+        { id: "t1", annotationId: "hs-055-crypt" },
+        { id: "t2", annotationId: "hs-055-aggregate" },
+        { id: "t3", annotationId: "hs-055-surface" },
+        { id: "t4", annotationId: "hs-055-muscle" },
+      ],
+      labels: [
+        { id: "cr", text: "Crypt cut across" },
+        { id: "lym", text: "Lymphoid aggregate" },
+        { id: "ep", text: "Surface epithelium" },
+        { id: "sm", text: "Smooth muscle" },
+        { id: "vil", text: "Villus" },
+      ],
+      answer: { t1: "cr", t2: "lym", t3: "ep", t4: "sm" },
+      itemFeedback: {
+        t2: "This dense mass of small dark cells is a lymphoid aggregate.",
+      },
+      explanation:
+        "The colonic mucosa is flat — no villi — with closely packed crypts, a surface epithelium and lymphoid aggregates; strands of smooth muscle lie nearby.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "org-colon-identify",
+    title: "Identify the organ (low magnification)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "organ-systems",
+    organSystem: "Digestive",
+    topicIds: ["colon"],
+    specimenIds: ["hs-055"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-055",
+      answerMode: "choice",
+      prompt: "Which part of the digestive tract is this?",
+      hints: [
+        "Does the surface carry finger-like projections, or is it flat?",
+        "Look at the glands cut across: straight tubes evenly packed?",
+      ],
+      options: [
+        { id: "col", text: "Colon (large intestine)" },
+        {
+          id: "si",
+          text: "Small intestine",
+          feedback:
+            "The small intestine has villi projecting into the lumen; this surface is flat.",
+        },
+        {
+          id: "sto",
+          text: "Stomach",
+          feedback:
+            "The stomach has gastric pits leading into glands with parietal and chief cells.",
+        },
+        {
+          id: "oes",
+          text: "Oesophagus",
+          feedback: "The oesophagus is lined by stratified squamous epithelium, not glands.",
+        },
+      ],
+      correct: "col",
+      explanation:
+        "A flat mucosa with straight, evenly packed crypts and a lymphoid aggregate: the colon.",
+      completion: C,
+    },
+  }),
+
+  // ================================================================ new epithelial alternatives
+  act({
+    id: "cub-identify-medulla",
+    title: "Identify the epithelium (renal medulla)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "epithelium",
+    topicIds: ["simple-cuboidal"],
+    specimenIds: ["hs-059"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-059",
+      answerMode: "choice",
+      prompt: "Which epithelium lines these tubules?",
+      hints: [
+        "Count the cell layers around one lumen.",
+        "Compare cell height with width, and look at the nuclear shape.",
+      ],
+      options: [
+        EP.cub,
+        fb(
+          EP.col,
+          "These cells are about as tall as wide, with round nuclei — not clearly taller.",
+        ),
+        fb(EP.sq, "These cells are far too tall to be squamous."),
+        fb(EP.tr, "Each lumen is lined by a single layer of cells."),
+      ],
+      correct: "cub",
+      explanation:
+        "One layer of cells about as tall as they are wide, with round central nuclei, around each lumen: simple cuboidal epithelium.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-identify-ileum",
+    title: "Identify the epithelium (ileum)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "epithelium",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-056"],
+    difficulty: "introductory",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-056",
+      answerMode: "choice",
+      prompt: "Which epithelium covers this villus?",
+      hints: [
+        "Compare cell height with width.",
+        "Are the nuclei at one level or scattered at several heights?",
+      ],
+      options: [
+        EP.col,
+        fb(EP.ps, "The nuclei form one row near the base, and there are no cilia."),
+        fb(EP.cub, "These cells are clearly taller than they are wide."),
+        fb(EP.tr, "One layer of cells covers the villus."),
+      ],
+      correct: "col",
+      explanation:
+        "Tall cells in a single layer, with elongated nuclei in one row and goblet cells among them: simple columnar epithelium of the intestine.",
+      completion: C,
+    },
+  }),
+  act({
+    id: "col-identify-endometrium",
+    title: "Identify the epithelium (endometrium)",
+    neutralTitle: "Identify the tissue",
+    tissueCategory: "epithelium",
+    topicIds: ["simple-columnar"],
+    specimenIds: ["hs-057"],
+    difficulty: "intermediate",
+    capabilities: ["micrograph"],
+    practice: true,
+    def: {
+      template: "identify_tissue",
+      specimenId: "hs-057",
+      answerMode: "choice",
+      prompt: "Which epithelium lines the surface of this organ?",
+      hints: [
+        "Look along the surface, away from where the gland dips down.",
+        "Count the layers, then compare cell height with width.",
+      ],
+      options: [
+        EP.col,
+        fb(EP.cub, "These cells are clearly taller than they are wide."),
+        fb(
+          EP.ps,
+          "Along the surface the nuclei form one row; crowding only appears where the gland is cut obliquely.",
+        ),
+        fb(EP.sq, "These cells are tall, not flattened."),
+      ],
+      correct: "col",
+      explanation:
+        "A single row of tall cells with elongated nuclei: simple columnar epithelium — here without goblet cells or a striated border, as in the endometrium.",
+      completion: C,
+    },
+  }),
+];

@@ -1,4 +1,5 @@
 import type { TopicDef } from "../schema";
+import { TISSUE_TOPICS } from "./topics-tissues";
 
 const REFS = ["ross-pawlina", "junqueira-mescher", "wheater"];
 
@@ -381,4 +382,5 @@ export const TOPICS: TopicDef[] = [
     thumbnailSpecimenId: "hs-015",
     sourceIds: REFS,
   },
+  ...TISSUE_TOPICS,
 ];

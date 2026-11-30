@@ -12,7 +12,14 @@ import {
 } from "lucide-react";
 import { initialAttempt } from "../../pathways/engine/lifecycle";
 import type { MicroscopyActivityDef } from "../../pathways/engine/types";
-import { ACTIVITY_LIST, derivativesOf, getSpecimen, getTopic, TOPIC_LIST } from "../content";
+import {
+  ACTIVITY_LIST,
+  derivativesOf,
+  getSpecimen,
+  getTopic,
+  GROUPS,
+  TOPIC_LIST,
+} from "../content";
 import { displayPolicy } from "../policy";
 import { buildPracticeSession, outcomeOf, practicePool, summarisePractice } from "../practice";
 import { TEMPLATE_LABEL, type HistologyActivity } from "../schema";
@@ -104,24 +111,33 @@ export function HistologyPractice({ initialTopics }: { initialTopics: string[] }
             stop whenever you like — nothing is scored or saved.
           </p>
           <h3 className="hl-h3">Topics</h3>
-          <div className="hl-check-grid">
-            {TOPIC_LIST.map((t) => (
-              <label key={t.id} className="hl-check">
-                <input
-                  type="checkbox"
-                  checked={topics.includes(t.id)}
-                  onChange={() =>
-                    setTopics((x) =>
-                      x.includes(t.id) ? x.filter((y) => y !== t.id) : [...x, t.id],
-                    )
-                  }
-                />
-                {t.title}
-              </label>
-            ))}
-          </div>
+          {GROUPS.map((g) => {
+            const groupTopics = TOPIC_LIST.filter((t) => t.groupId === g.id);
+            if (!groupTopics.length) return null;
+            return (
+              <fieldset key={g.id} className="hl-check-group">
+                <legend className="hl-basis">{g.title}</legend>
+                <div className="hl-check-grid">
+                  {groupTopics.map((t) => (
+                    <label key={t.id} className="hl-check">
+                      <input
+                        type="checkbox"
+                        checked={topics.includes(t.id)}
+                        onChange={() =>
+                          setTopics((x) =>
+                            x.includes(t.id) ? x.filter((y) => y !== t.id) : [...x, t.id],
+                          )
+                        }
+                      />
+                      {t.title}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            );
+          })}
           <p className="hl-basis" style={{ marginTop: 6 }}>
-            No topic selected = all epithelial topics.
+            No topic selected = all topics.
           </p>
           <h3 className="hl-h3">Activity types</h3>
           <div className="hl-check-grid">

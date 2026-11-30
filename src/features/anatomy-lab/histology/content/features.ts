@@ -1,4 +1,5 @@
 import type { FeatureDef } from "../schema";
+import { TISSUE_FEATURES } from "./features-tissues";
 
 /** Canonical microscopic structures and features (general descriptions, not specimen claims). */
 export const FEATURES: FeatureDef[] = [
@@ -259,4 +260,5 @@ export const FEATURES: FeatureDef[] = [
     scale: "tissue",
     description: "A fold of epithelium over a connective-tissue core projecting into a lumen.",
   },
+  ...TISSUE_FEATURES,
 ];

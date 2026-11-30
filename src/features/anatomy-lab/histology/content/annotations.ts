@@ -2,6 +2,7 @@
 // verified by overlay rendering; awaiting histologist review. Coordinates are normalised to each
 // asset's canonical frame (see geometry.ts). Regenerate only by editing and re-verifying.
 import type { AnnotationDef } from "../schema";
+import { TISSUE_ANNOTATIONS } from "./annotations-tissues";
 
 const AUTHOR = "Medley content team (AI-drafted)";
 const PROVENANCE = "Hand-placed on the v1 frame from gridded crops; verified by overlay render.";
@@ -2054,4 +2055,5 @@ export const ANNOTATIONS: AnnotationDef[] = [
     provenance: PROVENANCE,
     reviewStatus: "draft",
   },
+  ...TISSUE_ANNOTATIONS,
 ];

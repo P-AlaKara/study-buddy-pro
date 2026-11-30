@@ -138,7 +138,8 @@ export function AnatomyLabHome() {
             </h2>
             <p className="mt-1 text-sm text-ink-soft">
               Pan and zoom real micrographs, explore annotated structures, compare tissues side by
-              side and practise recognising them. Starting with epithelium.
+              side and practise recognising them — from epithelia, connective tissues, muscle and
+              nerve to a first set of organs.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">

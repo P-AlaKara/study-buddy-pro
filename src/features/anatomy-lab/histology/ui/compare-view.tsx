@@ -16,6 +16,7 @@ import {
   getSpecimen,
   getTopic,
   SPECIMEN_LIST,
+  specimensByGroup,
 } from "../content";
 import { displayPolicy } from "../policy";
 import type { ComparisonDef } from "../schema";
@@ -176,10 +177,14 @@ export function CompareView(p: Props) {
                 value={id}
                 onChange={(e) => (side === "a" ? setA(e.target.value) : setB(e.target.value))}
               >
-                {SPECIMEN_LIST.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.title}
-                  </option>
+                {specimensByGroup().map(({ group, specimens }) => (
+                  <optgroup key={group.id} label={group.title}>
+                    {specimens.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.title}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             </label>

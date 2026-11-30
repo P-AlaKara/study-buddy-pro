@@ -4,9 +4,11 @@ A virtual-microscopy lab for normal histology. The micrograph is the centre of e
 students observe, investigate, identify, compare, explain and recall tissue morphology on real,
 individually licensed specimens with annotations.
 
-> **Status: published — expert review still needed.** The epithelial pilot is live for students,
-> but every annotation, explanation, hint and answer was drafted with AI assistance and has **not**
-> had histologist review. It was published ahead of review on purpose; a proper review pipeline
+> **Status: published — expert review still needed.** The epithelial pilot (2026-11-28) and the
+> tissue expansion (2026-11-29: connective tissue, cartilage, bone, blood, muscle, nervous tissue
+> and three organs — see [Expansion](#expansion-2026-11-29)) are live for students, but every
+> annotation, explanation, hint and answer was drafted with AI assistance and has **not** had
+> histologist review. It was published ahead of review on purpose; a proper review pipeline
 > will come later. Review status stays recorded on every record (`reviewStatus: "draft"`) and is
 > kept out of the student interface. Asset rights were checked against each source page (see
 > [Media rights](#media-rights)) and the rights gate still applies.
@@ -184,13 +186,20 @@ images are used; NC/ND licences are excluded by the gate (`licences.ts`). The re
 source URLs, creators, SHA-1s, licences and modifications is `content/assets.ts`; the pipeline
 input is `scripts/histology/assets.json`.
 
-| Source                                               | Images | Licence      | How verified                                                    |
-| ---------------------------------------------------- | -----: | ------------ | --------------------------------------------------------------- |
-| BCC Bioscience Image Library (Flickr 146824358@N03)  |     11 | CC0 1.0      | Per-photo Flickr licence field (licence id 9) + collection page |
-| Wikimedia Commons — Ed Uthman (renal corpuscle, PAS) |      1 | CC BY-SA 2.0 | Commons file page licence via MediaWiki API                     |
-| Wikimedia Commons — Echinaceapallida (3 epithelia)   |      3 | CC BY-SA 4.0 | Commons file page licence via MediaWiki API                     |
-| Wikimedia Commons — Lorenzo Apolloni (oesophagus)    |      1 | CC BY 4.0    | Commons file page licence via MediaWiki API                     |
-| Wikimedia Commons — Assassin3577 (airway)            |      1 | CC BY-SA 3.0 | Commons file page licence via MediaWiki API                     |
+| Source                                                          | Images | Licence      | How verified                                                    |
+| --------------------------------------------------------------- | -----: | ------------ | --------------------------------------------------------------- |
+| BCC Bioscience Image Library (Flickr 146824358@N03)             |     45 | CC0 1.0      | Per-photo Flickr licence field (licence id 9) + collection page |
+| Wikimedia Commons — Mikael Häggström (6 normal-tissue images)   |      6 | CC0 1.0      | Commons file page licence via MediaWiki API                     |
+| Wikimedia Commons — Ed Uthman (renal corpuscle, PAS)            |      1 | CC BY-SA 2.0 | Commons file page licence via MediaWiki API                     |
+| Wikimedia Commons — Echinaceapallida (3 epithelia)              |      3 | CC BY-SA 4.0 | Commons file page licence via MediaWiki API                     |
+| Wikimedia Commons — Lorenzo Apolloni (oesophagus)               |      1 | CC BY 4.0    | Commons file page licence via MediaWiki API                     |
+| Wikimedia Commons — Assassin3577 (airway)                       |      1 | CC BY-SA 3.0 | Commons file page licence via MediaWiki API                     |
+| Wikimedia Commons — M. Gebauer (ileum, cropped)                 |      1 | CC BY-SA 4.0 | Commons file page licence via MediaWiki API                     |
+| Wikimedia Commons — “Pathologist without beard” (renal medulla) |      1 | CC BY 4.0    | Commons file page licence via MediaWiki API                     |
+
+Media added on 2026-11-29 live in `content/assets-expansion.ts`. Crops: the ileum (signature in
+the corner, CC BY-SA so the adaptation is shared alike) and the Häggström skin photo (dark mark on
+the top edge).
 
 Investigated but **not ingested**: AAA Virtual Microscopy Database (discovery only; access is not
 a redistribution right) and University of Michigan Histology (terms do not grant commercial
@@ -246,7 +255,7 @@ pipeline exists, a reviewer should:
 
 ## QA
 
-- `npm run test:histology` — 30 tests: content validation on the real catalogue; validator
+- `npm run test:histology` — 31 tests (no reused source image, a practice item for every topic, plus): content validation on the real catalogue; validator
   rejections (duplicates, broken refs, crossing polygons, version mismatches, NC/pending rights,
   missing attribution, missing answers/feedback, unresolvable or
   invisible targets, invalid comparisons, prompt/hint leaks); geometry (point-in-polygon, concave
@@ -264,6 +273,9 @@ pipeline exists, a reviewer should:
   (error card, retry), specimen without annotations, unknown comparison and topic; labelling by
   select-then-place and menus; spot-the-error on the image; guide cards; classify gallery; guided
   comparison highlights; storage empty after practice.
+- 2026-11-29 expansion, same harness: landing page with all live groups, topic page (compact bone),
+  microscope on new annotated specimens (skin, cardiac), a locate activity (neutrophil) with names
+  hidden, and the grouped practice set-up at 390 px. The histology content chunk is now ≈ 83 KB gz.
 - Measured baselines (production build, local server, cache disabled, headless Chrome with
   software rendering — real GPUs will be faster): catalogue ready 1.6 s (JS 125 KB gz, CSS 46 KB,
   thumbnails ≈ 260 KB lazy); first specimen view 0.36–0.6 s (preview 280 KB + list icons 81 KB);
@@ -272,12 +284,58 @@ pipeline exists, a reviewer should:
   slow network (150 ms, 200 KB/s): first view 2.4 s, full image 5.5 s (preview stays usable).
   Not measured: a physical low-end phone.
 
+## Expansion (2026-11-29)
+
+Sourced from an external shortlist of ~79 Commons links (most entries arrived without URLs, so
+each was traced to its Commons file; BCC files were then fetched from Flickr and re-verified
+there). Everything is AI-drafted and unreviewed, like the pilot.
+
+| Group             | New topics (reference specimen · annotations)                                                                                                                                           |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Connective tissue | Loose areolar (spread, 4) · adipose (3) · reticular (silver, 3) · dense regular (tendon, 3) · dense irregular (elastic-stained dermis, 4)                                               |
+| Cartilage         | Hyaline (5) · elastic (4) · fibrocartilage (3)                                                                                                                                          |
+| Bone              | Compact bone (ground section, 4)                                                                                                                                                        |
+| Blood             | Peripheral blood smear (Wright's, 5)                                                                                                                                                    |
+| Muscle            | Skeletal (teased, 4) · cardiac (5) · smooth (3)                                                                                                                                         |
+| Nervous tissue    | Motor neuron (spinal cord smear, 4) · peripheral nerve (5) · Pacinian corpuscle (5)                                                                                                     |
+| Organs            | Thin skin (6) · prostate (3) · colon with lymphoid aggregate (4)                                                                                                                        |
+| Epithelium        | New alternatives only: renal medulla and ovarian surface (cuboidal), ileum and endometrium (columnar), a second BCC slide for pseudostratified (400×, cilia not resolved — not claimed) |
+
+Totals now: 25 topics, 59 specimens (45 BCC + 14 Commons), 148 annotations, 6 guides,
+6 comparisons (new: skeletal vs cardiac, hyaline vs elastic), 90 activities. Nine topics have only
+one independent preparation (validator warning, printed by the tests).
+
+**Duplicates not ingested.** The shortlist's BCC epithelial entries ("simple cuboidal specimen 1–3",
+etc.) are other photos of the six BCC slides already used by the pilot, so they would add no
+independent preparation; only one new BCC slide (the cartilage slide's epithelium) was added. The
+"respiratory: pseudostratified" and "cardiovascular: cardiac muscle" entries are cross-listings of
+the same files.
+
+**Rejected from the shortlist** (licence fine, content not): “Normal adult kidney” and “Normal
+pediatric kidney” (ultrasound images, not histology); “Spleen sample” (photo of a fish being
+sampled at sea); “Normal HandE.JPG” (217 × 159 px); “Epidermis histology 2014” (labels burned into
+an eyepiece photo); “2415 Histology of StomachN” (labelled OpenStax drawing); “Microscopic
+Histological Sample of the Human Colon” (vignetted eyepiece shot, 641 px); “Histological section of
+the large intestine (colon)” (out of focus); “Histology of liver tissue from a gallbladder
+resection” (liver surface by the gallbladder bed, no lobular landmarks — not a normal reference);
+“Cytology of benign follicular epithelial cells” (Pap-stained cytology with stated nuclear
+pleomorphism); “Immunohistochemistry of CD10 in normal tonsil” (IHC, outside normal routine
+histology). From BCC itself, “Intercalated Discs in Cardiac Muscle” was rejected because the discs
+are not discernible.
+
+**Not claimed where the image doesn't show it:** intercalated discs, nodes of Ranvier, cilia on the
+new pseudostratified field, the striated border on the ileum, single isogenous groups, platelets.
+Organs the source does not name are recorded as "not stated" with the appearance-based reading in
+the limitations.
+
 ## Authoring a specimen, topic or activity
 
 1. Verify the image's licence on its own page; reject NC/ND and anything unverifiable.
 2. Add it to `scripts/histology/assets.json` (neutral id, URL, SHA-1, size, optional crop), run
-   `python3 scripts/histology/build_derivatives.py`, and add its rights record to
-   `content/assets.ts`.
+   `python3 scripts/histology/build_derivatives.py --only <new ids>` (add `--originals DIR` with
+   files named `<asset-id>.<ext>` to avoid re-downloading; Commons rate-limits hard), and add its
+   rights record to `content/assets.ts` / `assets-expansion.ts`. With `--only`, the other assets'
+   entries are rebuilt from the WebP files already on disk.
 3. Add a `SpecimenDef` (topic tags, basis of every fact, visible features, limitations) and
    annotations on that asset version; bump the asset version (and re-author) if the frame changes.
 4. Add guides, comparisons and activities; locate tasks must annotate every instance of their
