@@ -25,6 +25,7 @@ import {
   RIGHT_ANCHORS,
   RIGHT_LANDMARKS,
 } from "../src/features/anatomy-lab/pathways/content/anchors";
+import type { SceneConfig } from "../src/features/anatomy-lab/pathways/schema";
 import { PATHWAY_SOURCES } from "../src/features/anatomy-lab/pathways/content/sources";
 import { DIAGRAMS } from "../src/features/anatomy-lab/pathways/diagrams";
 import { validateModule, validatePathway } from "../src/features/anatomy-lab/pathways/editorial";
@@ -86,6 +87,7 @@ import {
 } from "../src/features/anatomy-lab/pathways/progress/store";
 import {
   configureScene,
+  displayName,
   guidedLabelSpecs,
   lessonScene,
   markerSpecs,
@@ -95,7 +97,12 @@ import {
   sideStructures,
 } from "../src/features/anatomy-lab/pathways/scene-config";
 import { requiredStructures, viewPolicy } from "../src/features/anatomy-lab/pathways/session";
-import { STAGES, type ModuleDef, type StepDef } from "../src/features/anatomy-lab/pathways/schema";
+import {
+  isAuthoredModule,
+  STAGES,
+  type ModuleDef,
+  type StepDef,
+} from "../src/features/anatomy-lab/pathways/schema";
 import { anchorNeeds } from "../src/features/anatomy-lab/pathways/anchor-needs";
 import { anchorComputer } from "./anatomy-pathways/anchor-lib";
 
@@ -132,6 +139,29 @@ const run = (def: ActivityDef, ...actions: AttemptAction[]): AttemptState => {
 };
 const respond = (response: Response): AttemptAction => ({ type: "respond", response });
 const ownId = (name: string) => catalog.byName.get(name.toLowerCase())!;
+/** Every authored module of the Lower Limb pathway (the pilot `M` is one of them). */
+const MODULES = LOWER_LIMB.modules.filter(isAuthoredModule);
+const stepsOf = (m: ModuleDef) =>
+  m.stages.flatMap((s) => s.steps.map((step) => ({ stage: s.key, step })));
+const editorialCtx = {
+  hasStructure: (id: string) => sideParts(catalog, id, "right").length > 0,
+  hasRecordSection: (id: string, sec: string) =>
+    !!(RECORDS.get(id)?.facts as Record<string, unknown> | undefined)?.[sec],
+};
+/** Every scene a module shows: step visuals, reveal layers and camera stops, keyed as anchors are. */
+function scenesOf(m: ModuleDef): { key: string; scene: SceneConfig }[] {
+  const out: { key: string; scene: SceneConfig }[] = [];
+  for (const { step: s } of stepsOf(m)) {
+    if (s.visual.kind === "scene") out.push({ key: s.id, scene: s.visual.scene });
+    const a = s.activity;
+    if (a.template === "guided_reveal")
+      for (const l of a.layers)
+        if (l.visual.kind === "scene") out.push({ key: `${s.id}#${l.id}`, scene: l.visual.scene });
+    if (a.template === "guided_camera_step")
+      for (const st of a.stops) out.push({ key: `${s.id}#${st.id}`, scene: st.scene });
+  }
+  return out;
+}
 
 // ------------------------------------------------------------------------------ geometry helpers
 
@@ -186,95 +216,146 @@ test("the catalogue lists all seven pathway categories; only Lower Limb is avail
   }
 });
 
-test("Lower Limb has the seven-module sequence; only the pilot is authored", () => {
+test("Lower Limb has the seven-module sequence, every module authored and published", () => {
+  const ids = [
+    "gluteal-posterior-thigh",
+    "femoral-triangle",
+    "adductor-canal-medial-thigh",
+    "hip-joint",
+    "popliteal-fossa-knee",
+    "leg-compartments",
+    "ankle-foot",
+  ];
   assert.deepEqual(
     LOWER_LIMB.modules.map((m) => m.id),
-    [
-      "gluteal-posterior-thigh",
-      "femoral-triangle",
-      "adductor-canal-medial-thigh",
-      "hip-joint",
-      "popliteal-fossa-knee",
-      "leg-compartments",
-      "ankle-foot",
-    ],
+    ids,
   );
+  assert.deepEqual(
+    MODULES.map((m) => m.id),
+    ids,
+    "no planned placeholders remain",
+  );
+  assert.equal(LOWER_LIMB.status, "published");
+  for (const m of MODULES) {
+    assert.equal(findModule("lower-limb", m.id), m);
+    assert.equal(m.status, "published", m.id);
+    assert.equal(m.side, "right", m.id);
+    assert.ok(/^\d+\.\d+\.\d+$/.test(m.version), m.id);
+  }
   assert.equal(findModule("lower-limb", "femoral-triangle"), M);
-  assert.equal(findModule("lower-limb", "hip-joint"), undefined);
-  assert.equal(nextModule("lower-limb", "femoral-triangle"), undefined);
+  ids.slice(0, -1).forEach((id, i) => assert.equal(nextModule("lower-limb", id)?.id, ids[i + 1]));
+  assert.equal(nextModule("lower-limb", "ankle-foot"), undefined);
   assert.equal(findPathway("nope"), undefined);
 });
 
-test("the pilot module passes editorial validation with real catalogue resolution", () => {
-  const report = validateModule(M, {
-    hasStructure: (id) => sideParts(catalog, id, "right").length > 0,
-    hasRecordSection: (id, sec) =>
-      !!(RECORDS.get(id)?.facts as Record<string, unknown> | undefined)?.[sec],
-  });
-  assert.deepEqual(report.errors, [], JSON.stringify(report.errors, null, 2));
-  assert.deepEqual(
-    report.issues.filter((i) => i.level === "warning"),
-    [],
-    JSON.stringify(report.issues, null, 2),
-  );
-  assert.equal(report.comprehensive, true);
-  // Not publishable until medical review, reviewed sources and reviewed diagrams exist.
-  assert.equal(report.publishable, false);
-  assert.ok(report.blockers.some((b) => /Medical review/.test(b)));
-  assert.equal(M.status, "draft", "the pilot must stay draft until it is publishable");
+test("every module passes editorial validation with real catalogue resolution", () => {
+  for (const m of MODULES) {
+    const report = validateModule(m, editorialCtx);
+    assert.deepEqual(report.errors, [], `${m.id}: ${JSON.stringify(report.errors, null, 2)}`);
+    assert.deepEqual(
+      report.issues.filter((i) => i.level === "warning"),
+      [],
+      `${m.id}: ${JSON.stringify(report.issues, null, 2)}`,
+    );
+    assert.equal(report.comprehensive, true, m.id);
+    // Published ahead of expert review: review status stays visible to authors, never as an error.
+    assert.ok(
+      report.unreviewed.some((u) => /Medical review/.test(u)),
+      `${m.id} reports outstanding review`,
+    );
+    assert.equal(m.review.medical, "not-started", `${m.id} is not claimed as reviewed`);
+  }
   assert.equal(validatePathway(LOWER_LIMB).issues.length, 0);
+  assert.equal(validatePathway(LOWER_LIMB).modules.length, 7);
 });
 
-test("the module has 3–8 objectives, four stages, and every objective is taught and tested", () => {
-  assert.ok(M.objectives.length >= 3 && M.objectives.length <= 8);
-  assert.deepEqual(
-    M.stages.map((s) => s.key),
-    STAGES,
-  );
-  for (const o of M.objectives) {
-    assert.ok(
-      M.stages[0]!.steps.some((s) => s.objectiveIds.includes(o.id)),
-      `${o.id} taught`,
+test("every module has 3–8 objectives, four stages, and every objective is taught and tested", () => {
+  for (const m of MODULES) {
+    assert.ok(m.objectives.length >= 3 && m.objectives.length <= 8, m.id);
+    assert.deepEqual(
+      m.stages.map((s) => s.key),
+      STAGES,
     );
+    const test = m.stages.find((s) => s.key === "test")!.steps;
+    for (const o of m.objectives) {
+      assert.ok(
+        m.stages[0]!.steps.some((s) => s.objectiveIds.includes(o.id)),
+        `${m.id} ${o.id} taught`,
+      );
+      assert.ok(
+        test.some((s) => s.objectiveIds.includes(o.id)),
+        `${m.id} ${o.id} tested`,
+      );
+    }
+    assert.ok(test.length >= 5 && test.length <= 12, m.id);
+    // Discover covers six units A–F.
+    const units = new Set(m.stages[0]!.steps.map((s) => s.unit?.[0]));
+    assert.deepEqual([...units].sort(), ["A", "B", "C", "D", "E", "F"], m.id);
+    for (const stage of m.stages) assert.ok(stage.steps.length > 0, `${m.id} ${stage.key}`);
   }
-  const test = M.stages.find((s) => s.key === "test")!.steps;
-  assert.ok(test.length >= 5 && test.length <= 12);
-  // Discover covers the six required units A–F.
-  const units = new Set(M.stages[0]!.steps.map((s) => s.unit?.[0]));
-  assert.deepEqual([...units].sort(), ["A", "B", "C", "D", "E", "F"]);
 });
 
 test("Interact uses at least three distinct interactive types and no conventional MCQs", () => {
-  const types = new Set(
-    M.stages.find((s) => s.key === "interact")!.steps.map((s) => s.activity.template),
-  );
-  assert.ok(types.size >= 3);
-  assert.ok(!types.has("single_choice") && !types.has("multi_choice"));
-  for (const t of [
-    "unlabel_3d",
-    "assemble_scene",
-    "order_items",
-    "categorize_items",
-    "match_pairs",
-    "identify_3d",
-    "orientation_challenge",
-    "label_anchors",
-  ])
-    assert.ok(types.has(t as never), `interact includes ${t}`);
+  for (const m of MODULES) {
+    const types = new Set(
+      m.stages.find((s) => s.key === "interact")!.steps.map((s) => s.activity.template),
+    );
+    assert.ok(types.size >= 3, m.id);
+    assert.ok(!types.has("single_choice") && !types.has("multi_choice"), m.id);
+    for (const t of [
+      "unlabel_3d",
+      "assemble_scene",
+      "order_items",
+      "categorize_items",
+      "match_pairs",
+      "identify_3d",
+      "orientation_challenge",
+      "label_anchors",
+    ])
+      assert.ok(types.has(t as never), `${m.id} interact includes ${t}`);
+  }
 });
 
+/** Texts that would give a retrieval item's answer away if they appeared in its outline title. */
+function answerTexts(a: ActivityDef): string[] {
+  switch (a.template) {
+    case "identify_3d":
+    case "unlabel_3d":
+      return [
+        displayName(catalog, a.target).replace(/^(right|left) /i, ""),
+        ...("accepted" in a ? a.accepted : []),
+      ];
+    case "single_choice":
+      return [a.options.find((o) => o.id === a.correct)!.text];
+    case "identify_image_region": {
+      const shape = DIAGRAMS.get(a.diagramId)!.shapes.find((x) => x.id === a.target)!;
+      return shape.label ? [shape.label] : [];
+    }
+    default:
+      return [];
+  }
+}
+
 test("Test Yourself varies formats and never leaks answers before submission", () => {
-  const test = M.stages.find((s) => s.key === "test")!.steps;
-  assert.ok(new Set(test.map((s) => s.activity.template)).size >= 6);
-  for (const s of test) {
-    assert.equal(s.activity.completion, "submitted", s.id);
-    assert.ok(
-      s.neutralTitle && !/artery|vein|nerve|sartorius|adductor|canal/i.test(s.neutralTitle),
-      s.id,
-    );
-    assert.ok(s.reviewStepId, `${s.id} links to a learning step`);
-    if (s.visual.kind === "scene") assert.equal(s.visual.scene.labels, "none", s.id);
-    else assert.equal(s.visual.labels, false, s.id);
+  const pilot = M.stages.find((s) => s.key === "test")!.steps;
+  for (const s of pilot)
+    assert.ok(!/artery|vein|nerve|sartorius|adductor|canal/i.test(s.neutralTitle ?? ""), s.id);
+  for (const m of MODULES) {
+    const test = m.stages.find((s) => s.key === "test")!.steps;
+    assert.ok(new Set(test.map((s) => s.activity.template)).size >= 6, m.id);
+    for (const s of test) {
+      const where = `${m.id}/${s.id}`;
+      assert.equal(s.activity.completion, "submitted", where);
+      assert.match(s.neutralTitle ?? "", /^Item \d+ · \S/, where);
+      for (const t of answerTexts(s.activity))
+        assert.ok(
+          !s.neutralTitle!.toLowerCase().includes(t.toLowerCase()),
+          `${where}: neutral title names the answer (${t})`,
+        );
+      assert.ok(s.reviewStepId && s.concept, `${where} links to a learning step`);
+      if (s.visual.kind === "scene") assert.equal(s.visual.scene.labels, "none", where);
+      else assert.equal(s.visual.labels, false, where);
+    }
   }
 });
 
@@ -299,9 +380,25 @@ test("editorial validation rejects leaks, broken answers and false publication c
     validateModule(broken).errors.some((e) => /Correct option does not exist/.test(e.message)),
   );
 
-  const published = clone();
-  published.status = "published";
-  assert.ok(validateModule(published).errors.some((e) => /Marked published/.test(e.message)));
+  // Expert review is informational: a published, unreviewed module has no errors…
+  const unreviewed = clone();
+  assert.equal(unreviewed.status, "published");
+  assert.deepEqual(validateModule(unreviewed).errors, []);
+  assert.ok(validateModule(unreviewed).unreviewed.length > 0);
+  // …but rights and asset verification still gate publication.
+  const unverified = clone();
+  unverified.review.assetsVerified = false;
+  assert.ok(validateModule(unverified).errors.some((e) => /asset mappings/.test(e.message)));
+  const rights = clone();
+  rights.review.mediaRightsDocumented = false;
+  assert.ok(validateModule(rights).errors.some((e) => /media rights/.test(e.message)));
+
+  // A landmark label must sit on the bone the landmark belongs to.
+  const wrongBone = clone();
+  const tour = wrongBone.stages[0]!.steps.find((s) => s.id === "d-orient-tour")!;
+  if (tour.activity.template !== "guided_camera_step") throw new Error();
+  tour.activity.stops[1]!.scene.guidedLabels = [{ id: "FMA16585", landmark: "greaterTrochanter" }];
+  assert.ok(validateModule(wrongBone).errors.some((e) => /belongs to FMA9611/.test(e.message)));
 
   const missing = clone();
   missing.coverage["lymphatic-drainage"] = { status: "unavailable", essential: true, reason: "x" };
@@ -317,7 +414,7 @@ test("editorial validation rejects leaks, broken answers and false publication c
 });
 
 test("sources are traceable with licences; diagrams are original, documented drafts", () => {
-  for (const id of M.sourceIds) {
+  for (const id of new Set(MODULES.flatMap((m) => m.sourceIds))) {
     const s = PATHWAY_SOURCES[id]!;
     assert.ok(s.title && s.author && s.license && s.usage, id);
     assert.equal(s.reviewStatus, "unreviewed", "no source is claimed as reviewed");
@@ -340,22 +437,48 @@ test("sources are traceable with licences; diagrams are original, documented dra
 // ============================================================================== assets
 
 test("every lesson structure resolves to right-side geometry in the shipped dataset", () => {
-  for (const id of M.sceneStructures) {
-    const parts = sideParts(catalog, id, "right");
-    assert.ok(parts.length > 0, `${id} has geometry`);
-    for (const i of parts)
-      assert.ok(
-        ["right", "midline"].includes(catalog.features[i]!.side),
-        `${id} stays on the right`,
-      );
-  }
-  // Missing geometry is not invented.
+  for (const m of MODULES)
+    for (const id of m.sceneStructures) {
+      const parts = sideParts(catalog, id, "right");
+      assert.ok(parts.length > 0, `${m.id}: ${id} has geometry`);
+      for (const i of parts)
+        assert.ok(
+          ["right", "midline"].includes(catalog.features[i]!.side),
+          `${m.id}: ${id} stays on the right`,
+        );
+    }
+  // Structures the lessons say are not modelled (and teach with schematics or text) really are absent.
   for (const name of [
     "inguinal ligament",
     "fascia lata",
     "femoral sheath",
     "femoral canal",
     "deep inguinal lymph node",
+    "sacrotuberous ligament",
+    "sacrospinous ligament",
+    "inferior gluteal nerve",
+    "superior gluteal artery",
+    "vasto-adductor membrane",
+    "obturator artery",
+    "medial circumflex femoral artery",
+    "deep femoral artery",
+    "iliofemoral ligament",
+    "pubofemoral ligament",
+    "ischiofemoral ligament",
+    "acetabular labrum",
+    "anterior cruciate ligament",
+    "posterior cruciate ligament",
+    "medial meniscus",
+    "lateral meniscus",
+    "tibial collateral ligament",
+    "fibular collateral ligament",
+    "patellar ligament",
+    "fibular artery",
+    "deltoid ligament",
+    "anterior talofibular ligament",
+    "calcaneofibular ligament",
+    "plantar aponeurosis",
+    "plantar calcaneonavicular ligament",
   ])
     assert.equal(catalog.byName.get(name), undefined, `${name} must not exist as geometry`);
 });
@@ -374,15 +497,37 @@ test("anchors are real vertices of their own meshes, on the right side", () => {
 
 test("derived landmarks agree with the attachments that define them", () => {
   for (const lm of Object.values(RIGHT_LANDMARKS)) {
-    assert.ok(nearest(vertices(lm.meshStructureId), lm.point) < 0.0005, lm.label);
-    const muscle = vertices(lm.checkedAgainst);
-    const top = muscle.reduce((a, b) => (b[1]! > a[1]! ? b : a));
-    const d = Math.hypot(top[0]! - lm.point[0], top[1]! - lm.point[1], top[2]! - lm.point[2]);
+    assert.ok(nearest(vertices(lm.meshStructureId), lm.point) < 0.0005, `${lm.label} on its bone`);
     assert.ok(
-      d < 0.012,
-      `${lm.label} within 12 mm of its muscle's origin (${(d * 1000).toFixed(1)} mm)`,
+      sideStructures(catalog, lm.boneId, "right").includes(lm.meshStructureId),
+      `${lm.label} mesh belongs to its bone`,
+    );
+    const check = vertices(lm.check.structureId);
+    const d =
+      lm.check.rule === "nearest"
+        ? nearest(check, lm.point)
+        : (() => {
+            const pick = check.reduce((a, b) =>
+              lm.check.rule === "top" ? (b[1]! > a[1]! ? b : a) : b[1]! < a[1]! ? b : a,
+            );
+            return Math.hypot(
+              pick[0]! - lm.point[0],
+              pick[1]! - lm.point[1],
+              pick[2]! - lm.point[2],
+            );
+          })();
+    assert.ok(
+      d < lm.check.maxMm / 1000,
+      `${lm.label} within ${lm.check.maxMm} mm of the ${lm.check.what} (${(d * 1000).toFixed(1)} mm)`,
     );
   }
+  // Two independent sanity checks on the lower limb landmarks.
+  const lm = RIGHT_LANDMARKS;
+  assert.ok(lm.lateralMalleolus.point[1] < lm.medialMalleolus.point[1], "lateral malleolus lower");
+  assert.ok(
+    lm.greaterTrochanter.point[0] < lm.ischialTuberosity.point[0],
+    "greater trochanter lateral to the ischial tuberosity",
+  );
 });
 
 test("the taught spatial facts hold in the 3D geometry", () => {
@@ -420,27 +565,197 @@ test("the taught spatial facts hold in the 3D geometry", () => {
   );
 });
 
+test("the spatial relationships taught in the other six modules hold in the 3D geometry", () => {
+  const v = (name: string) => vertices(ownId(name));
+  const meanOf = (vs: number[][], k: number) => vs.reduce((n, p) => n + p[k]!, 0) / vs.length;
+  // Gluteal region: the sciatic nerve lies on (behind) the short rotators, between two landmarks.
+  const sciatic = v("right sciatic nerve");
+  for (const [muscle, lo, hi] of [
+    ["right gemellus superior", 0.88, 0.9],
+    ["right gemellus inferior", 0.86, 0.88],
+    ["right quadratus femoris", 0.83, 0.86],
+  ] as const)
+    assert.ok(slabZ(sciatic, lo, hi) < slabZ(v(muscle), lo, hi), `sciatic behind ${muscle}`);
+  const atTuberosity = slabX(sciatic, 0.83, 0.86);
+  const { greaterTrochanter: gt, ischialTuberosity: it } = RIGHT_LANDMARKS;
+  assert.ok(it.point[0] > atTuberosity && atTuberosity > gt.point[0], "sciatic between GT and IT");
+  assert.ok(atTuberosity - gt.point[0] > it.point[0] - atTuberosity, "…and nearer the tuberosity");
+  // Short rotators from above down (their lateral, extrapelvic parts).
+  const lateralY = (name: string) =>
+    meanOf(
+      v(name).filter((p) => p[0]! < -0.09),
+      1,
+    );
+  const [pir, gs, oi, gi, qf] = [
+    "right piriformis",
+    "right gemellus superior",
+    "right obturator internus",
+    "right gemellus inferior",
+    "right quadratus femoris",
+  ].map(lateralY) as [number, number, number, number, number];
+  assert.ok(pir > gs && gs > oi && gs > gi && Math.min(oi, gi) > qf, "rotator order");
+
+  // Medial thigh: obturator divisions straddle adductor brevis.
+  const ab = v("right adductor brevis");
+  assert.ok(
+    slabZ(v("right anterior branch of obturator nerve"), 0.83, 0.86) > slabZ(ab, 0.83, 0.86),
+  );
+  assert.ok(
+    slabZ(v("right posterior branch of obturator nerve"), 0.83, 0.86) < slabZ(ab, 0.83, 0.86),
+  );
+  // Adductor canal: vein behind the artery; saphenous nerve crosses it from lateral to medial;
+  // sartorius in front; vastus medialis lateral.
+  const fa = v("right femoral artery");
+  const fv = v("right femoral vein");
+  const saph = v("right saphenous nerve");
+  for (const [lo, hi] of [
+    [0.7, 0.73],
+    [0.58, 0.61],
+  ] as const)
+    assert.ok(slabZ(fv, lo, hi) < slabZ(fa, lo, hi), `vein behind artery at y ${lo}`);
+  assert.ok(slabX(saph, 0.7, 0.73) < slabX(fa, 0.7, 0.73), "saphenous lateral to artery above");
+  assert.ok(slabX(saph, 0.55, 0.58) > slabX(fa, 0.55, 0.58), "saphenous medial to artery below");
+  assert.ok(
+    slabZ(v("right sartorius"), 0.7, 0.73) > slabZ(fa, 0.7, 0.73),
+    "sartorius roofs the canal",
+  );
+  assert.ok(slabX(v("right vastus medialis"), 0.64, 0.67) < slabX(fa, 0.64, 0.67), "VM lateral");
+
+  // Hip: psoas in front of the femoral head, the sciatic nerve behind it, obturator externus below.
+  const head = vertices(ownId("right femur")).filter(
+    (p) => Math.hypot(p[0]! + 0.082, p[1]! - 0.9098, p[2]! + 0.0307) < 0.03,
+  );
+  const [hx, hy, hz] = [0, 1, 2].map((k) => meanOf(head, k)) as [number, number, number];
+  const psoasNear = v("right psoas major").filter(
+    (p) => Math.abs(p[1]! - hy) < 0.01 && Math.abs(p[0]! - hx) < 0.02,
+  );
+  assert.ok(psoasNear.length > 0 && meanOf(psoasNear, 2) > hz, "psoas in front of the head");
+  assert.ok(slabZ(sciatic, hy - 0.015, hy + 0.015) < hz, "sciatic behind the head");
+  assert.ok(meanOf(v("right obturator externus"), 1) < hy, "obturator externus below the head");
+
+  // Popliteal fossa: tibial nerve most superficial; artery deepest in the upper fossa;
+  // common fibular nerve between the tibial nerve and biceps; gastrocnemius heads either side.
+  const tn = v("right tibial nerve");
+  const pa = v("right popliteal artery");
+  const pv = v("right popliteal vein");
+  for (const [lo, hi] of [
+    [0.43, 0.47],
+    [0.52, 0.55],
+  ] as const) {
+    assert.ok(slabZ(tn, lo, hi) < slabZ(pv, lo, hi), `tibial nerve behind vein at ${lo}`);
+    assert.ok(slabZ(tn, lo, hi) < slabZ(pa, lo, hi), `tibial nerve behind artery at ${lo}`);
+  }
+  assert.ok(slabZ(pa, 0.52, 0.55) > slabZ(pv, 0.52, 0.55), "artery deepest in the upper fossa");
+  const cfn = v("right common fibular nerve");
+  assert.ok(slabX(cfn, 0.45, 0.48) < slabX(tn, 0.45, 0.48), "common fibular lateral to tibial");
+  assert.ok(
+    slabX(cfn, 0.45, 0.48) > slabX(v("long head of right biceps femoris"), 0.45, 0.48),
+    "common fibular along the medial side of biceps",
+  );
+  assert.ok(
+    slabX(v("medial head of right gastrocnemius"), 0.43, 0.47) >
+      slabX(v("lateral head of right gastrocnemius"), 0.43, 0.47),
+    "gastrocnemius heads medial and lateral",
+  );
+  assert.ok(
+    slabZ(v("right popliteus"), 0.43, 0.47) >
+      slabZ(v("medial head of right gastrocnemius"), 0.43, 0.47),
+    "popliteus in the floor, deep to gastrocnemius",
+  );
+
+  // Leg: membrane between the bones; deep flexors medial → lateral; soleus deep to gastrocnemius.
+  for (const [lo, hi] of [
+    [0.15, 0.2],
+    [0.2, 0.25],
+    [0.25, 0.3],
+  ] as const) {
+    const x = (name: string) => slabX(v(name), lo, hi);
+    assert.ok(
+      x("right tibia") > x("interosseous membrane of right leg") &&
+        x("interosseous membrane of right leg") > x("right fibula"),
+      `membrane between the bones at ${lo}`,
+    );
+    assert.ok(
+      x("right flexor digitorum longus") > x("right tibialis posterior") &&
+        x("right tibialis posterior") > x("right flexor hallucis longus"),
+      `deep flexors medial to lateral at ${lo}`,
+    );
+    assert.ok(
+      x("right tibialis anterior") > x("right extensor digitorum longus"),
+      `TA medial at ${lo}`,
+    );
+  }
+  assert.ok(
+    slabZ(v("right soleus"), 0.3, 0.36) > slabZ(v("medial head of right gastrocnemius"), 0.3, 0.36),
+    "soleus deep to gastrocnemius",
+  );
+
+  // Ankle and foot: tibialis posterior most anterior and flexor hallucis longus most posterior
+  // behind the medial malleolus; fibularis brevis against the bone behind the lateral malleolus.
+  const behind = [
+    "right tibialis posterior",
+    "right flexor digitorum longus",
+    "right posterior tibial artery",
+    "right tibial nerve",
+    "right flexor hallucis longus",
+  ].map((n) => slabZ(v(n), 0.07, 0.1));
+  assert.equal(Math.max(...behind), behind[0], "tibialis posterior most anterior");
+  assert.equal(Math.min(...behind), behind[4], "flexor hallucis longus most posterior");
+  assert.ok(
+    slabZ(v("right fibularis brevis"), 0.06, 0.1) > slabZ(v("right fibularis longus"), 0.06, 0.1),
+    "fibularis brevis in front of longus",
+  );
+  assert.ok(
+    Math.min(...v("right fibula").map((p) => p[1]!)) <
+      Math.min(...v("right tibia").map((p) => p[1]!)),
+    "the lateral malleolus reaches lower",
+  );
+  assert.ok(meanOf(v("right talus"), 1) > meanOf(v("right calcaneus"), 1), "talus above calcaneus");
+  assert.ok(
+    meanOf(v("navicular bone of right foot"), 0) > meanOf(v("right cuboid bone"), 0),
+    "navicular medial to cuboid",
+  );
+  assert.ok(
+    slabX(v("right medial plantar artery"), 0.02, 0.05) >
+      slabX(v("right lateral plantar artery"), 0.02, 0.05),
+    "medial plantar artery medial to the lateral",
+  );
+  assert.ok(
+    slabX(v("right medial plantar nerve"), 0.02, 0.05) >
+      slabX(v("right lateral plantar nerve"), 0.02, 0.05),
+    "medial plantar nerve medial to the lateral",
+  );
+});
+
 test("every label and marker sits on a readable, visible part of its structure in its view", () => {
-  const ac = anchorComputer(atlas, catalog, M);
-  let n = 0;
-  for (const need of anchorNeeds(M))
-    for (const id of need.ids) {
-      const p = M.viewAnchors[need.key]?.[id];
-      assert.ok(p, `${need.key}: ${id} has a view anchor`);
-      const own = sideParts(catalog, id, "right").flatMap((i) => {
-        const v = ac.geo.verts(i);
-        const out: number[][] = [];
-        for (let k = 0; k < v.length; k += 3) out.push([v[k]!, v[k + 1]!, v[k + 2]!]);
-        return out;
-      });
-      assert.ok(nearest(own, p) < 0.0005, `${need.key}: ${id} anchor lies on its mesh`);
-      assert.ok(
-        ac.readable(need.scene, id, p),
-        `${need.key}: ${id} anchor is front-most and uncrowded`,
-      );
-      n++;
-    }
-  assert.ok(n > 50);
+  for (const m of MODULES) {
+    const ac = anchorComputer(atlas, catalog, m);
+    let n = 0;
+    for (const need of anchorNeeds(m))
+      for (const id of need.ids) {
+        const where = `${m.id} ${need.key}: ${id}`;
+        const p = m.viewAnchors[need.key]?.[id];
+        assert.ok(p, `${where} has a view anchor`);
+        const own = sideParts(catalog, id, "right").flatMap((i) => {
+          const v = ac.geo.verts(i);
+          const out: number[][] = [];
+          for (let k = 0; k < v.length; k += 3) out.push([v[k]!, v[k + 1]!, v[k + 2]!]);
+          return out;
+        });
+        assert.ok(nearest(own, p) < 0.0005, `${where} anchor lies on its mesh`);
+        assert.ok(ac.readable(need.scene, id, p), `${where} anchor is front-most and uncrowded`);
+        n++;
+      }
+    assert.ok(n > 50, `${m.id} places ${n} labels and markers`);
+    // Labels on derived bony landmarks must be visible from their view too.
+    for (const { key, scene } of scenesOf(m))
+      for (const l of scene.guidedLabels ?? [])
+        if (l.landmark)
+          assert.ok(
+            ac.readable(scene, l.id, RIGHT_LANDMARKS[l.landmark].point),
+            `${m.id} ${key}: ${l.landmark} label is visible`,
+          );
+  }
   // The pectineus marker in the retrieval item no longer sits over the femoral vessels.
   const pec = M.viewAnchors["t-label-markers"]!["FMA22440"]!;
   const fa = vertices(ownId("right femoral artery"));
@@ -455,7 +770,7 @@ test("every label and marker sits on a readable, visible part of its structure i
 
 test("the prefetch list is exactly the lesson scene's geometry packs", () => {
   const urls = atlas.chunks.map((c) => c.gzip);
-  assert.deepEqual(M.prefetch, moduleChunks(catalog, M, urls));
+  for (const m of MODULES) assert.deepEqual(m.prefetch, moduleChunks(catalog, m, urls), m.id);
 });
 
 // ============================================================================== renderer adapter
@@ -466,13 +781,15 @@ const loaded = reduce(INITIAL_WORKSPACE, { type: "loadScene", scene: lesson });
 test("the lesson scene loads once; steps only reconfigure it", () => {
   assert.equal(lesson.kind, "lesson");
   assert.equal(lesson.side, "right");
-  let s: WorkspaceState = loaded;
-  const partsBefore = [...scenePartSet(s)].join();
-  for (const { step: st } of allSteps) {
-    if (st.visual.kind !== "scene") continue;
-    s = reduce(s, { type: "configure", config: configureScene(catalog, M, st.visual.scene) });
-    assert.equal(s.scene, lesson, "same scene object — no reload");
-    assert.equal([...scenePartSet(s)].join(), partsBefore, "no geometry added or removed");
+  for (const m of MODULES) {
+    const scene = lessonScene(catalog, m);
+    let s: WorkspaceState = reduce(INITIAL_WORKSPACE, { type: "loadScene", scene });
+    const partsBefore = [...scenePartSet(s)].join();
+    for (const { key, scene: sc } of scenesOf(m)) {
+      s = reduce(s, { type: "configure", config: configureScene(catalog, m, sc) });
+      assert.equal(s.scene, scene, `${m.id} ${key}: same scene object — no reload`);
+      assert.equal([...scenePartSet(s)].join(), partsBefore, `${m.id} ${key}: no geometry change`);
+    }
   }
 });
 
@@ -656,7 +973,8 @@ test("every activity's own solution validates as correct (answers are internally
     if (def.template === "order_items")
       assert.equal(validate(def, empty, ctx).correct, false, `${where} initial order`);
   };
-  for (const { step: s } of allSteps) check(s.id, s.activity);
+  for (const m of MODULES)
+    for (const { step: s } of stepsOf(m)) check(`${m.id}/${s.id}`, s.activity);
 });
 
 test("lifecycle: incorrect → hint → retry → correct completes once (idempotent)", () => {
@@ -847,7 +1165,7 @@ test("view policy: Explore picks never reach the activity; camera counts only in
 });
 
 test("view policy: retrieval has no hints, labels or Explore before submission", () => {
-  for (const st of M.stages.find((s) => s.key === "test")!.steps) {
+  for (const st of MODULES.flatMap((m) => m.stages.find((s) => s.key === "test")!.steps)) {
     const sc = st.visual.kind === "scene" ? st.visual.scene : null;
     const p = viewPolicy({
       stage: "test",
@@ -877,10 +1195,11 @@ test("missing geometry makes exactly the dependent steps unavailable (never sile
   assert.deepEqual(missing("i-assemble-walls"), []);
   // Illustrative 3D only: answerable without the model.
   assert.deepEqual(requiredStructures(step("d-orient-check")), []);
-  // With the supplement every required structure exists.
-  for (const { step: st } of allSteps)
-    for (const id of requiredStructures(st))
-      assert.ok(sideParts(catalog, id, "right").length > 0, `${st.id}: ${id}`);
+  // With the supplement every required structure of every module exists.
+  for (const m of MODULES)
+    for (const { step: st } of stepsOf(m))
+      for (const id of requiredStructures(st))
+        assert.ok(sideParts(catalog, id, "right").length > 0, `${m.id}/${st.id}: ${id}`);
 });
 
 // ============================================================================== progress
@@ -916,21 +1235,36 @@ test("optional steps never block completion; only explicit reset removes it", ()
 });
 
 test("pathway summary: counts available and completed modules; drafts never complete a pathway", () => {
-  let mp = emptyModule(M);
-  for (const st of STAGES) for (const id of requiredSteps(M, st)) mp = completeStep(M, mp, id, T0);
+  const finish = (m: ModuleDef) => {
+    let mp = emptyModule(m);
+    for (const st of STAGES)
+      for (const id of requiredSteps(m, st)) mp = completeStep(m, mp, id, T0);
+    return mp;
+  };
   const pp: PathwayProgress = {
     pathwayId: "lower-limb",
-    contentVersion: "0.1.0",
-    modules: { [M.id]: mp },
+    contentVersion: LOWER_LIMB.version,
+    modules: { [M.id]: finish(M) },
     updatedAt: T0,
   };
   const s = pathwaySummary(LOWER_LIMB, pp);
-  assert.equal(s.availableModules, 1);
+  assert.equal(s.availableModules, 7);
   assert.equal(s.completedModules, 1);
-  assert.equal(s.plannedModules, 6);
-  assert.equal(s.publishedModules, 0);
-  assert.equal(s.pathwayComplete, false, "a draft-only pathway is never reported complete");
-  assert.ok(isModuleAvailable(M));
+  assert.equal(s.plannedModules, 0);
+  assert.equal(s.publishedModules, 7);
+  assert.equal(s.pathwayComplete, false, "one module done is not the pathway");
+  const all: PathwayProgress = {
+    ...pp,
+    modules: Object.fromEntries(MODULES.map((m) => [m.id, finish(m)])),
+  };
+  assert.equal(pathwaySummary(LOWER_LIMB, all).pathwayComplete, true);
+  // A pathway whose modules are all drafts is never reported complete.
+  const drafts = {
+    ...LOWER_LIMB,
+    modules: MODULES.map((m) => ({ ...m, status: "draft" as const })),
+  };
+  assert.equal(pathwaySummary(drafts, all).pathwayComplete, false);
+  for (const m of MODULES) assert.ok(isModuleAvailable(m), m.id);
 });
 
 test("resume: exact saved step; otherwise the first incomplete required step; stage entry", () => {

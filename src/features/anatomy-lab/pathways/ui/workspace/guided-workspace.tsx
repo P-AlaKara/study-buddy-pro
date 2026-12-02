@@ -334,7 +334,10 @@ export function GuidedWorkspace({
   const assembleIds =
     q.template === "assemble_scene" && qa.response?.kind === "set" ? qa.response.ids : null;
   const assembleKey = assembleIds?.join() ?? "";
-  const visualKey = `${step.id}:${visual.kind === "scene" ? viewIndex : "d"}`;
+  // Keyed on the view itself (step, camera stop or reveal layer), not on the view index: a reveal
+  // step's own visual and its first layer share index 0, so an index key would never apply the
+  // first revealed layer.
+  const configKey = visual.kind === "scene" ? viewKey : `${step.id}:d`;
   useEffect(() => {
     if (!catalog || !sceneCfg || mode !== "guided" || !ws.scene) return;
     const highlights: Record<string, 1 | 2> = {};
@@ -350,17 +353,22 @@ export function GuidedWorkspace({
       }),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on what changes the picture
-  }, [catalog, visualKey, mode, ws.scene?.id, pickedId, qa.phase, qa.solutionShown, assembleKey]);
+  }, [catalog, configKey, mode, ws.scene?.id, pickedId, qa.phase, qa.solutionShown, assembleKey]);
 
   // Camera: frame the step's stop when the visual changes (not on every answer change).
   const armedAt = useRef(0);
   useEffect(() => {
     if (!catalog || !sceneCfg || !viewerReady || mode !== "guided" || !ws.scene) return;
     const parts = cameraParts(catalog, m, sceneCfg);
-    viewer.current?.frame(parts, sceneCfg.camera.view, { margin: sceneCfg.camera.margin ?? 1 });
+    // Frame the authored focus as a whole: the new step's visibility has not reached the viewer
+    // yet (it is dispatched in the same commit), and the anchor generator frames the same way.
+    viewer.current?.frame(parts, sceneCfg.camera.view, {
+      margin: sceneCfg.camera.margin ?? 1,
+      includeHidden: true,
+    });
     armedAt.current = performance.now() + (reducedMotion ? 150 : 750);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the visual changes
-  }, [catalog, visualKey, viewerReady, ws.scene?.id]);
+  }, [catalog, configKey, viewerReady, ws.scene?.id]);
 
   // Camera tour: a stop counts as visited once it is on screen in guided mode.
   useEffect(() => {
@@ -450,6 +458,8 @@ export function GuidedWorkspace({
       act,
       mode,
       policy,
+      go: (stage: StageKey, stepId: string) => setNav({ stage, stepId }),
+      view: setViewIndex,
     };
 
   // ---------------------------------------------------------------- render inputs
@@ -524,6 +534,7 @@ export function GuidedWorkspace({
     ctx,
     markersOn,
     step.id,
+    viewKey,
     m,
   ]);
   const nameOf = useCallback(

@@ -93,9 +93,15 @@ export interface ViewerHandle {
   focus(parts: number[], opts?: { context?: number[] }): void;
   /**
    * Frame the given parts from a preset direction. `margin` > 1 leaves more surrounding context
-   * (1 = the default fit).
+   * (1 = the default fit). By default only the currently visible parts count (all of them if none
+   * is visible); `includeHidden` frames every given part, so the result does not depend on what
+   * the previous view happened to show (guided lessons, whose camera stops are authored).
    */
-  frame(parts: number[], view?: ViewPreset, opts?: { margin?: number }): void;
+  frame(
+    parts: number[],
+    view?: ViewPreset,
+    opts?: { margin?: number; includeHidden?: boolean },
+  ): void;
   /** Re-orient around the current target, keeping the distance. */
   setView(view: ViewPreset): void;
   orbit(azimuthRadians: number, polarRadians: number): void;

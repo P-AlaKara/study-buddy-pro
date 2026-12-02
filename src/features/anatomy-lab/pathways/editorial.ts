@@ -1,5 +1,5 @@
 import { anchorNeeds } from "./anchor-needs";
-import { anchorFor } from "./content/anchors";
+import { anchorFor, RIGHT_LANDMARKS } from "./content/anchors";
 import { PATHWAY_SOURCES } from "./content/sources";
 import { getDiagram } from "./diagrams";
 import type { ActivityDef, CaseQuestion } from "./engine/types";
@@ -15,11 +15,13 @@ import {
 } from "./schema";
 
 /**
- * Editorial validation — an authoring and publication gate, never a student dashboard.
+ * Editorial validation — an authoring check run by `npm run test:anatomy-pathways`, never a
+ * student dashboard.
  *
  * Errors make content unusable or misleading (broken ids, answers that do not exist, answer
- * leakage during retrieval). Publication additionally requires medical review, reviewed sources
- * and diagrams, documented media rights and complete coverage; until then a module stays draft.
+ * leakage during retrieval, missing anchors). Expert review does not gate publication (the same
+ * decision as the Histology Lab: a review pipeline comes later); what still awaits review is
+ * summarised in `unreviewed`, for information only.
  */
 
 export interface EditorialIssue {
@@ -34,10 +36,8 @@ export interface EditorialReport {
   errors: EditorialIssue[];
   /** Every applicable coverage dimension is covered and nothing essential is unavailable. */
   comprehensive: boolean;
-  /** All publication requirements met. */
-  publishable: boolean;
-  /** Why the module cannot be published yet. */
-  blockers: string[];
+  /** What still awaits expert review (informational; never blocks publication). */
+  unreviewed: string[];
 }
 
 export interface EditorialContext {
@@ -143,31 +143,27 @@ export function validateModule(m: ModuleDef, ctx: EditorialContext = {}): Editor
     } else if (c.status === "unavailable" && c.essential) comprehensive = false;
   }
 
-  const errors = issues.filter((i) => i.level === "error");
-  const blockers: string[] = [];
-  if (errors.length) blockers.push(`${errors.length} validation error(s)`);
-  if (m.review.medical !== "approved") blockers.push("Medical review not approved");
-  if (!m.review.assetsVerified) blockers.push("Asset mappings not verified");
-  if (!m.review.mediaRightsDocumented) blockers.push("Media rights not documented");
-  if (!m.review.accessibilityAlternatives) blockers.push("Accessibility alternatives missing");
-  if (!comprehensive) blockers.push("Essential coverage unavailable");
+  // Rights and accessibility are publication requirements; expert review is not (informational).
+  if (m.status === "published") {
+    if (!m.review.assetsVerified) err(m.id, "Published, but asset mappings are not verified.");
+    if (!m.review.mediaRightsDocumented)
+      err(m.id, "Published, but media rights are not documented.");
+    if (!m.review.accessibilityAlternatives)
+      err(m.id, "Published, but accessibility alternatives are missing.");
+    if (!comprehensive) err(m.id, "Published, but essential coverage is unavailable.");
+  }
+  const unreviewed: string[] = [];
+  if (m.review.medical !== "approved") unreviewed.push("Medical review not approved");
   const unreviewedSources = m.sourceIds.filter(
     (s) => PATHWAY_SOURCES[s]?.reviewStatus !== "reviewed",
   );
-  if (unreviewedSources.length)
-    blockers.push(`Unreviewed sources: ${unreviewedSources.join(", ")}`);
+  if (unreviewedSources.length) unreviewed.push(`Sources: ${unreviewedSources.join(", ")}`);
   const diagrams = new Set<string>();
   for (const { step } of allSteps) collectDiagrams(step, diagrams);
   const draftDiagrams = [...diagrams].filter((d) => getDiagram(d)?.status !== "reviewed");
-  if (draftDiagrams.length) blockers.push(`Unreviewed diagrams: ${draftDiagrams.join(", ")}`);
-  const publishable = blockers.length === 0;
-  if (m.status === "published" && !publishable)
-    errors.push({
-      level: "error",
-      where: m.id,
-      message: `Marked published but: ${blockers.join("; ")}`,
-    });
-  return { moduleId: m.id, issues, errors, comprehensive, publishable, blockers };
+  if (draftDiagrams.length) unreviewed.push(`Diagrams: ${draftDiagrams.join(", ")}`);
+  const errors = issues.filter((i) => i.level === "error");
+  return { moduleId: m.id, issues, errors, comprehensive, unreviewed };
 }
 
 function collectDiagrams(step: StepDef, out: Set<string>) {
@@ -195,7 +191,10 @@ function checkScene(
     if (!shown.has(h.id)) err(where, `Highlighted ${h.id} is not shown.`);
   for (const l of sc.guidedLabels ?? []) {
     if (!shown.has(l.id)) err(where, `Labelled ${l.id} is not shown.`);
-    if (l.landmark && l.id !== "FMA16585") err(where, "Landmark labels belong to the hip bone.");
+    const lm = l.landmark ? RIGHT_LANDMARKS[l.landmark] : undefined;
+    if (l.landmark && !lm) err(where, `Unknown landmark ${l.landmark}.`);
+    if (lm && lm.boneId !== l.id)
+      err(where, `The ${lm.label} landmark belongs to ${lm.boneId}, not ${l.id}.`);
   }
   for (const id of Object.keys(sc.opacity ?? {}))
     if (!shown.has(id)) err(where, `Opacity set for ${id}, which is not shown.`);

@@ -5,9 +5,9 @@ import { FEMORAL_TRIANGLE_ANCHORS } from "./femoral-triangle.anchors";
 /**
  * Pilot module: Femoral Triangle and Femoral Sheath (right lower limb).
  *
- * STATUS: draft. Written for Medley from standard anatomical knowledge consistent with the cited
- * references; every fact, answer, explanation and clinical case still needs medical review
- * before publication (see pathways/README.md → "Publication readiness").
+ * Published ahead of expert review. Written for Medley from standard anatomical knowledge
+ * consistent with the cited references; every fact, answer, explanation and clinical case still
+ * needs medical review (see pathways/README.md → "Review status").
  *
  * 3D: BodyParts3D 4.0 + the Z-Anatomy nerve supplement. Not modelled in 3D and therefore taught
  * with Medley schematics: inguinal ligament, fascia lata and cribriform fascia, femoral sheath,
@@ -2149,7 +2149,7 @@ export const FEMORAL_TRIANGLE_MODULE: ModuleDef = {
   title: "Femoral triangle and femoral sheath",
   description:
     "The gateway of the lower limb: boundaries, roof and floor, the nerve and vessels entering the thigh, the femoral sheath and canal, and why they matter clinically.",
-  status: "draft",
+  status: "published",
   version: "0.1.0",
   stepIdMigrations: {},
   difficulty: "intermediate",
@@ -2353,7 +2353,7 @@ export const FEMORAL_TRIANGLE_MODULE: ModuleDef = {
     mediaRightsDocumented: true,
     accessibilityAlternatives: true,
     notes: [
-      "All text, answers, hints and both clinical cases were drafted with AI assistance from standard anatomical knowledge and need review by an anatomist and a clinician.",
+      "All text, answers, hints and both clinical cases were drafted with AI assistance from standard anatomical knowledge and published ahead of expert review; they need review by an anatomist and a clinician.",
       "Asset mappings, anchors and the lateral-to-medial order are verified automatically against the shipped geometry (npm run test:anatomy-pathways); this is not a substitute for expert review.",
       "Textbook references need edition and page numbers recorded during review.",
       "Schematics are simplified and not to scale; they need review for accuracy before publication.",

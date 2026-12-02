@@ -28,7 +28,8 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     license: "CC BY-SA 4.0",
     attribution: "Nerve geometry adapted from Z-Anatomy, CC BY-SA 4.0.",
     reviewStatus: "unreviewed",
-    usage: "Femoral nerve and its branches, lateral femoral cutaneous and saphenous nerves in 3D.",
+    usage:
+      "Lower limb nerves in 3D: femoral, obturator, sciatic, tibial, fibular, plantar, gluteal, pudendal and cutaneous nerves.",
   },
   fma: {
     id: "fma",
@@ -47,7 +48,7 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     license: "All rights reserved — cited as a reference only; no text or figures reproduced.",
     reviewStatus: "unreviewed",
     usage:
-      "Reference for the femoral triangle, femoral sheath and canal, femoral nerve and the clinical anatomy of femoral hernia and femoral nerve injury.",
+      "Reference for the regional, joint and clinical anatomy of the lower limb taught in the pathway.",
   },
   "gray-anatomy": {
     id: "gray-anatomy",
@@ -56,7 +57,8 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     bibliographic: "Elsevier. Edition and page references to be recorded at review.",
     license: "All rights reserved — cited as a reference only; no text or figures reproduced.",
     reviewStatus: "unreviewed",
-    usage: "Reference for boundaries, roof and floor, and descriptions of anatomical variation.",
+    usage:
+      "Reference for boundaries, relations, attachments and descriptions of anatomical variation.",
   },
   "medley-schematics": {
     id: "medley-schematics",
@@ -65,7 +67,7 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     license: "Original work for Medley (no third-party artwork).",
     reviewStatus: "unreviewed",
     usage:
-      "Simplified, not-to-scale diagrams of structures with no 3D geometry (inguinal ligament, fascia lata, femoral sheath, canal and ring, lymph nodes).",
+      "Simplified, not-to-scale diagrams of structures with no 3D geometry (ligaments, fasciae, septa, retinacula, menisci, foramina, the femoral sheath and canal, lymph nodes, cutaneous territories).",
   },
   "medley-pathway-notes": {
     id: "medley-pathway-notes",

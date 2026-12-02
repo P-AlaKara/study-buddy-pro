@@ -1,5 +1,11 @@
 import { isAuthoredModule, type ModuleDef, type PathwayDef } from "../schema";
+import { ADDUCTOR_CANAL_MEDIAL_THIGH_MODULE } from "./adductor-canal-medial-thigh";
+import { ANKLE_FOOT_MODULE } from "./ankle-foot";
 import { FEMORAL_TRIANGLE_MODULE } from "./femoral-triangle";
+import { GLUTEAL_POSTERIOR_THIGH_MODULE } from "./gluteal-posterior-thigh";
+import { HIP_JOINT_MODULE } from "./hip-joint";
+import { LEG_COMPARTMENTS_MODULE } from "./leg-compartments";
+import { POPLITEAL_FOSSA_KNEE_MODULE } from "./popliteal-fossa-knee";
 
 /**
  * Pathways catalogue. Planned pathways and modules are listed so students can see what is coming,
@@ -18,8 +24,8 @@ export const LOWER_LIMB: PathwayDef = {
   regionLabel: "Lower limb",
   systems: ["Musculoskeletal", "Neurovascular"],
   difficulty: "intermediate",
-  status: "draft",
-  version: "0.1.0",
+  status: "published",
+  version: "1.0.0",
   outcomes: [
     "Describe the boundaries, contents and relationships of the main regions of the lower limb.",
     "Trace the major nerves and vessels from the trunk into the limb.",
@@ -28,44 +34,13 @@ export const LOWER_LIMB: PathwayDef = {
   ],
   scope: ["Gluteal region", "Thigh", "Hip", "Knee", "Leg", "Ankle and foot"],
   modules: [
-    {
-      id: "gluteal-posterior-thigh",
-      title: "Gluteal region and posterior thigh",
-      description: "Gluteal muscles, the sciatic nerve and the hamstrings.",
-      status: "planned",
-    },
+    GLUTEAL_POSTERIOR_THIGH_MODULE,
     FEMORAL_TRIANGLE_MODULE,
-    {
-      id: "adductor-canal-medial-thigh",
-      title: "Adductor canal and medial thigh",
-      description: "The adductor canal, the adductor compartment and the obturator nerve.",
-      status: "planned",
-    },
-    {
-      id: "hip-joint",
-      title: "Hip joint",
-      description:
-        "Articular surfaces, capsule and ligaments, movements and blood supply of the femoral head.",
-      status: "planned",
-    },
-    {
-      id: "popliteal-fossa-knee",
-      title: "Popliteal fossa and knee joint",
-      description: "Boundaries and contents of the popliteal fossa, and the knee joint.",
-      status: "planned",
-    },
-    {
-      id: "leg-compartments",
-      title: "Leg compartments and neurovascular supply",
-      description: "Anterior, lateral and posterior compartments with their nerves and vessels.",
-      status: "planned",
-    },
-    {
-      id: "ankle-foot",
-      title: "Ankle and foot",
-      description: "The ankle joint, arches, and the neurovascular supply of the foot.",
-      status: "planned",
-    },
+    ADDUCTOR_CANAL_MEDIAL_THIGH_MODULE,
+    HIP_JOINT_MODULE,
+    POPLITEAL_FOSSA_KNEE_MODULE,
+    LEG_COMPARTMENTS_MODULE,
+    ANKLE_FOOT_MODULE,
   ],
 };
 

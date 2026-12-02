@@ -1,5 +1,6 @@
 import type { SectionKey } from "../content/schema";
 import type { ViewPreset } from "../engine/viewer-types";
+import type { LandmarkKey } from "./content/anchors";
 import type { ActivityDef } from "./engine/types";
 
 /**
@@ -142,7 +143,7 @@ export interface SceneConfig {
    * Lesson labels. `landmark` places the label on a verified derived landmark of that structure
    * (content/anchors.ts) instead of on the structure itself.
    */
-  guidedLabels?: { id: string; text?: string; landmark?: "asis" | "pubicTubercle" }[];
+  guidedLabels?: { id: string; text?: string; landmark?: LandmarkKey }[];
   camera: CameraStop;
 }
 

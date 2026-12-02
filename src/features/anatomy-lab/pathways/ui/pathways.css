@@ -907,6 +907,11 @@
   height: 100%;
   overflow: visible;
 }
+/* Decorative shapes (muscles drawn inside a compartment, vessel sections…) never swallow a click
+   meant for the selectable region underneath. */
+.gw .gw-diagram-frame svg > g[aria-hidden] {
+  pointer-events: none;
+}
 .gw .gw-orient {
   position: absolute;
   font-size: 10.5px;

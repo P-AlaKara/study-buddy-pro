@@ -462,7 +462,7 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
      * Box of parts at their DESTINATION for the requested mode (not mid-animation), so a camera
      * command issued together with a mode change frames where the structure is going.
      */
-    const targetBoxOf = (list: number[]) => {
+    const targetBoxOf = (list: number[], includeHidden = false) => {
       const p = latest.current;
       const s = p.mode === "spatial" && p.spatialGroups ? p.explode : 0;
       const inv = p.mode === "inventory" ? 1 : 0;
@@ -478,7 +478,7 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
           box.union(tmpBox.copy(boxes[i]!).translate(tmpV));
         }
       };
-      add(true);
+      if (!includeHidden) add(true);
       if (box.isEmpty()) add(false);
       return box;
     };
@@ -996,7 +996,7 @@ const AnatomyViewer = forwardRef<ViewerHandle, ViewerProps>(function AnatomyView
       frame(list, view, opts) {
         preInventory = null;
         const box = list.length
-          ? targetBoxOf(list)
+          ? targetBoxOf(list, opts?.includeHidden)
           : new T.Box3(new T.Vector3(-0.3, 0, -0.15), new T.Vector3(0.3, 1.73, 0.15));
         const margin = opts?.margin ?? 1;
         if (margin !== 1 && !box.isEmpty()) {
