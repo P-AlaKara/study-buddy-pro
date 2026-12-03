@@ -123,9 +123,9 @@ const EXAM_BENEFITS = [
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return compact ? (
-    <BrandLogo markClassName="size-9" wordmarkClassName="h-6" />
+    <BrandLogo markClassName="size-9" wordmarkClassName="h-5" />
   ) : (
-    <BrandLogo wordmarkClassName="h-7" />
+    <BrandLogo wordmarkClassName="h-6" />
   );
 }
 

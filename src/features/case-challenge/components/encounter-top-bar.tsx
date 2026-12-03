@@ -62,7 +62,7 @@ export function EncounterTopBar({
           className="case-float-pill hidden items-center py-1.5 pl-1.5 pr-3 md:flex"
           aria-label="Jua home"
         >
-          <BrandLogo className="gap-2" markClassName="size-8" wordmarkClassName="h-6" />
+          <BrandLogo className="gap-2" markClassName="size-8" wordmarkClassName="h-5" />
         </Link>
       </div>
 

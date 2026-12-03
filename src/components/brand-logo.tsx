@@ -1,6 +1,9 @@
 /**
- * Jua brand: the app icon (pen nib over an ink drop) and the "jua" wordmark, cut from the
- * supplied "jualearn.com" logo artwork (same typeface and colour). Both are transparent PNGs in public/brand/, so they sit on any surface.
+ * Jua brand: the app icon (pen nib over an ink drop), cut from the supplied "jualearn.com" logo
+ * artwork, and the "JUA" wordmark. The artwork's lettering is Plus Jakarta Sans ExtraBold (800)
+ * in #FFBF00; the wordmark sets "JUA" in that face (kerned, 0% letter-spacing) as outlined SVG
+ * paths, so it needs no web font. Both files are in public/brand/ and sit on any surface.
+ * Size the wordmark at about 60% of the icon's height (size-10 icon → h-6 wordmark).
  * Inside a link, give the link an aria-label ("Jua home"); the icon itself is decorative.
  */
 
@@ -17,13 +20,13 @@ export function BrandMark({ className = "size-10" }: { className?: string | unde
   );
 }
 
-export function BrandWordmark({ className = "h-7" }: { className?: string | undefined }) {
+export function BrandWordmark({ className = "h-6" }: { className?: string | undefined }) {
   return (
     <img
-      src="/brand/jua-wordmark.png"
+      src="/brand/jua-wordmark.svg"
       alt="Jua"
-      width={121}
-      height={86}
+      width={236}
+      height={100}
       draggable={false}
       className={`w-auto shrink-0 select-none ${className}`}
     />

@@ -247,7 +247,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
             />
             <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Jua home">
               <BrandMark />
-              <BrandWordmark className="hidden h-7 sm:block" />
+              <BrandWordmark className="hidden h-6 sm:block" />
             </Link>
           </div>
           <nav
