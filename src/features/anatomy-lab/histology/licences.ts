@@ -2,7 +2,7 @@ import type { AssetRecord, LicenceId, LicenceInfo } from "./schema";
 
 /**
  * Licence facts used by the rights gate. NC and ND licences, and anything all-rights-reserved,
- * can never be used: Medley is a potentially commercial product and derivatives are generated.
+ * can never be used: Jua is a potentially commercial product and derivatives are generated.
  */
 export const LICENCES: Record<LicenceId, LicenceInfo> = {
   "CC0-1.0": {

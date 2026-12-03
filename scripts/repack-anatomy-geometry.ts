@@ -16,7 +16,7 @@ import type { Atlas, SystemId } from "../src/features/anatomy-lab/engine/anatomy
 
 const DIR = "public/models/anatomy";
 const MANIFEST = `${DIR}/atlas.json`;
-const PACKING = "medley-region-packs-1";
+const PACKING = "jua-region-packs-1";
 
 const atlas = JSON.parse(readFileSync(MANIFEST, "utf8")) as Atlas & { packing?: string };
 const catalog = buildCatalog(atlas);

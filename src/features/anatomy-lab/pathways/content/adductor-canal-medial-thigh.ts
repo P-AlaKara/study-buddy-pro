@@ -15,11 +15,11 @@ import { ADDUCTOR_CANAL_MEDIAL_THIGH_ANCHORS } from "./adductor-canal-medial-thi
 /**
  * Lower Limb → Adductor canal and medial thigh (right side).
  *
- * Written for Medley from standard anatomical knowledge consistent with the cited references and
+ * Written for Jua from standard anatomical knowledge consistent with the cited references and
  * published ahead of expert review (see pathways/README.md → "Review status").
  *
  * 3D: BodyParts3D 4.0 + Z-Anatomy nerves (obturator nerve and both divisions, saphenous nerve).
- * Not modelled in 3D and therefore taught with Medley schematics or in text: the intermuscular
+ * Not modelled in 3D and therefore taught with Jua schematics or in text: the intermuscular
  * septa and fascia lata, the vasto-adductor membrane, the nerve to vastus medialis, the
  * obturator canal and the obturator artery.
  */
@@ -50,18 +50,18 @@ const POPA = "FMA77155";
 const POPV = "FMA44327";
 const DGA = "FMA22506"; // descending genicular artery
 const GSV = "FMA21376";
-const FN = "medley:femoral-nerve";
-const SAPH = "medley:saphenous-nerve";
-const ON = "medley:obturator-nerve";
-const ONA = "medley:anterior-branch-of-obturator-nerve";
-const ONP = "medley:posterior-branch-of-obturator-nerve";
+const FN = "jua:femoral-nerve";
+const SAPH = "jua:saphenous-nerve";
+const ON = "jua:obturator-nerve";
+const ONA = "jua:anterior-branch-of-obturator-nerve";
+const ONP = "jua:posterior-branch-of-obturator-nerve";
 
 const BONES = [HIP, FEM];
 const ADDUCTORS = [PEC, AL, AB, AM, GRA];
 const QUADS = [RF, VM, VL, VI];
 const CANAL_WALLS = [SAR, VM, AL, AM];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 const tags = tagger("lower-limb/medial-thigh");
 
 /** Whole thigh from the front. */
@@ -2049,8 +2049,8 @@ export const ADDUCTOR_CANAL_MEDIAL_THIGH_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

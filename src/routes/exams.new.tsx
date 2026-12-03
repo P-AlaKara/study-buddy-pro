@@ -12,7 +12,7 @@ export const Route = createFileRoute("/exams/new")({
   validateSearch: search,
   head: () => ({
     meta: [
-      { title: "New exam | Medley" },
+      { title: "New exam | Jua" },
       { name: "description", content: "Upload your notes to generate a comprehensive exam." },
     ],
   }),

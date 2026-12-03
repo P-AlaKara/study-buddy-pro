@@ -292,7 +292,7 @@ export function VoiceCheck({
           <p className="flex gap-2 text-xs font-semibold text-muted-foreground">
             <ShieldCheck className="mt-0.5 size-4 shrink-0 text-mint" aria-hidden="true" />
             Your voice is streamed to our AI provider to play the patient and is not recorded by
-            Medley. A text transcript is saved with your attempt so it can be marked.
+            Jua. A text transcript is saved with your attempt so it can be marked.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button

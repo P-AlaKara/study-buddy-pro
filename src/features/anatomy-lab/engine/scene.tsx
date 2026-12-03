@@ -25,7 +25,7 @@ import {
  * chunks, merged into per-system batches, and per-part translation / opacity / highlight are
  * driven through small GPU data textures so thousands of meshes cost a few draw calls.
  *
- * Medley changes (see MODIFICATIONS.md): chunks load on demand for the parts a scene needs;
+ * Jua changes (see MODIFICATIONS.md): chunks load on demand for the parts a scene needs;
  * per-part opacity with an opaque and a translucent pass; two highlight tones; spatial explosion
  * and component inventory as separate modes; explicit camera commands (focus keeps orientation,
  * presets keep distance) with short tweens; engine-managed labels; keyboard camera control.

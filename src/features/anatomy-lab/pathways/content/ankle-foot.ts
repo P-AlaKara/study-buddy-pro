@@ -15,12 +15,12 @@ import { ANKLE_FOOT_ANCHORS } from "./ankle-foot.anchors";
 /**
  * Lower Limb → Ankle and foot (right side).
  *
- * Written for Medley from standard anatomical knowledge consistent with the cited references and
+ * Written for Jua from standard anatomical knowledge consistent with the cited references and
  * published ahead of expert review (see pathways/README.md → "Review status").
  *
  * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. The bones, tendons, intrinsic muscles, the long plantar
  * ligament, the foot's arteries and the plantar nerves are modelled. Not modelled, and taught with
- * Medley schematics: the ankle ligaments (deltoid, anterior and posterior talofibular,
+ * Jua schematics: the ankle ligaments (deltoid, anterior and posterior talofibular,
  * calcaneofibular), the retinacula, the spring ligament and the plantar aponeurosis.
  */
 
@@ -71,11 +71,11 @@ const FDB = "FMA37450"; // flexor digitorum brevis
 const ADM = "FMA37451"; // abductor digiti minimi (foot)
 const QP = "FMA37452"; // flexor accessorius (quadratus plantae)
 const EHB = "FMA51141"; // extensor hallucis brevis
-const TN = "medley:tibial-nerve";
-const MPN = "medley:medial-plantar-nerve";
-const LPN = "medley:lateral-plantar-nerve";
-const DFN = "medley:deep-fibular-nerve";
-const SURAL = "medley:sural-nerve";
+const TN = "jua:tibial-nerve";
+const MPN = "jua:medial-plantar-nerve";
+const LPN = "jua:lateral-plantar-nerve";
+const DFN = "jua:deep-fibular-nerve";
+const SURAL = "jua:sural-nerve";
 const PTA = "FMA43895";
 const DPA = "FMA43915";
 const ARC = "FMA44594"; // arcuate artery
@@ -90,8 +90,8 @@ const FOOT = [...TARSALS, ...METATARSALS, ...PHALANGES, SES];
 const ANKLE = [TIB, FIB, ...FOOT];
 const MEDIAL_TENDONS = [TP, FDL, FHL];
 const SOLE_L1 = [AH, FDB, ADM];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 const tags = tagger("lower-limb/ankle-foot");
 
 /** Foot from above (leg structures hidden so they cannot cover the dorsum). */
@@ -1970,8 +1970,8 @@ export const ANKLE_FOOT_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

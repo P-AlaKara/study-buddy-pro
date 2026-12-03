@@ -2,7 +2,7 @@
 // station instead of losing it. Stored in sessionStorage (cleared with the tab).
 import type { OsceInteractionFormat, OsceMode } from "./schema.js";
 
-const PREFIX = "medley-osce-run:";
+const PREFIX = "jua-osce-run:";
 
 export interface StoredRun<TState = unknown, TExtra = Record<string, unknown>> {
   version: 1;
@@ -40,7 +40,7 @@ export function writeRun(run: StoredRun): void {
 export function clearRun(stationId: string): void {
   try {
     window.sessionStorage.removeItem(`${PREFIX}${stationId}`);
-    window.sessionStorage.removeItem(`medley-osce-notes:${stationId}`);
+    window.sessionStorage.removeItem(`jua-osce-notes:${stationId}`);
   } catch {
     // Nothing to clear.
   }

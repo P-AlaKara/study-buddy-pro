@@ -5,12 +5,12 @@ import { FEMORAL_TRIANGLE_ANCHORS } from "./femoral-triangle.anchors";
 /**
  * Pilot module: Femoral Triangle and Femoral Sheath (right lower limb).
  *
- * Published ahead of expert review. Written for Medley from standard anatomical knowledge
+ * Published ahead of expert review. Written for Jua from standard anatomical knowledge
  * consistent with the cited references; every fact, answer, explanation and clinical case still
  * needs medical review (see pathways/README.md → "Review status").
  *
  * 3D: BodyParts3D 4.0 + the Z-Anatomy nerve supplement. Not modelled in 3D and therefore taught
- * with Medley schematics: inguinal ligament, fascia lata and cribriform fascia, femoral sheath,
+ * with Jua schematics: inguinal ligament, fascia lata and cribriform fascia, femoral sheath,
  * femoral canal and ring, lacunar and pectineal ligaments, inguinal lymph nodes.
  */
 
@@ -20,13 +20,13 @@ const AL = "FMA22441"; // adductor longus
 const PEC = "FMA22440"; // pectineus
 const ILI = "FMA22310"; // iliacus
 const PSO = "FMA18060"; // psoas major
-const FN = "medley:femoral-nerve";
+const FN = "jua:femoral-nerve";
 const FA = "FMA70248"; // femoral artery
 const FV = "FMA21185"; // femoral vein
 const GSV = "FMA21376"; // great saphenous vein
-const LFCN = "medley:lateral-femoral-cutaneous-nerve";
-const GFB = "medley:femoral-branch-of-genitofemoral-nerve";
-const ON = "medley:obturator-nerve";
+const LFCN = "jua:lateral-femoral-cutaneous-nerve";
+const GFB = "jua:femoral-branch-of-genitofemoral-nerve";
+const ON = "jua:obturator-nerve";
 const RF = "FMA22430"; // rectus femoris
 const VM = "FMA22432"; // vastus medialis
 const VL = "FMA22431"; // vastus lateralis
@@ -41,8 +41,8 @@ const SKIN = "FMA7163";
 const BONES = [HIP, FEM];
 const FLOOR = [ILI, PSO, PEC];
 const CONTENTS = [FN, FA, FV];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 
 /** Anterior view of the triangle; framing pectineus with margin shows the whole region. */
 const front = (focus: string[] = [PEC], margin = 1.9): CameraStop => ({
@@ -388,7 +388,7 @@ const DISCOVER: StepDef[] = [
     required: true,
     objectiveIds: ["o3"],
     body: ["Reveal the layers from superficial to deep."],
-    deepDives: [{ structureId: "medley:femoral-triangle", sections: ["roof", "floor"] }],
+    deepDives: [{ structureId: "jua:femoral-triangle", sections: ["roof", "floor"] }],
     visual: scene([SKIN, ...BONES, SAR, AL], front(), { opacity: { [SKIN]: 0.3 } }),
     activity: {
       template: "guided_reveal",
@@ -541,7 +541,7 @@ const DISCOVER: StepDef[] = [
     deepDives: [
       { structureId: FA, sections: ["origin", "course", "branches"] },
       { structureId: FV, sections: ["formation", "tributaries"] },
-      { structureId: "medley:deep-femoral-artery", sections: ["origin", "course"] },
+      { structureId: "jua:deep-femoral-artery", sections: ["origin", "course"] },
     ],
     visual: scene([...BONES, ...FLOOR, AL], front()),
     activity: {
@@ -1760,7 +1760,7 @@ const APPLY: StepDef[] = [
     title: "Anatomical variation",
     required: true,
     objectiveIds: ["o6"],
-    deepDives: [{ structureId: "medley:deep-femoral-artery", sections: ["origin", "branches"] }],
+    deepDives: [{ structureId: "jua:deep-femoral-artery", sections: ["origin", "branches"] }],
     visual: scene([...BONES, ...FLOOR, AL, FA, FV], front(), { guidedLabels: [{ id: FA }] }),
     activity: {
       template: "single_choice",
@@ -2344,8 +2344,8 @@ export const FEMORAL_TRIANGLE_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

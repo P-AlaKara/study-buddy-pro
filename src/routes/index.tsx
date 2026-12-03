@@ -5,13 +5,13 @@ import { LandingPage } from "@/features/marketing/landing";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Medley | Study medicine the way you'll practise it" },
+      { title: "Jua | Study medicine the way you'll practise it" },
       {
         name: "description",
         content:
           "Cases, OSCEs, quizzes, flashcards, your own notes and USMLE coaching — one joyful study space for medical students.",
       },
-      { property: "og:title", content: "Medley | Study medicine the way you'll practise it" },
+      { property: "og:title", content: "Jua | Study medicine the way you'll practise it" },
       {
         property: "og:description",
         content:

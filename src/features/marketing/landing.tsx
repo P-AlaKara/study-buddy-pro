@@ -20,13 +20,14 @@ import {
   TrendingUp,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 
 /**
  * Public landing page — the front door shown to signed-out visitors at `/`.
  * Signed-in students/coaches get the study shell instead (see routes/index.tsx).
  *
- * Redesigned after the "Medley" marketing prototype: a playful claymorphic
+ * Redesigned after the marketing prototype: a playful claymorphic
  * story that walks from "study it" to "use it". It reuses the app's own design
  * language — Nunito display type, pastel `-soft` surfaces, `clay-card` depth,
  * pill chips and the shared `Button` — so the front door matches the product
@@ -120,16 +121,11 @@ const EXAM_BENEFITS = [
   "Save any question to flashcards in a couple of clicks",
 ];
 
-function Wordmark({ className = "" }: { className?: string }) {
-  return (
-    <span
-      className={`flex items-center gap-2.5 font-display text-[26px] font-black leading-none text-foreground ${className}`}
-    >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-pink text-foreground shadow-sm">
-        <HeartPulse size={22} strokeWidth={2.5} />
-      </span>
-      medley<span className="text-pink">.</span>
-    </span>
+function Wordmark({ compact = false }: { compact?: boolean }) {
+  return compact ? (
+    <BrandLogo markClassName="size-9" wordmarkClassName="h-6" />
+  ) : (
+    <BrandLogo wordmarkClassName="h-7" />
   );
 }
 
@@ -138,7 +134,7 @@ function LandingNav() {
   return (
     <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="app-container flex items-center justify-between gap-3 py-3.5 md:py-4">
-        <Link to="/" aria-label="Medley home" onClick={() => setOpen(false)}>
+        <Link to="/" aria-label="Jua home" onClick={() => setOpen(false)}>
           <Wordmark />
         </Link>
 
@@ -222,7 +218,7 @@ function CaseWindow() {
   return (
     <div className="clay-card w-full bg-card p-4 md:p-5">
       <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-        <span>✳ medley / clinical cases</span>
+        <span>✳ jua / clinical cases</span>
         <span className="flex gap-1" aria-hidden>
           <i className="size-2 rounded-full bg-pink" />
           <i className="size-2 rounded-full bg-yellow" />
@@ -428,7 +424,7 @@ function Hero() {
 
 function PillarStrip() {
   return (
-    <section className="app-container" aria-label="How Medley studies">
+    <section className="app-container" aria-label="How Jua studies">
       <div className="clay-card grid gap-5 bg-card p-6 sm:grid-cols-3 md:p-7">
         {PILLARS.map((p) => (
           <div key={p.label} className="flex items-center justify-center gap-3 sm:justify-start">
@@ -473,7 +469,7 @@ function Features() {
             Everything clicks <span className="text-lavender">together.</span>
           </>
         }
-        body="From the first time you meet a topic to the moment you're ready to apply it, there's a Medley mode for that."
+        body="From the first time you meet a topic to the moment you're ready to apply it, there's a Jua mode for that."
       />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => {
@@ -514,7 +510,7 @@ function LearningLoop() {
     <section id="how" className="scroll-mt-24 rounded-[2.5rem] bg-pink-soft/60 py-16 md:py-20">
       <div className="app-container">
         <SectionHead
-          eyebrow="The Medley method"
+          eyebrow="The Jua method"
           title={
             <>
               One little loop.
@@ -777,7 +773,7 @@ function FinalCta() {
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-card text-base text-foreground hover:bg-card">
               <Link to="/register">
-                Come study with Medley <ArrowRight size={18} />
+                Come study with Jua <ArrowRight size={18} />
               </Link>
             </Button>
             <Button
@@ -799,7 +795,7 @@ function Footer() {
   return (
     <footer className="app-container">
       <div className="flex flex-col items-center justify-between gap-6 border-t border-border/70 py-10 md:flex-row">
-        <Wordmark className="text-[22px]" />
+        <Wordmark compact />
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs font-extrabold text-muted-foreground">
           {NAV_LINKS.map((item) => (
             <a key={item.href} href={item.href} className="transition-colors hover:text-pink">
@@ -812,9 +808,9 @@ function Footer() {
         </nav>
       </div>
       <p className="pb-10 text-center text-xs leading-relaxed text-muted-foreground">
-        © {new Date().getFullYear()} Medley. Made for curious minds and future healthcare pros.
-        Medley is a learning aid, not a substitute for qualified clinical advice, supervision or
-        validated guidance.
+        © {new Date().getFullYear()} Jua. Made for curious minds and future healthcare pros. Jua is
+        a learning aid, not a substitute for qualified clinical advice, supervision or validated
+        guidance.
       </p>
     </footer>
   );

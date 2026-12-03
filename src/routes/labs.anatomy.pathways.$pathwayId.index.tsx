@@ -10,9 +10,7 @@ export const Route = createFileRoute("/labs/anatomy/pathways/$pathwayId/")({
     if (!ANATOMY_LAB_ENABLED) throw notFound();
   },
   head: ({ params }) => ({
-    meta: [
-      { title: `${findPathway(params.pathwayId)?.title ?? "Pathway"} · Anatomy Lab | Medley` },
-    ],
+    meta: [{ title: `${findPathway(params.pathwayId)?.title ?? "Pathway"} · Anatomy Lab | Jua` }],
   }),
   component: PathwayPage,
 });

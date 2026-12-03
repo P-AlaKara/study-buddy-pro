@@ -13,7 +13,7 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     title: "BodyParts3D 4.0",
     author: "Database Center for Life Science (DBCLS)",
     url: DATASET.datasetLicenseUrl,
-    version: "4.0 (Medley region packs: medley-region-packs-1)",
+    version: "4.0 (Jua region packs: jua-region-packs-1)",
     license: DATASET.license,
     attribution: `${DATASET.copyright}`,
     reviewStatus: "unreviewed",
@@ -24,7 +24,7 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     title: "Z-Anatomy — Models of human anatomy",
     author: "Z-Anatomy project (Gauthier Kervyn and contributors)",
     url: "https://github.com/Z-Anatomy/Models-of-human-anatomy",
-    version: "Nerve supplement registered onto BodyParts3D by Medley (see anatomy-lab/README.md)",
+    version: "Nerve supplement registered onto BodyParts3D by Jua (see anatomy-lab/README.md)",
     license: "CC BY-SA 4.0",
     attribution: "Nerve geometry adapted from Z-Anatomy, CC BY-SA 4.0.",
     reviewStatus: "unreviewed",
@@ -60,20 +60,20 @@ export const PATHWAY_SOURCES: Record<string, SourceRecord> = {
     usage:
       "Reference for boundaries, relations, attachments and descriptions of anatomical variation.",
   },
-  "medley-schematics": {
-    id: "medley-schematics",
-    title: "Medley anatomical schematics",
-    author: "Medley",
-    license: "Original work for Medley (no third-party artwork).",
+  "jua-schematics": {
+    id: "jua-schematics",
+    title: "Jua anatomical schematics",
+    author: "Jua",
+    license: "Original work for Jua (no third-party artwork).",
     reviewStatus: "unreviewed",
     usage:
       "Simplified, not-to-scale diagrams of structures with no 3D geometry (ligaments, fasciae, septa, retinacula, menisci, foramina, the femoral sheath and canal, lymph nodes, cutaneous territories).",
   },
-  "medley-pathway-notes": {
-    id: "medley-pathway-notes",
-    title: "Medley guided pathway text",
-    author: "Medley (drafted with AI assistance from standard anatomical knowledge)",
-    license: "Original work for Medley.",
+  "jua-pathway-notes": {
+    id: "jua-pathway-notes",
+    title: "Jua guided pathway text",
+    author: "Jua (drafted with AI assistance from standard anatomical knowledge)",
+    license: "Original work for Jua.",
     reviewStatus: "unreviewed",
     usage:
       "Explanations, questions, answers, hints and clinical cases — all pending medical review.",

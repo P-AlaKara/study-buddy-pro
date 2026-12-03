@@ -15,12 +15,12 @@ import { HIP_JOINT_ANCHORS } from "./hip-joint.anchors";
 /**
  * Lower Limb → Hip joint (right side).
  *
- * Written for Medley from standard anatomical knowledge consistent with the cited references and
+ * Written for Jua from standard anatomical knowledge consistent with the cited references and
  * published ahead of expert review (see pathways/README.md → "Review status").
  *
  * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. The dataset has the bones and muscles around the joint
  * but no articular cartilage, labrum, capsule or ligaments, and no medial circumflex femoral or
- * deep femoral artery (their veins are modelled): these are taught with Medley schematics.
+ * deep femoral artery (their veins are modelled): these are taught with Jua schematics.
  * Head, trochanters and other bony features are derived landmarks (content/anchors.ts).
  */
 
@@ -52,15 +52,15 @@ const FA = "FMA70248";
 const FV = "FMA21185";
 const LCFA = "FMA20798"; // lateral circumflex femoral artery
 const MCFV = "FMA44325"; // medial circumflex femoral vein
-const FN = "medley:femoral-nerve";
-const ON = "medley:obturator-nerve";
-const SCN = "medley:sciatic-nerve";
-const NQF = "medley:nerve-to-quadratus-femoris-muscle";
+const FN = "jua:femoral-nerve";
+const ON = "jua:obturator-nerve";
+const SCN = "jua:sciatic-nerve";
+const NQF = "jua:nerve-to-quadratus-femoris-muscle";
 
 const BONES = [HIP, FEM];
 const ROTATORS = [PIRI, GEMS, OI, GEMI, QF];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 const tags = tagger("lower-limb/hip-joint");
 
 /** Anterior view framed on the joint. */
@@ -571,7 +571,7 @@ const DISCOVER: StepDef[] = [
     title: "Feeding the femoral head",
     required: true,
     objectiveIds: ["o5"],
-    deepDives: [{ structureId: "medley:deep-femoral-artery", sections: ["origin", "branches"] }],
+    deepDives: [{ structureId: "jua:deep-femoral-artery", sections: ["origin", "branches"] }],
     visual: diagram("hip-section", true),
     activity: {
       template: "guided_reveal",
@@ -1935,8 +1935,8 @@ export const HIP_JOINT_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

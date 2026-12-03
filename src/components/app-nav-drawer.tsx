@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import * as Dialog from "@radix-ui/react-dialog";
-import { ChevronRight, HeartPulse, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { ChevronRight, LogOut, Menu, X, type LucideIcon } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export type AppNavItem<K extends string = string> = {
   key: K;
@@ -65,18 +66,8 @@ export function AppNavDrawer<K extends string>({
         >
           <Dialog.Title className="sr-only">Main menu</Dialog.Title>
           <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
-            <Link
-              to="/"
-              onClick={close}
-              className="flex items-center gap-2.5 font-display text-2xl font-black text-foreground"
-              aria-label="Medley home"
-            >
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-pink shadow-sm">
-                <HeartPulse size={23} strokeWidth={2.5} />
-              </span>
-              <span>
-                medley<span className="text-pink">.</span>
-              </span>
+            <Link to="/" onClick={close} aria-label="Jua home">
+              <BrandLogo wordmarkClassName="h-7" />
             </Link>
             <Dialog.Close asChild>
               <button

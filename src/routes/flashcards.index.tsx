@@ -15,12 +15,12 @@ import {
 export const Route = createFileRoute("/flashcards/")({
   head: () => ({
     meta: [
-      { title: "Flashcards | Medley" },
+      { title: "Flashcards | Jua" },
       {
         name: "description",
         content: "Official and personal flashcard decks with spaced repetition review.",
       },
-      { property: "og:title", content: "Flashcards | Medley" },
+      { property: "og:title", content: "Flashcards | Jua" },
       {
         property: "og:description",
         content: "Official and personal flashcard decks with spaced repetition review.",

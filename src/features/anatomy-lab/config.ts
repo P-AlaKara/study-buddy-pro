@@ -1,4 +1,4 @@
-// Where the packaged anatomy dataset lives. Assets are hosted under Medley's own
+// Where the packaged anatomy dataset lives. Assets are hosted under Jua's own
 // /public so the feature never depends on an upstream demo's availability. The
 // manifest (atlas.json) references its geometry chunks by absolute path, so moving
 // to a CDN or a newer dataset later only means changing these values + the manifest.

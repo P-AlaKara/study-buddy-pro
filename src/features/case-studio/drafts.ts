@@ -15,7 +15,7 @@ import { validateCase, type CaseValidationIssue } from "@/features/case-challeng
  * them into the shared library.
  */
 
-const LEGACY_DRAFTS_KEY = "medley.case-studio.drafts.v1";
+const LEGACY_DRAFTS_KEY = "jua.case-studio.drafts.v1";
 
 export interface LegacyDraft {
   definition: MedicalCase;

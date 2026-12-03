@@ -4,8 +4,8 @@
 import type { GlobalRating } from "./engine.js";
 import type { OsceInteractionFormat, OsceMode } from "./schema.js";
 
-export const OSCE_PROGRESS_STORAGE_KEY = "medley-osce-progress-v2";
-export const LEGACY_OSCE_PROGRESS_STORAGE_KEY = "medley-osce-progress-v1";
+export const OSCE_PROGRESS_STORAGE_KEY = "jua-osce-progress-v2";
+export const LEGACY_OSCE_PROGRESS_STORAGE_KEY = "jua-osce-progress-v1";
 
 export const OSCE_RATING_LABELS: Record<GlobalRating, string> = {
   clear_fail: "Clear Fail",

@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 type Sentiment = "positive" | "neutral" | "negative" | null;
 type Source = "button" | "prompt";
 
-const SUBMITTED_KEY = "medley-feedback-submitted";
-const PROMPT_SEEN_KEY = "medley-feedback-prompt-seen";
+const SUBMITTED_KEY = "jua-feedback-submitted";
+const PROMPT_SEEN_KEY = "jua-feedback-prompt-seen";
 // How long someone should be actively using the app before we gently ask.
 const PROMPT_AFTER_SECONDS = 150;
 
@@ -139,7 +139,7 @@ export function FeedbackWidget() {
             </span>
             <div>
               <p className="font-display text-base font-black leading-tight">
-                Enjoying Medley so far?
+                Enjoying Jua so far?
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
                 We'd love to hear what's working and what we could do better.
@@ -191,7 +191,7 @@ export function FeedbackWidget() {
                 </span>
                 <h2 className="mt-4 font-display text-xl font-black">Thank you!</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Your feedback helps us make Medley better for every student.
+                  Your feedback helps us make Jua better for every student.
                 </p>
                 <Button className="mt-6 w-full" onClick={() => setOpen(false)}>
                   Done

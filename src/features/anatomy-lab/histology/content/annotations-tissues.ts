@@ -3,7 +3,7 @@
 // asset's canonical frame (see geometry.ts).
 import type { AnnotationDef } from "../schema";
 
-const AUTHOR = "Medley content team (AI-drafted)";
+const AUTHOR = "Jua content team (AI-drafted)";
 const PROVENANCE = "Hand-placed on the v1 frame from gridded crops; verified by overlay render.";
 
 const ann = (

@@ -20,7 +20,7 @@ const search = z.object({
 
 export const Route = createFileRoute("/exams/$examId")({
   validateSearch: search,
-  head: () => ({ meta: [{ title: "Exam | Medley" }] }),
+  head: () => ({ meta: [{ title: "Exam | Jua" }] }),
   component: ExamDetailPage,
 });
 

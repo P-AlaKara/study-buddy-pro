@@ -54,7 +54,7 @@ There are exactly three clinical tools — patient chart, clinical notes, differ
 
 ## First-run tour
 
-`components/case-tour.tsx` is a spotlight walkthrough narrated by Dr. Ambrose. It opens automatically the first time any case is opened in a browser (`localStorage` key `medley-case-tour`, set on finish or skip; see `case-tour-storage.ts`) and can be replayed from the **Tour** button (the top bar from `md`, the patient card on phones).
+`components/case-tour.tsx` is a spotlight walkthrough narrated by Dr. Ambrose. It opens automatically the first time any case is opened in a browser (`localStorage` key `jua-case-tour`, set on finish or skip; see `case-tour-storage.ts`) and can be replayed from the **Tour** button (the top bar from `md`, the patient card on phones).
 
 - The copy lives in `components/case-tour-steps.ts`, in the order a student meets each part of the screen. Each step names `data-tour` anchors in order of preference; the first one on screen is ringed (desktop and phone place things differently), and with no match the card is centred.
 - When you move or rename a HUD control, keep its `data-tour` attribute. The anchors are `patient`, `patient-chip`, `vitals`, `handover`, `clock`, `dock`, `tray`, `tray-card`, `history`, `tools`, `tool-differential`, `hint`, `score`, `hints-used`, `commit` and `tour-button`.

@@ -5,8 +5,8 @@
 // changes and reloads within the tab.
 import type { OsceTourPage } from "./tour-steps.js";
 
-const SEEN_PREFIX = "medley-osce-tour:";
-const PROGRESS_PREFIX = "medley-osce-tour-progress:";
+const SEEN_PREFIX = "jua-osce-tour:";
+const PROGRESS_PREFIX = "jua-osce-tour-progress:";
 
 export interface OsceTourProgress {
   version: 1;

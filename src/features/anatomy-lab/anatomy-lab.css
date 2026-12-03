@@ -1,7 +1,7 @@
 /*
  * Anatomy Lab — presentation layer.
  *
- * A dark, immersive workspace: the 3D stage fills the viewport and Medley's rounded "clay"
+ * A dark, immersive workspace: the 3D stage fills the viewport and Jua's rounded "clay"
  * panels float over it, adapted to the dark stage (soft lavender/pink accents, gentle elevation,
  * no glass blur). Everything is scoped under `.anatomy-lab`.
  *
@@ -370,13 +370,14 @@
   flex-shrink: 0;
 }
 .anatomy-lab .al-logo-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 34px;
   height: 34px;
-  border-radius: 12px;
-  background: var(--pink);
-  color: oklch(0.25 0.03 280);
+}
+.anatomy-lab .al-logo-word {
+  display: block;
+  width: auto;
+  height: 24px;
 }
 .anatomy-lab .al-crumbs ol {
   display: flex;

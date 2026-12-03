@@ -1,14 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  Check,
-  Clock3,
-  Compass,
-  HeartPulse,
-  History,
-  Lightbulb,
-  UserRound,
-} from "lucide-react";
+import { ArrowLeft, Check, Clock3, Compass, History, Lightbulb, UserRound } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { DR_AMBROSE, DrAmbrose } from "./dr-ambrose.js";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatCaseClock, type GameState } from "../engine.js";
@@ -67,15 +59,10 @@ export function EncounterTopBar({
         </Link>
         <Link
           to="/"
-          className="case-float-pill hidden items-center gap-2 py-1.5 pl-1.5 pr-3 font-display text-[22px] font-black text-slate-900 md:flex"
-          aria-label="Medley home"
+          className="case-float-pill hidden items-center py-1.5 pl-1.5 pr-3 md:flex"
+          aria-label="Jua home"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-pink text-slate-900">
-            <HeartPulse size={19} strokeWidth={2.5} />
-          </span>
-          <span>
-            medley<span className="text-pink">.</span>
-          </span>
+          <BrandLogo className="gap-2" markClassName="size-8" wordmarkClassName="h-6" />
         </Link>
       </div>
 

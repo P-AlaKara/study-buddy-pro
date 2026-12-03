@@ -1,4 +1,4 @@
-# Move Medley to the standalone Supabase project
+# Move Jua to the standalone Supabase project
 
 Target project:
 
@@ -101,7 +101,7 @@ database.
 After the push:
 
 ```sh
-npx supabase gen types typescript --linked > /tmp/medley-supabase-types.ts
+npx supabase gen types typescript --linked > /tmp/jua-supabase-types.ts
 npm run build
 npm run dev
 ```

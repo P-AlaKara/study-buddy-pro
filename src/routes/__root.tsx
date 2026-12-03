@@ -14,6 +14,12 @@ import appCss from "../styles.css?url";
 import { FeedbackWidget } from "../components/feedback-widget";
 import { AuthProvider } from "@/features/auth/auth-context";
 import { getSession } from "@/features/auth/auth.functions";
+import { migrateLegacyStorageKeys } from "@/lib/storage-migration";
+
+// Before anything renders: carry browser storage over from the app's former name.
+migrateLegacyStorageKeys();
+
+const SITE_URL = "https://jualearn.com";
 
 const PUBLIC_PATHS = new Set(["/login", "/register"]);
 
@@ -100,22 +106,30 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Medley | Study medicine together" },
+      { title: "Jua | Study medicine together" },
       { name: "description", content: "A joyful study space for medical students in Rwanda." },
-      { property: "og:title", content: "Medley" },
+      { property: "og:title", content: "Jua" },
       {
         property: "og:description",
         content: "A joyful study space for medical students in Rwanda.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "Jua" },
+      { property: "og:image", content: `${SITE_URL}/og-image.png` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { property: "og:image:alt", content: "Jua logo: jualearn.com" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `${SITE_URL}/og-image.png` },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { rel: "icon", href: "/favicon-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

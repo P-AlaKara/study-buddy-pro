@@ -35,7 +35,7 @@ import { searchIndex, type SearchFilters, type SearchKind } from "../search";
 import { TEMPLATE_LABEL, type SpecimenDef, type TaxonomyGroup, type TopicDef } from "../schema";
 
 /**
- * Histology Lab pages in Medley's light claymorphism. No progress rings, mastery, completion or
+ * Histology Lab pages in Jua's light claymorphism. No progress rings, mastery, completion or
  * dashboard metrics: the lab keeps no learning record.
  */
 

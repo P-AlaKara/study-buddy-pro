@@ -26,7 +26,7 @@ export function AnatomyCredits({
   // BodyParts3D figures only; supplementary datasets are credited separately below.
   const supplements = atlas?.supplements ?? [];
   const pieces = atlas ? atlas.parts.filter((p) => !p.source).length : 2234;
-  const concepts = atlas ? atlas.concepts.filter((c) => !c.id.startsWith("medley:")).length : 3432;
+  const concepts = atlas ? atlas.concepts.filter((c) => !c.id.startsWith("jua:")).length : 3432;
   const triangles = atlas
     ? atlas.triangles - supplements.reduce((n, s) => n + s.triangles, 0)
     : 2288268;
@@ -70,12 +70,12 @@ export function AnatomyCredits({
             identifiers are preserved in the manifest.
           </p>
           <p>
-            In Medley, the chunks are regrouped by body region and tissue layer so each scene
-            downloads only what it shows (every mesh is byte-for-byte unchanged). A few upstream
-            system groupings were corrected — for example, the brain&apos;s ventricles had been
-            grouped with the heart — and the source &ldquo;mitral valve&rdquo; grouping no longer
-            includes two aortic-valve cusps. Region navigation is derived from the dataset&apos;s
-            names, FMA groupings and positions.
+            In Jua, the chunks are regrouped by body region and tissue layer so each scene downloads
+            only what it shows (every mesh is byte-for-byte unchanged). A few upstream system
+            groupings were corrected — for example, the brain&apos;s ventricles had been grouped
+            with the heart — and the source &ldquo;mitral valve&rdquo; grouping no longer includes
+            two aortic-valve cusps. Region navigation is derived from the dataset&apos;s names, FMA
+            groupings and positions.
           </p>
 
           {supplements.map((sup) => (
@@ -108,7 +108,7 @@ export function AnatomyCredits({
 
           <h3>Anatomical notes</h3>
           <p>
-            Structured descriptions and related-anatomy links are written for Medley from standard
+            Structured descriptions and related-anatomy links are written for Jua from standard
             anatomical knowledge. Structure names and identifiers come from BodyParts3D and the
             Foundational Model of Anatomy. Clinical notes are not yet available.
           </p>
@@ -134,9 +134,8 @@ export function AnatomyCredits({
           <p>
             The 3D rendering engine, geometry streaming and interaction model are adapted from{" "}
             <strong>Human Atlas</strong> by ashemag, released under the <strong>MIT License</strong>
-            . The interface has been rebuilt in Medley&apos;s design system and the engine extended
-            for regional loading, layers and exploration modes; the anatomical metadata is
-            preserved.
+            . The interface has been rebuilt in Jua&apos;s design system and the engine extended for
+            regional loading, layers and exploration modes; the anatomical metadata is preserved.
           </p>
           <div className="al-credit-links">
             <a href="https://github.com/ashemag/human-atlas" target="_blank" rel="noreferrer">

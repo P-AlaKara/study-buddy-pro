@@ -51,14 +51,14 @@ export const FEMORAL_TRIANGLE_ANCHORS: Record<string, Record<string, [number, nu
     FMA22440: [-0.0671, 0.8764, 0.0175],
   },
   "d-contents-reveal#nerve": {
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
   },
   "d-contents-reveal#artery": {
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
     FMA70248: [-0.0517, 0.8462, 0.0423],
   },
   "d-contents-reveal#vein": {
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA21185: [-0.0343, 0.8311, 0.0525],
   },
@@ -67,13 +67,13 @@ export const FEMORAL_TRIANGLE_ANCHORS: Record<string, Record<string, [number, nu
     FMA21185: [-0.0399, 0.8426, 0.0545],
   },
   "d-contents-identify": {
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA21185: [-0.0372, 0.8405, 0.0547],
     FMA21376: [-0.0225, 0.802, 0.0248],
   },
   "d-function-reveal#course": {
-    "medley:femoral-nerve": [-0.0572, 0.8494, 0.0337],
+    "jua:femoral-nerve": [-0.0572, 0.8494, 0.0337],
     FMA18060: [-0.0719, 0.8753, 0.0106],
     FMA22310: [-0.0821, 0.9014, 0.0244],
   },
@@ -89,21 +89,21 @@ export const FEMORAL_TRIANGLE_ANCHORS: Record<string, Record<string, [number, nu
   },
   "i-label-contents": {
     FMA21185: [-0.0399, 0.8426, 0.0545],
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
     FMA21376: [-0.0225, 0.802, 0.0248],
     FMA70248: [-0.0552, 0.8518, 0.0389],
   },
   "i-identify-medial-view": {
     FMA70248: [-0.0458, 0.8967, 0.0288],
     FMA21185: [-0.0392, 0.8356, 0.0541],
-    "medley:femoral-nerve": [-0.0686, 0.9101, 0.0235],
+    "jua:femoral-nerve": [-0.0686, 0.9101, 0.0235],
     FMA21376: [-0.0221, 0.8024, 0.0248],
   },
   "a-nerve-artery": {
     FMA70248: [-0.0517, 0.8462, 0.0423],
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
     FMA21185: [-0.0343, 0.8311, 0.0525],
-    "medley:lateral-femoral-cutaneous-nerve": [-0.129, 0.9034, 0.0336],
+    "jua:lateral-femoral-cutaneous-nerve": [-0.129, 0.9034, 0.0336],
     FMA21376: [-0.0225, 0.802, 0.0248],
   },
   "a-artery-vein": {
@@ -113,13 +113,13 @@ export const FEMORAL_TRIANGLE_ANCHORS: Record<string, Record<string, [number, nu
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA21185: [-0.0412, 0.8825, 0.0418],
     FMA51041: [-0.0747, 0.8051, 0.029],
-    "medley:femoral-nerve": [-0.0665, 0.9005, 0.0263],
+    "jua:femoral-nerve": [-0.0665, 0.9005, 0.0263],
   },
   "a-nerve-injury-case": {
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
-    "medley:lateral-femoral-cutaneous-nerve": [-0.1381, 0.867, 0.028],
-    "medley:femoral-branch-of-genitofemoral-nerve": [-0.0541, 0.9081, 0.0342],
-    "medley:obturator-nerve": [-0.0536, 0.9335, -0.019],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:lateral-femoral-cutaneous-nerve": [-0.1381, 0.867, 0.028],
+    "jua:femoral-branch-of-genitofemoral-nerve": [-0.0541, 0.9081, 0.0342],
+    "jua:obturator-nerve": [-0.0536, 0.9335, -0.019],
   },
   "a-variation": {
     FMA70248: [-0.0517, 0.8462, 0.0423],
@@ -131,10 +131,10 @@ export const FEMORAL_TRIANGLE_ANCHORS: Record<string, Record<string, [number, nu
     FMA22310: [-0.0885, 0.8836, 0.0208],
   },
   "t-nerve-lateral-view": {
-    "medley:femoral-nerve": [-0.0608, 0.8782, 0.0336],
+    "jua:femoral-nerve": [-0.0608, 0.8782, 0.0336],
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA21185: [-0.0383, 0.8239, 0.0522],
-    "medley:lateral-femoral-cutaneous-nerve": [-0.1452, 0.8646, 0.0173],
+    "jua:lateral-femoral-cutaneous-nerve": [-0.1452, 0.8646, 0.0173],
   },
   "t-label-markers": {
     FMA22440: [-0.0653, 0.8678, 0.0217],

@@ -14,7 +14,7 @@ import { getClassDetail, type ClassDetail } from "@/features/usmle/usmle.functio
 export const Route = createFileRoute("/usmle/class/$classId")({
   head: () => ({
     meta: [
-      { title: "Class | Medley" },
+      { title: "Class | Jua" },
       { name: "description", content: "Your USMLE class: classmates, schedule and announcements." },
     ],
   }),

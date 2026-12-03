@@ -15,11 +15,11 @@ import { POPLITEAL_FOSSA_KNEE_ANCHORS } from "./popliteal-fossa-knee.anchors";
 /**
  * Lower Limb → Popliteal fossa and knee joint (right side).
  *
- * Written for Medley from standard anatomical knowledge consistent with the cited references and
+ * Written for Jua from standard anatomical knowledge consistent with the cited references and
  * published ahead of expert review (see pathways/README.md → "Review status").
  *
  * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. BodyParts3D has no menisci, cruciate or collateral
- * ligaments, joint capsule, patellar ligament or popliteal fascia: these are taught with Medley
+ * ligaments, joint capsule, patellar ligament or popliteal fascia: these are taught with Jua
  * schematics. The popliteal vessels, genicular arteries and the nerves of the fossa are modelled.
  */
 
@@ -51,18 +51,18 @@ const SMG = "FMA22586"; // medial superior genicular artery (right)
 const SLG = "FMA22588"; // lateral superior genicular artery (right)
 const IMG = "FMA43889"; // inferior medial genicular artery
 const ILG = "FMA43888"; // inferior lateral genicular artery
-const TN = "medley:tibial-nerve";
-const CFN = "medley:common-fibular-nerve";
-const SCN = "medley:sciatic-nerve";
-const MSCN = "medley:medial-sural-cutaneous-nerve";
-const SURAL = "medley:sural-nerve";
+const TN = "jua:tibial-nerve";
+const CFN = "jua:common-fibular-nerve";
+const SCN = "jua:sciatic-nerve";
+const MSCN = "jua:medial-sural-cutaneous-nerve";
+const SURAL = "jua:sural-nerve";
 
 const BONES = [FEM, TIB, FIB, PAT];
 const BOUNDARIES = [BFL, BFS, SM, ST, GM, GL, PLANT];
 const CONTENTS = [TN, CFN, POPV, POPA];
 const GENICULAR = [SMG, SLG, IMG, ILG];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 const tags = tagger("lower-limb/popliteal-fossa-knee");
 
 /** The fossa from behind. */
@@ -87,7 +87,7 @@ const DISCOVER: StepDef[] = [
       "The knee joins thigh and leg; behind it lies a diamond-shaped space, the popliteal fossa. Every view shows the right side.",
     ],
     deepDives: [
-      { structureId: "medley:knee-joint", sections: ["classification", "articularSurfaces"] },
+      { structureId: "jua:knee-joint", sections: ["classification", "articularSurfaces"] },
     ],
     visual: scene([SKIN, ...BONES], front(), { opacity: { [SKIN]: 0.15 } }),
     activity: {
@@ -447,7 +447,7 @@ const DISCOVER: StepDef[] = [
     title: "Bones and menisci",
     required: true,
     objectiveIds: ["o4"],
-    deepDives: [{ structureId: "medley:knee-joint", sections: ["articularSurfaces", "capsule"] }],
+    deepDives: [{ structureId: "jua:knee-joint", sections: ["articularSurfaces", "capsule"] }],
     visual: scene(BONES, front()),
     activity: {
       template: "guided_reveal",
@@ -548,7 +548,7 @@ const DISCOVER: StepDef[] = [
     title: "Four main ligaments",
     required: true,
     objectiveIds: ["o4"],
-    deepDives: [{ structureId: "medley:knee-joint", sections: ["ligaments", "stability"] }],
+    deepDives: [{ structureId: "jua:knee-joint", sections: ["ligaments", "stability"] }],
     visual: diagram("knee-ligaments", true),
     activity: {
       template: "guided_reveal",
@@ -658,7 +658,7 @@ const DISCOVER: StepDef[] = [
     required: true,
     objectiveIds: ["o5", "o6"],
     deepDives: [
-      { structureId: "medley:knee-joint", sections: ["movements", "musclesProducingMovements"] },
+      { structureId: "jua:knee-joint", sections: ["movements", "musclesProducingMovements"] },
     ],
     visual: scene([...BONES, RF, VM, VL], front()),
     activity: {
@@ -1871,8 +1871,8 @@ export const POPLITEAL_FOSSA_KNEE_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

@@ -1,13 +1,12 @@
 import type { DiagramDef } from "./schema";
 
 /**
- * Schematics for the femoral triangle module (right side). Original Medley drawings: simplified,
+ * Schematics for the femoral triangle module (right side). Original Jua drawings: simplified,
  * not to scale, drafted from the standard descriptions in the module's sources and pending
  * anatomist review together with the module.
  */
 
-const RIGHTS =
-  "Original schematic drawn for Medley (no third-party artwork); © Medley, for use in Medley.";
+const RIGHTS = "Original schematic drawn for Jua (no third-party artwork); © Jua, for use in Jua.";
 
 /** Anterior view of the right groin: boundaries, floor and contents of the femoral triangle. */
 export const GROIN_ANTERIOR: DiagramDef = {
@@ -143,7 +142,7 @@ export const GROIN_ANTERIOR: DiagramDef = {
     { id: "adductor-longus", x: 290, y: 210, label: "Adductor longus" },
     { id: "mid-inguinal-point", x: 214, y: 118, label: "Mid-inguinal point" },
   ],
-  sourceIds: ["moore-coa", "gray-anatomy", "medley-schematics"],
+  sourceIds: ["moore-coa", "gray-anatomy", "jua-schematics"],
   status: "draft",
   rights: RIGHTS,
 };
@@ -332,7 +331,7 @@ export const TRIANGLE_SECTION: DiagramDef = {
     { id: "medial", x: 320, y: 158, label: "Medial compartment" },
     { id: "nerve", x: 132, y: 190, label: "Outside the sheath" },
   ],
-  sourceIds: ["moore-coa", "gray-anatomy", "medley-schematics"],
+  sourceIds: ["moore-coa", "gray-anatomy", "jua-schematics"],
   status: "draft",
   rights: RIGHTS,
 };
@@ -453,7 +452,7 @@ export const FEMORAL_RING: DiagramDef = {
     { id: "ring", x: 258, y: 150, label: "Femoral ring" },
     { id: "tubercle", x: 352, y: 126, label: "Pubic tubercle" },
   ],
-  sourceIds: ["moore-coa", "gray-anatomy", "medley-schematics"],
+  sourceIds: ["moore-coa", "gray-anatomy", "jua-schematics"],
   status: "draft",
   rights: RIGHTS,
 };
@@ -511,7 +510,7 @@ export const NERVE_TERRITORIES: DiagramDef = {
     },
   ],
   anchors: [],
-  sourceIds: ["moore-coa", "gray-anatomy", "medley-schematics"],
+  sourceIds: ["moore-coa", "gray-anatomy", "jua-schematics"],
   status: "draft",
   rights: RIGHTS,
 };

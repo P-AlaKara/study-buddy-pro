@@ -27,13 +27,13 @@ export const LEG_COMPARTMENTS_ANCHORS: Record<string, Record<string, [number, nu
     FMA22533: [-0.0887, 0.1047, -0.0073],
   },
   "d-ant-reveal#nerve-artery": {
-    "medley:deep-fibular-nerve": [-0.086, 0.0811, -0.0069],
+    "jua:deep-fibular-nerve": [-0.086, 0.0811, -0.0069],
     FMA43894: [-0.1017, 0.3515, -0.0157],
   },
   "d-ant-reveal#lateral": {
     FMA22539: [-0.1069, 0.1833, -0.0441],
     FMA22540: [-0.1079, 0.2438, -0.0463],
-    "medley:superficial-fibular-nerve": [-0.1131, 0.3843, -0.0346],
+    "jua:superficial-fibular-nerve": [-0.1131, 0.3843, -0.0346],
   },
   "d-ant-identify": {
     FMA22532: [-0.09, 0.1345, -0.0149],
@@ -58,7 +58,7 @@ export const LEG_COMPARTMENTS_ANCHORS: Record<string, Record<string, [number, nu
     FMA22593: [-0.0945, 0.1804, -0.0525],
   },
   "d-post-reveal#neurovascular": {
-    "medley:tibial-nerve": [-0.0807, 0.449, -0.0489],
+    "jua:tibial-nerve": [-0.0807, 0.449, -0.0489],
     FMA43895: [-0.061, 0.1922, -0.039],
   },
   "d-post-identify": {
@@ -68,23 +68,23 @@ export const LEG_COMPARTMENTS_ANCHORS: Record<string, Record<string, [number, nu
     FMA45959: [-0.0913, 0.4018, -0.0841],
   },
   "d-nerve-reveal#cfn": {
-    "medley:common-fibular-nerve": [-0.0945, 0.4608, -0.0464],
+    "jua:common-fibular-nerve": [-0.0945, 0.4608, -0.0464],
   },
   "d-nerve-reveal#superficial": {
-    "medley:superficial-fibular-nerve": [-0.1117, 0.3792, -0.0339],
+    "jua:superficial-fibular-nerve": [-0.1117, 0.3792, -0.0339],
   },
   "d-nerve-reveal#deep": {
-    "medley:deep-fibular-nerve": [-0.086, 0.0811, -0.0069],
+    "jua:deep-fibular-nerve": [-0.086, 0.0811, -0.0069],
     FMA35187: [-0.0967, 0.2445, -0.0266],
   },
   "d-nerve-reveal#tibial": {
-    "medley:tibial-nerve": [-0.0807, 0.449, -0.0489],
+    "jua:tibial-nerve": [-0.0807, 0.449, -0.0489],
   },
   "d-nerve-identify": {
-    "medley:superficial-fibular-nerve": [-0.1117, 0.3792, -0.0339],
-    "medley:deep-fibular-nerve": [-0.09, 0.1512, -0.0179],
-    "medley:common-fibular-nerve": [-0.0945, 0.4608, -0.0464],
-    "medley:sural-nerve": [-0.0986, 0.046, -0.0403],
+    "jua:superficial-fibular-nerve": [-0.1117, 0.3792, -0.0339],
+    "jua:deep-fibular-nerve": [-0.09, 0.1512, -0.0179],
+    "jua:common-fibular-nerve": [-0.0945, 0.4608, -0.0464],
+    "jua:sural-nerve": [-0.0986, 0.046, -0.0403],
   },
   "d-vessel-reveal#division": {
     FMA77155: [-0.0739, 0.4603, -0.0466],
@@ -124,12 +124,12 @@ export const LEG_COMPARTMENTS_ANCHORS: Record<string, Record<string, [number, nu
   },
   "a-gsv": {
     FMA21376: [-0.0315, 0.4608, -0.0476],
-    "medley:saphenous-nerve": [-0.0318, 0.4531, -0.0208],
+    "jua:saphenous-nerve": [-0.0318, 0.4531, -0.0208],
     FMA43895: [-0.0575, 0.1941, -0.0391],
     FMA43894: [-0.0779, 0.1298, -0.0027],
   },
   "a-which-nerve": {
-    "medley:common-fibular-nerve": [-0.0945, 0.4608, -0.0464],
+    "jua:common-fibular-nerve": [-0.0945, 0.4608, -0.0464],
   },
   "a-variation": {
     FMA43894: [-0.1017, 0.3515, -0.0157],

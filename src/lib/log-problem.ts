@@ -17,5 +17,5 @@ export function logProblem(
   const extras: unknown[] = [];
   if (cause !== undefined) extras.push("\n  cause:", cause);
   if (context && Object.keys(context).length > 0) extras.push("\n  context:", context);
-  console.error(`[Medley] ${scope}:`, error, ...extras);
+  console.error(`[Jua] ${scope}:`, error, ...extras);
 }

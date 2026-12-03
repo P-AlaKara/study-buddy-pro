@@ -51,37 +51,37 @@ export const GLUTEAL_POSTERIOR_THIGH_ANCHORS: Record<
     FMA19082: [-0.0654, 0.922, -0.0668],
   },
   "d-pir-reveal#above": {
-    "medley:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
+    "jua:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
   },
   "d-pir-reveal#below": {
-    "medley:sciatic-nerve": [-0.0574, 0.8973, -0.0729],
-    "medley:posterior-femoral-cutaneous-nerve": [-0.0553, 0.8406, -0.0948],
+    "jua:sciatic-nerve": [-0.0574, 0.8973, -0.0729],
+    "jua:posterior-femoral-cutaneous-nerve": [-0.0553, 0.8406, -0.0948],
   },
   "d-sci-reveal#exit": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
     FMA19082: [-0.0654, 0.922, -0.0668],
   },
   "d-sci-reveal#rotators": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
     FMA22321: [-0.1116, 0.8546, -0.0552],
   },
   "d-sci-reveal#cover": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
   },
   "d-sci-reveal#thigh": {
-    "medley:sciatic-nerve": [-0.0534, 0.8644, -0.0792],
+    "jua:sciatic-nerve": [-0.0534, 0.8644, -0.0792],
     FMA22443: [-0.0706, 0.697, -0.0261],
   },
   "d-sci-reveal#division": {
-    "medley:tibial-nerve": [-0.0804, 0.5213, -0.0358],
-    "medley:common-fibular-nerve": [-0.0925, 0.484, -0.0462],
-    "medley:sciatic-nerve": [-0.0767, 0.7391, -0.0586],
+    "jua:tibial-nerve": [-0.0804, 0.5213, -0.0358],
+    "jua:common-fibular-nerve": [-0.0925, 0.484, -0.0462],
+    "jua:sciatic-nerve": [-0.0767, 0.7391, -0.0586],
   },
   "d-sci-identify": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
-    "medley:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
-    "medley:pudendal-nerve": [-0.0248, 0.9009, -0.0806],
-    "medley:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
+    "jua:pudendal-nerve": [-0.0248, 0.9009, -0.0806],
+    "jua:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
   },
   "d-ham-reveal#st": {
     FMA22357: [-0.0495, 0.5554, -0.0661],
@@ -108,14 +108,14 @@ export const GLUTEAL_POSTERIOR_THIGH_ANCHORS: Record<
     FMA43882: [-0.0231, 0.4618, -0.0192],
   },
   "d-func-reveal#superior": {
-    "medley:superior-gluteal-nerve": [-0.0963, 0.9414, -0.0526],
+    "jua:superior-gluteal-nerve": [-0.0963, 0.9414, -0.0526],
     FMA22423: [-0.1387, 0.8851, 0.0245],
   },
   "d-func-reveal#inferior": {
     FMA22314: [-0.1105, 0.8966, -0.0938],
   },
   "d-func-reveal#tibial": {
-    "medley:sciatic-nerve": [-0.0534, 0.8644, -0.0792],
+    "jua:sciatic-nerve": [-0.0534, 0.8644, -0.0792],
     FMA22357: [-0.0495, 0.5554, -0.0661],
     FMA45887: [-0.1064, 0.5875, -0.0652],
   },
@@ -123,15 +123,15 @@ export const GLUTEAL_POSTERIOR_THIGH_ANCHORS: Record<
     FMA45890: [-0.0894, 0.6077, -0.0302],
   },
   "d-func-reveal#skin": {
-    "medley:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
-    "medley:sciatic-nerve": [-0.0587, 0.8656, -0.0803],
+    "jua:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
+    "jua:sciatic-nerve": [-0.0587, 0.8656, -0.0803],
   },
   "d-func-walk": {
     FMA22315: [-0.1196, 0.9557, -0.071],
   },
   "i-label-deep": {
     FMA22321: [-0.1116, 0.8546, -0.0552],
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
     FMA22315: [-0.1196, 0.9557, -0.071],
     FMA19082: [-0.0654, 0.922, -0.0668],
   },
@@ -142,16 +142,16 @@ export const GLUTEAL_POSTERIOR_THIGH_ANCHORS: Record<
     FMA22315: [-0.1348, 0.9553, -0.0576],
   },
   "a-trendelenburg-case": {
-    "medley:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
-    "medley:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
-    "medley:nerve-to-quadratus-femoris-muscle": [-0.0244, 1.0114, -0.0303],
+    "jua:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
+    "jua:nerve-to-quadratus-femoris-muscle": [-0.0244, 1.0114, -0.0303],
   },
   "a-dislocation-case": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
-    "medley:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
-    "medley:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
-    "medley:pudendal-nerve": [-0.0248, 0.9009, -0.0806],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:posterior-femoral-cutaneous-nerve": [-0.0441, 0.8951, -0.0794],
+    "jua:superior-gluteal-nerve": [-0.0879, 0.936, -0.0532],
+    "jua:pudendal-nerve": [-0.0248, 0.9009, -0.0806],
   },
   "a-variation": {
     FMA19082: [-0.0654, 0.922, -0.0668],

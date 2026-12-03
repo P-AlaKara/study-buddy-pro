@@ -25,13 +25,13 @@ const CARD_STYLES = [
 export const Route = createFileRoute("/cases/")({
   head: () => ({
     meta: [
-      { title: "Clinical case challenges | Medley" },
+      { title: "Clinical case challenges | Jua" },
       {
         name: "description",
         content:
           "Investigate realistic emergencies, manage deterioration and receive a scored clinical debrief.",
       },
-      { property: "og:title", content: "Clinical case challenges | Medley" },
+      { property: "og:title", content: "Clinical case challenges | Jua" },
       {
         property: "og:description",
         content: "Make time-sensitive clinical decisions in replayable cases across specialties.",
@@ -46,7 +46,7 @@ export const Route = createFileRoute("/cases/")({
 });
 
 type DifficultyFilter = "all" | "1" | "2" | "3";
-const INSTRUCTIONS_STORAGE_KEY = "medley-case-instructions";
+const INSTRUCTIONS_STORAGE_KEY = "jua-case-instructions";
 
 function CaseLibrary() {
   const [difficulty, setDifficulty] = useState<DifficultyFilter>("all");

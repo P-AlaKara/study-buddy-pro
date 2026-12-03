@@ -8,7 +8,7 @@ import type { ReviewStage } from "./vocabulary";
  * powers the review checklist.
  */
 
-const REVIEWS_KEY = "medley.case-studio.reviews.v1";
+const REVIEWS_KEY = "jua.case-studio.reviews.v1";
 
 export interface ReviewRecord {
   caseId: string;

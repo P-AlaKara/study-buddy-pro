@@ -50,9 +50,9 @@ export const Route = createFileRoute("/quiz/play")({
   validateSearch: search,
   head: () => ({
     meta: [
-      { title: "Quiz session | Medley" },
+      { title: "Quiz session | Jua" },
       { name: "description", content: "Answer questions and learn from detailed explanations." },
-      { property: "og:title", content: "Quiz session | Medley" },
+      { property: "og:title", content: "Quiz session | Jua" },
       {
         property: "og:description",
         content: "Answer questions and learn from detailed explanations.",

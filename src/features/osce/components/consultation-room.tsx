@@ -313,7 +313,7 @@ export function ConsultationRoom({
               }))}
             />
           )}
-          <ScratchNotes storageKey={`medley-osce-notes:${station.id}`} />
+          <ScratchNotes storageKey={`jua-osce-notes:${station.id}`} />
           <StationRules
             mode={mode}
             taskSeconds={station.clockSeconds}

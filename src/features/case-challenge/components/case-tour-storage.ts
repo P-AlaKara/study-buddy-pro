@@ -1,5 +1,5 @@
 /** Per-browser memory of the case tour, like the anatomy lab's tour. */
-const STORAGE_KEY = "medley-case-tour";
+const STORAGE_KEY = "jua-case-tour";
 
 /** Whether this browser has finished or skipped the case tour before. */
 export function hasSeenCaseTour(): boolean {

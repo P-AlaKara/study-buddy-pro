@@ -15,10 +15,10 @@ import { GLUTEAL_POSTERIOR_THIGH_ANCHORS } from "./gluteal-posterior-thigh.ancho
 /**
  * Lower Limb → Gluteal region and posterior thigh (right side).
  *
- * Written for Medley from standard anatomical knowledge consistent with the cited references and
+ * Written for Jua from standard anatomical knowledge consistent with the cited references and
  * published ahead of expert review (see pathways/README.md → "Review status").
  *
- * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. Not modelled in 3D and therefore taught with Medley
+ * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. Not modelled in 3D and therefore taught with Jua
  * schematics or in text: sacrotuberous and sacrospinous ligaments, the sciatic foramina, the
  * inferior gluteal nerve, the gluteal arteries (their veins are modelled), the nerve to obturator
  * internus and the injection quadrants.
@@ -46,21 +46,21 @@ const ST = "FMA22357"; // semitendinosus
 const SM = "FMA22438"; // semimembranosus
 const AM = "FMA22443"; // adductor magnus
 const GRA = "FMA43882"; // gracilis
-const SCN = "medley:sciatic-nerve";
-const PFCN = "medley:posterior-femoral-cutaneous-nerve";
-const SGN = "medley:superior-gluteal-nerve";
-const PUD = "medley:pudendal-nerve";
-const NQF = "medley:nerve-to-quadratus-femoris-muscle";
-const TN = "medley:tibial-nerve";
-const CFN = "medley:common-fibular-nerve";
+const SCN = "jua:sciatic-nerve";
+const PFCN = "jua:posterior-femoral-cutaneous-nerve";
+const SGN = "jua:superior-gluteal-nerve";
+const PUD = "jua:pudendal-nerve";
+const NQF = "jua:nerve-to-quadratus-femoris-muscle";
+const TN = "jua:tibial-nerve";
+const CFN = "jua:common-fibular-nerve";
 const SGV = "FMA18908"; // superior gluteal vein
 const IGV = "FMA18911"; // inferior gluteal vein
 
 const BONES = [HIP, FEM, SAC];
 const ROTATORS = [PIRI, GEMS, OI, GEMI, QF];
 const HAMSTRINGS = [ST, SM, BFL];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 const tags = tagger("lower-limb/gluteal-region");
 
 /** Posterior view of the gluteal region. */
@@ -2180,8 +2180,8 @@ export const GLUTEAL_POSTERIOR_THIGH_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

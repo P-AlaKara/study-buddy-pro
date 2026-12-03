@@ -240,9 +240,9 @@ export function CreditsPanel({ onClose }: { onClose: () => void }) {
         </div>
         <div className="hl-scroll">
           <p className="hl-text">
-            Every micrograph is used under its own licence, checked on its source page. Medley only
+            Every micrograph is used under its own licence, checked on its source page. Jua only
             resizes and re-encodes images (and crops away eyepiece surrounds where noted); colours
-            are never altered. Annotations, descriptions and activities are Medley’s.
+            are never altered. Annotations, descriptions and activities are Jua’s.
           </p>
           <p className="hl-note">
             <TriangleAlert size={15} aria-hidden />

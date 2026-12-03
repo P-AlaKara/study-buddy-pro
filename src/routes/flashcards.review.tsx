@@ -31,12 +31,12 @@ export const Route = createFileRoute("/flashcards/review")({
   validateSearch: z.object({ deck: z.string().optional() }),
   head: () => ({
     meta: [
-      { title: "Flashcard review | Medley" },
+      { title: "Flashcard review | Jua" },
       {
         name: "description",
         content: "Spaced repetition review: rate each card Again, Hard, Good or Easy.",
       },
-      { property: "og:title", content: "Flashcard review | Medley" },
+      { property: "og:title", content: "Flashcard review | Jua" },
       { property: "og:description", content: "Spaced repetition review session." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -83,7 +83,7 @@ function ReviewSession() {
   const [error, setError] = useState("");
   const [enter, setEnter] = useState<EnterDir | null>(null);
   const [nav, setNav] = useState(0);
-  const pauseKey = student ? `medley-review-paused-${student.id}-${deck ?? "all"}` : "";
+  const pauseKey = student ? `jua-review-paused-${student.id}-${deck ?? "all"}` : "";
 
   useEffect(() => {
     if (!student) return;

@@ -13,21 +13,21 @@ export const SOURCES: Record<string, ContentSource> = {
     id: "fma",
     title: "Foundational Model of Anatomy (FMA)",
     detail:
-      "Concept identifiers (FMA…) used as Medley's canonical structure ids, as referenced by BodyParts3D.",
+      "Concept identifiers (FMA…) used as Jua's canonical structure ids, as referenced by BodyParts3D.",
     url: "https://bioportal.bioontology.org/ontologies/FMA",
   },
   "z-anatomy": {
     id: "z-anatomy",
     title: "Z-Anatomy",
     detail:
-      "Nerve geometry from Z-Anatomy, the libre 3D atlas of anatomy (derived from BodyParts3D), registered onto this model by Medley.",
+      "Nerve geometry from Z-Anatomy, the libre 3D atlas of anatomy (derived from BodyParts3D), registered onto this model by Jua.",
     url: "https://github.com/Z-Anatomy/Models-of-human-anatomy",
     license: "CC BY-SA 4.0",
   },
-  "medley-notes": {
-    id: "medley-notes",
-    title: "Medley anatomy notes",
+  "jua-notes": {
+    id: "jua-notes",
+    title: "Jua anatomy notes",
     detail:
-      "Descriptions and related-anatomy links written for Medley from standard anatomical knowledge.",
+      "Descriptions and related-anatomy links written for Jua from standard anatomical knowledge.",
   },
 };

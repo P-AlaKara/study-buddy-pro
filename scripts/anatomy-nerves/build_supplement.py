@@ -1,4 +1,4 @@
-"""Warp extracted Z-Anatomy nerves onto the BodyParts3D model and write Medley's supplement packs.
+"""Warp extracted Z-Anatomy nerves onto the BodyParts3D model and write Jua's supplement packs.
 
 Usage: python3 -I build_supplement.py <za-out-dir> <registration-dir> <atlas.json> <out-dir>
 """
@@ -96,7 +96,7 @@ for ci, key in enumerate(sorted(packs)):
         nor = len(buf); buf += n16.tobytes(); buf += b"\0" * (align(len(buf)) - len(buf))
         ind = len(buf); buf += t32.tobytes(); buf += b"\0" * (align(len(buf)) - len(buf))
         sl = slug(i["base"])
-        sid = f"medley:{i['side']}-{sl}" if i["side"] else f"medley:{sl}"
+        sid = f"jua:{i['side']}-{sl}" if i["side"] else f"jua:{sl}"
         side_suffix = {"right": "r", "left": "l", None: "m"}[i["side"]]
         lower_base = i["base"][0].lower() + i["base"][1:]
         name = f"{i['side'].capitalize()} {lower_base}" if i["side"] else i["base"]
@@ -117,7 +117,7 @@ for ci, key in enumerate(sorted(packs)):
 # Side-less groups for left/right pairs (e.g. "femoral nerve" = both femoral nerves).
 for sl, g in sides_of.items():
     if len(g["parts"]) == 2:
-        concepts.append({"id": f"medley:{sl}", "name": g["name"].lower(), "elements": g["parts"]})
+        concepts.append({"id": f"jua:{sl}", "name": g["name"].lower(), "elements": g["parts"]})
 collisions = sorted({c["name"] for c in concepts} & bp_names)
 # Existing BodyParts3D groups that should also contain supplement meshes.
 extends = []
@@ -128,12 +128,12 @@ print("concept-name collisions with BodyParts3D:", collisions)
 holdout = reg_info["holdout"]["local warp"]
 manifest = {
     "id": "z-anatomy-nerves",
-    "version": "Z-Anatomy nerves · Medley registration 1",
+    "version": "Z-Anatomy nerves · Jua registration 1",
     "title": "Z-Anatomy",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "sourceUrl": "https://github.com/Z-Anatomy/Models-of-human-anatomy",
-    "attribution": "Z-Anatomy — The libre 3D atlas of anatomy (Gauthier Kervyn et al.), derived from BodyParts3D (Database Center for Life Science); its cranial nerves adapt in part “Cranial Nerves and Foramina” (University of Dundee, CAHID, CC BY 4.0). Adapted by Medley: extracted, simplified and registered onto Medley's BodyParts3D model.",
+    "attribution": "Z-Anatomy — The libre 3D atlas of anatomy (Gauthier Kervyn et al.), derived from BodyParts3D (Database Center for Life Science); its cranial nerves adapt in part “Cranial Nerves and Foramina” (University of Dundee, CAHID, CC BY 4.0). Adapted by Jua: extracted, simplified and registered onto Jua's BodyParts3D model.",
     "registration": {"method": "Axis mapping, global affine fit and a smooth local warp from 635 shared structures",
                      "holdoutMedianMm": holdout["median_mm"], "holdoutP90Mm": holdout["p90_mm"]},
     "parts": parts, "concepts": concepts, "chunks": chunks, "triangles": int(triangles),

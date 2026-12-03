@@ -1,6 +1,6 @@
 // The only thing the Anatomy Lab stores: whether the first-run tour has been seen.
 // No visits, time on task, mastery or other learning progress is recorded.
-const STORAGE_KEY = "medley-anatomy-tour-done";
+const STORAGE_KEY = "jua-anatomy-tour-done";
 
 export function hasSeenTour() {
   try {

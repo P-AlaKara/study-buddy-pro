@@ -34,7 +34,7 @@ The peripheral nerves, plexuses, cranial nerves (I, V–XII), sympathetic trunk 
 al.), <https://github.com/Z-Anatomy/Models-of-human-anatomy>, itself derived from BodyParts3D; Z-Anatomy
 credits its cranial nerves as adapted in part from "Cranial Nerves and Foramina" (University of
 Dundee, CAHID, CC BY 4.0). Licensed under **Creative Commons Attribution-ShareAlike 4.0
-International (CC BY-SA 4.0)**, <https://creativecommons.org/licenses/by-sa/4.0/>; Medley's adaptation
+International (CC BY-SA 4.0)**, <https://creativecommons.org/licenses/by-sa/4.0/>; Jua's adaptation
 (extraction, simplification, registration, renaming, packing) is shared under the same licence. See
 [`/public/models/anatomy/nerves/ATTRIBUTION.md`](../../../public/models/anatomy/nerves/ATTRIBUTION.md).
 Only the nerve files are under ShareAlike; they are loaded as a separate optional supplement.

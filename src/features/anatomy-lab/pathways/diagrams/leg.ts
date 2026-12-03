@@ -1,13 +1,12 @@
 import type { DiagramDef } from "./schema";
 
 /**
- * Schematics for the leg compartments module (right leg). Original Medley drawings:
+ * Schematics for the leg compartments module (right leg). Original Jua drawings:
  * simplified, not to scale, drafted from the standard descriptions in the module's sources.
  */
 
-const RIGHTS =
-  "Original schematic drawn for Medley (no third-party artwork); © Medley, for use in Medley.";
-const SOURCES = ["moore-coa", "gray-anatomy", "medley-schematics"];
+const RIGHTS = "Original schematic drawn for Jua (no third-party artwork); © Jua, for use in Jua.";
+const SOURCES = ["moore-coa", "gray-anatomy", "jua-schematics"];
 
 /** Mid-leg transverse section seen from below: the four compartments and their partitions. */
 export const LEG_SECTION: DiagramDef = {

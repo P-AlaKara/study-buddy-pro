@@ -26,7 +26,7 @@ import {
 export const Route = createFileRoute("/usmle/$coachId")({
   head: () => ({
     meta: [
-      { title: "Coach | Medley" },
+      { title: "Coach | Jua" },
       { name: "description", content: "USMLE coach profile, classes, reviews and messaging." },
     ],
   }),

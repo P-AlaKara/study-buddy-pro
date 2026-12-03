@@ -35,7 +35,7 @@ export function deckColorVars(value: string): Record<string, string> {
   return { "--fc-base": p.value, "--fc-accent": p.accent, "--fc-ink": p.ink };
 }
 
-const KEY = (deckId: string) => `medley-deck-color-${deckId}`;
+const KEY = (deckId: string) => `jua-deck-color-${deckId}`;
 
 export function getDeckColor(deckId: string): string {
   try {

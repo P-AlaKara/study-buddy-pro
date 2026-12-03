@@ -18,13 +18,13 @@ import {
   Cloud,
   CloudOff,
   Compass,
-  HeartPulse,
   ListTree,
   LogOut,
   PanelLeftOpen,
   RotateCcw,
   Undo2,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand-logo";
 import { useIsMobile } from "@/hooks/use-mobile";
 import "../../../anatomy-lab.css";
 import "../pathways.css";
@@ -901,10 +901,8 @@ export function GuidedWorkspace({
       {/* ------------------------------------------------------------ header */}
       <header className="gw-header">
         <div className="al-brand gw-brand">
-          <Link to="/" className="al-logo" aria-label="Medley home">
-            <span className="al-logo-mark">
-              <HeartPulse size={20} strokeWidth={2.5} />
-            </span>
+          <Link to="/" className="al-logo" aria-label="Jua home">
+            <BrandMark className="al-logo-mark" />
           </Link>
           <div className="gw-titles">{crumbs}</div>
         </div>

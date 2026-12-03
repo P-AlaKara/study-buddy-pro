@@ -46,10 +46,10 @@ export const POPLITEAL_FOSSA_KNEE_ANCHORS: Record<
     FMA22438: [-0.0248, 0.6209, -0.0485],
   },
   "d-cont-reveal#tibial": {
-    "medley:tibial-nerve": [-0.0804, 0.5213, -0.0358],
+    "jua:tibial-nerve": [-0.0804, 0.5213, -0.0358],
   },
   "d-cont-reveal#fibular": {
-    "medley:common-fibular-nerve": [-0.0889, 0.5007, -0.0448],
+    "jua:common-fibular-nerve": [-0.0889, 0.5007, -0.0448],
     FMA45887: [-0.1075, 0.5907, -0.0407],
   },
   "d-cont-reveal#vein": {
@@ -64,8 +64,8 @@ export const POPLITEAL_FOSSA_KNEE_ANCHORS: Record<
     FMA44333: [-0.0726, 0.2619, -0.0879],
   },
   "d-cont-identify": {
-    "medley:common-fibular-nerve": [-0.0889, 0.5007, -0.0448],
-    "medley:tibial-nerve": [-0.0804, 0.5213, -0.0358],
+    "jua:common-fibular-nerve": [-0.0889, 0.5007, -0.0448],
+    "jua:tibial-nerve": [-0.0804, 0.5213, -0.0358],
     FMA44327: [-0.0837, 0.5379, -0.0264],
     FMA77155: [-0.0693, 0.5001, -0.0383],
   },
@@ -105,25 +105,25 @@ export const POPLITEAL_FOSSA_KNEE_ANCHORS: Record<
     FMA77155: [-0.0754, 0.462, -0.0469],
   },
   "i-label-fossa": {
-    "medley:common-fibular-nerve": [-0.0889, 0.5007, -0.0448],
+    "jua:common-fibular-nerve": [-0.0889, 0.5007, -0.0448],
     FMA45956: [-0.0505, 0.3959, -0.0783],
-    "medley:tibial-nerve": [-0.0748, 0.5484, -0.0365],
+    "jua:tibial-nerve": [-0.0748, 0.5484, -0.0365],
     FMA45887: [-0.1075, 0.5907, -0.0407],
   },
   "i-identify-lateral": {
-    "medley:common-fibular-nerve": [-0.1147, 0.3982, -0.0378],
+    "jua:common-fibular-nerve": [-0.1147, 0.3982, -0.0378],
     FMA45887: [-0.126, 0.5969, -0.0457],
     FMA45959: [-0.1135, 0.3853, -0.0692],
     FMA51048: [-0.1478, 0.6178, -0.0293],
   },
   "a-fibular-case": {
-    "medley:common-fibular-nerve": [-0.1147, 0.3982, -0.0378],
-    "medley:tibial-nerve": [-0.0793, 0.5312, -0.0337],
-    "medley:sural-nerve": [-0.0657, 0.2153, -0.0711],
+    "jua:common-fibular-nerve": [-0.1147, 0.3982, -0.0378],
+    "jua:tibial-nerve": [-0.0793, 0.5312, -0.0337],
+    "jua:sural-nerve": [-0.0657, 0.2153, -0.0711],
     FMA45887: [-0.1229, 0.5918, -0.0398],
   },
   "a-pulse": {
-    "medley:tibial-nerve": [-0.0742, 0.2009, -0.044],
+    "jua:tibial-nerve": [-0.0742, 0.2009, -0.044],
   },
   "a-dislocation": {
     FMA77155: [-0.0754, 0.462, -0.0469],

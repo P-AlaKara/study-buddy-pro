@@ -7,13 +7,13 @@ import { getPublishedCase } from "@/features/case-challenge/cases.functions";
 export const Route = createFileRoute("/cases/$caseId")({
   head: () => ({
     meta: [
-      { title: "Solve a clinical case | Medley" },
+      { title: "Solve a clinical case | Jua" },
       {
         name: "description",
         content:
           "Investigate a time-sensitive patient case, build your differential and commit to a management plan.",
       },
-      { property: "og:title", content: "Solve a clinical case | Medley" },
+      { property: "og:title", content: "Solve a clinical case | Jua" },
       {
         property: "og:description",
         content: "Make clinical decisions under pressure and receive a scored debrief.",

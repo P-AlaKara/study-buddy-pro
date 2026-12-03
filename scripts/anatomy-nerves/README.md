@@ -2,7 +2,7 @@
 
 BodyParts3D has no peripheral nerves. These scripts import the nerves from
 [Z-Anatomy](https://github.com/Z-Anatomy/Models-of-human-anatomy) (CC BY-SA 4.0, itself derived from
-BodyParts3D) and register them onto Medley's BodyParts3D model. Output:
+BodyParts3D) and register them onto Jua's BodyParts3D model. Output:
 `public/models/anatomy/nerves/` (`nerves.json` + gzip packs), loaded by the Anatomy Lab as a separately
 licensed supplement (`SUPPLEMENT_MANIFEST_URLS` in `src/features/anatomy-lab/config.ts`).
 
@@ -39,7 +39,7 @@ $PY -I build_supplement.py $W $W/reg public/models/anatomy/atlas.json public/mod
    median mean surface distance 8.1 mm (axes only) → 5.8 mm (affine) → 3.4 mm (warp); 90th percentile
    7.4 mm. Residuals include genuine shape differences between the two models.
 4. **Build**: warp every nerve vertex, recompute normals, pack by zone and side, and write the manifest
-   with `medley:` concept ids (`medley:right-femoral-nerve`, group `medley:femoral-nerve`).
+   with `jua:` concept ids (`jua:right-femoral-nerve`, group `jua:femoral-nerve`).
 
 Licence: the packs are an adaptation of Z-Anatomy and must stay under **CC BY-SA 4.0** with
 attribution (see `public/models/anatomy/nerves/ATTRIBUTION.md`).

@@ -38,14 +38,14 @@ export function ConversationReview({
   async function shareResult() {
     const marks = evaluateConversationAttempt(game, station);
     const text = [
-      `Medley OSCE — ${station.title}`,
+      `Jua OSCE — ${station.title}`,
       `${MODE_LABELS[game.mode]} · ${FORMAT_LABELS[marks.format]}: ${marks.marksAwarded}/${marks.marksAvailable} marks (${marks.percent}%)`,
       "Educational practice only.",
     ].join("\n");
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: "My Medley OSCE result", text });
+        await navigator.share({ title: "My Jua OSCE result", text });
         setShareStatus("shared");
         return;
       } catch (error) {
@@ -64,7 +64,7 @@ export function ConversationReview({
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `medley-osce-${station.id}-${game.mode}.txt`;
+    anchor.download = `jua-osce-${station.id}-${game.mode}.txt`;
     anchor.click();
     URL.revokeObjectURL(url);
     setShareStatus("downloaded");

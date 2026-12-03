@@ -171,7 +171,7 @@ position, content version, explicit resets and at most one minimal practice draf
 answers, attempt histories, time or exploration data. Test Yourself attempts and the recap live in
 React state only.
 
-- **Local first**: every meaningful change is written to `localStorage` (`medley.anatomy.pathways.v1:<owner>`).
+- **Local first**: every meaningful change is written to `localStorage` (`jua.anatomy.pathways.v1:<owner>`).
 - **Account sync** (signed in): debounced push to `anatomy_pathway_progress`, immediate on Save &
   Exit. The status reads "Saved to your account" only after the server confirms; failures say
   "Not saved to your account" with Retry, and Save & Exit offers Retry / Exit anyway.
@@ -300,7 +300,7 @@ Outstanding before the content can be called reviewed:
   clinician). Each module's `review.notes` lists the points that deserve particular attention.
 - **Sources**: textbook editions and page references are not recorded; every source is
   `unreviewed`.
-- **Diagrams**: all 18 schematics are Medley drafts (not to scale).
+- **Diagrams**: all 18 schematics are Jua drafts (not to scale).
 - **Derived landmarks**: confirm the 13 landmark positions in `RIGHT_LANDMARKS`.
 
 ## QA

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/labs/anatomy/histology/topics/$topicId")(
     if (!ANATOMY_LAB_ENABLED) throw notFound();
   },
   head: ({ params }) => ({
-    meta: [{ title: `${getTopic(params.topicId)?.title ?? "Topic"} · Histology Lab | Medley` }],
+    meta: [{ title: `${getTopic(params.topicId)?.title ?? "Topic"} · Histology Lab | Jua` }],
   }),
   component: TopicRoute,
 });

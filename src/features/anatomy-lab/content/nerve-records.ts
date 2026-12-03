@@ -3,7 +3,7 @@ import type { AnatomyContentRecord, AnatomyRelationship } from "./schema";
 /**
  * Records for the major limb nerves (content version 0.1.0). Their 3D geometry comes from the
  * Z-Anatomy supplement (`public/models/anatomy/nerves/`); ids are that supplement's side-less
- * `medley:` groups, so each record serves the right and left nerve. Internal status: draft, written
+ * `jua:` groups, so each record serves the right and left nerve. Internal status: draft, written
  * from standard anatomical knowledge and pending expert review (see the repository README to-do list).
  */
 
@@ -12,10 +12,10 @@ type Meta = Pick<
   "sourceIds" | "contentStatus" | "contentVersion" | "authoring"
 >;
 export const NERVE_META: Meta = {
-  sourceIds: ["z-anatomy", "medley-notes"],
+  sourceIds: ["z-anatomy", "jua-notes"],
   contentStatus: "draft",
   contentVersion: "0.1.0",
-  authoring: { origin: "Medley draft — pending expert review" },
+  authoring: { origin: "Jua draft — pending expert review" },
 };
 
 const rel = (
@@ -32,7 +32,7 @@ const rel = (
   label,
   description,
   ...(anatomicalContext ? { anatomicalContext } : {}),
-  sourceIds: ["medley-notes"],
+  sourceIds: ["jua-notes"],
 });
 
 const nerve = (
@@ -50,7 +50,7 @@ const nerve = (
 
 export const NERVE_RECORDS: AnatomyContentRecord[] = [
   nerve({
-    id: "medley:sciatic-nerve",
+    id: "jua:sciatic-nerve",
     name: "Sciatic nerve",
     aliases: ["ischiadic nerve"],
     regionIds: ["ll-gluteal", "ll-thigh-posterior"],
@@ -130,7 +130,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "sn-tib",
-        "medley:tibial-nerve",
+        "jua:tibial-nerve",
         "branch",
         "Terminal branch",
         "The larger terminal branch, continuing into the popliteal fossa.",
@@ -138,7 +138,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "sn-cf",
-        "medley:common-fibular-nerve",
+        "jua:common-fibular-nerve",
         "branch",
         "Terminal branch",
         "The smaller, lateral terminal branch.",
@@ -147,7 +147,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:tibial-nerve",
+    id: "jua:tibial-nerve",
     name: "Tibial nerve",
     regionIds: ["ll-knee", "ll-leg-posterior"],
     description:
@@ -184,7 +184,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     relationships: [
       rel(
         "tn-sn",
-        "medley:sciatic-nerve",
+        "jua:sciatic-nerve",
         "branch-of",
         "Branch of",
         "Terminal branch of the sciatic nerve.",
@@ -223,7 +223,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       rel("tn-fhl", "FMA22593", "innervates", "Innervates", "Supplies flexor hallucis longus."),
       rel(
         "tn-mpn",
-        "medley:medial-plantar-nerve",
+        "jua:medial-plantar-nerve",
         "branch",
         "Terminal branch",
         "Supplies the medial sole and medial three and a half toes.",
@@ -231,7 +231,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "tn-lpn",
-        "medley:lateral-plantar-nerve",
+        "jua:lateral-plantar-nerve",
         "branch",
         "Terminal branch",
         "Supplies most intrinsic muscles of the sole and the lateral toes.",
@@ -240,7 +240,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:common-fibular-nerve",
+    id: "jua:common-fibular-nerve",
     name: "Common fibular nerve",
     aliases: ["common peroneal nerve"],
     regionIds: ["ll-knee", "ll-leg-lateral"],
@@ -277,7 +277,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     relationships: [
       rel(
         "cf-sn",
-        "medley:sciatic-nerve",
+        "jua:sciatic-nerve",
         "branch-of",
         "Branch of",
         "Terminal branch of the sciatic nerve.",
@@ -308,14 +308,14 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "cf-sfn",
-        "medley:superficial-fibular-nerve",
+        "jua:superficial-fibular-nerve",
         "branch",
         "Terminal branch",
         "Supplies the lateral compartment and the skin of the dorsum of the foot.",
       ),
       rel(
         "cf-dfn",
-        "medley:deep-fibular-nerve",
+        "jua:deep-fibular-nerve",
         "branch",
         "Terminal branch",
         "Supplies the anterior compartment of the leg.",
@@ -330,7 +330,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:obturator-nerve",
+    id: "jua:obturator-nerve",
     name: "Obturator nerve",
     regionIds: ["ll-thigh-medial"],
     description:
@@ -397,7 +397,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       rel("on-oe", "FMA22299", "innervates", "Innervates", "Supplies obturator externus."),
       rel(
         "on-fn",
-        "medley:femoral-nerve",
+        "jua:femoral-nerve",
         "spatial",
         "Neighbouring branch of the lumbar plexus",
         "Both arise from L2–L4; the femoral nerve from the posterior divisions, the obturator nerve from the anterior divisions.",
@@ -405,7 +405,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:median-nerve",
+    id: "jua:median-nerve",
     name: "Median nerve",
     regionIds: ["ul-arm-anterior", "ul-forearm-anterior", "ul-hand"],
     description:
@@ -476,7 +476,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "mn-ain",
-        "medley:anterior-interosseous-nerve-of-forearm",
+        "jua:anterior-interosseous-nerve-of-forearm",
         "branch",
         "Branch",
         "Supplies the deep flexors of the forearm.",
@@ -499,7 +499,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:ulnar-nerve",
+    id: "jua:ulnar-nerve",
     name: "Ulnar nerve",
     regionIds: ["ul-arm-anterior", "ul-forearm-anterior", "ul-hand"],
     description:
@@ -576,7 +576,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "un-db",
-        "medley:dorsal-branch-of-ulnar-nerve",
+        "jua:dorsal-branch-of-ulnar-nerve",
         "branch",
         "Branch",
         "Supplies the skin of the medial dorsum of the hand.",
@@ -584,7 +584,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "un-deep",
-        "medley:deep-branch-of-ulnar-nerve",
+        "jua:deep-branch-of-ulnar-nerve",
         "branch",
         "Branch",
         "Supplies most of the intrinsic muscles of the hand.",
@@ -593,7 +593,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:radial-nerve",
+    id: "jua:radial-nerve",
     name: "Radial nerve",
     regionIds: ["ul-arm-posterior", "ul-forearm-posterior"],
     description:
@@ -630,7 +630,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     relationships: [
       rel(
         "rn-pc",
-        "medley:posterior-cord-of-brachial-plexus",
+        "jua:posterior-cord-of-brachial-plexus",
         "branch-of",
         "Branch of",
         "The largest branch of the posterior cord.",
@@ -676,7 +676,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "rn-deep",
-        "medley:deep-branch-of-radial-nerve",
+        "jua:deep-branch-of-radial-nerve",
         "branch",
         "Branch",
         "The motor branch to the extensor compartment.",
@@ -684,7 +684,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "rn-pin",
-        "medley:posterior-interosseous-nerve-of-forearm",
+        "jua:posterior-interosseous-nerve-of-forearm",
         "continues-as",
         "Deep branch continues as",
         "After passing through supinator, the deep branch is called the posterior interosseous nerve.",
@@ -692,7 +692,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:musculocutaneous-nerve",
+    id: "jua:musculocutaneous-nerve",
     name: "Musculocutaneous nerve",
     regionIds: ["ul-arm-anterior"],
     description:
@@ -745,7 +745,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "mc-lac",
-        "medley:lateral-antebrachial-cutaneous-nerve",
+        "jua:lateral-antebrachial-cutaneous-nerve",
         "continues-as",
         "Continues as",
         "Becomes the lateral cutaneous nerve of the forearm above the elbow.",
@@ -754,7 +754,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     ],
   }),
   nerve({
-    id: "medley:axillary-nerve",
+    id: "jua:axillary-nerve",
     name: "Axillary nerve",
     aliases: ["circumflex nerve"],
     regionIds: ["ul-shoulder"],
@@ -788,7 +788,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
     relationships: [
       rel(
         "ax-pc",
-        "medley:posterior-cord-of-brachial-plexus",
+        "jua:posterior-cord-of-brachial-plexus",
         "branch-of",
         "Branch of",
         "A terminal branch of the posterior cord.",
@@ -813,7 +813,7 @@ export const NERVE_RECORDS: AnatomyContentRecord[] = [
       rel("ax-tm", "FMA32550", "innervates", "Innervates", "Supplies teres minor."),
       rel(
         "ax-slc",
-        "medley:superior-lateral-brachial-cutaneous-nerve",
+        "jua:superior-lateral-brachial-cutaneous-nerve",
         "branch",
         "Branch",
         "Supplies the skin over the lower deltoid.",

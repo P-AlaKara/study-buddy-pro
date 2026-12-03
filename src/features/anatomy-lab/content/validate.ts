@@ -25,10 +25,10 @@ export function validateContent(records: AnatomyContentRecord[], atlas?: Atlas):
     const at = `${r.id} (${r.name})`;
     if (seen.has(r.id)) problems.push(`${at}: duplicate record id`);
     seen.add(r.id);
-    if (!/^FMA\d+$/.test(r.id) && !/^medley:[a-z0-9-]+$/.test(r.id))
-      problems.push(`${at}: id must be an FMA id or "medley:<slug>"`);
-    if (r.id.startsWith("medley:") && r.externalIdentifiers?.fmaId)
-      problems.push(`${at}: a medley: record must not claim an FMA id`);
+    if (!/^FMA\d+$/.test(r.id) && !/^jua:[a-z0-9-]+$/.test(r.id))
+      problems.push(`${at}: id must be an FMA id or "jua:<slug>"`);
+    if (r.id.startsWith("jua:") && r.externalIdentifiers?.fmaId)
+      problems.push(`${at}: a jua: record must not claim an FMA id`);
     if (r.externalIdentifiers?.fmaId && r.externalIdentifiers.fmaId !== r.id)
       problems.push(`${at}: externalIdentifiers.fmaId must equal the record id`);
     if (!r.name.trim()) problems.push(`${at}: missing name`);

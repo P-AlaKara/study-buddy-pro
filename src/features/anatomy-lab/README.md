@@ -55,7 +55,7 @@ tested in node and can be reused by future guided pathways or practice features.
 - A concept with its own meshes is a **structure**; one without is a **group** (an organ such as
   the heart `FMA7088`, a left/right pair such as the femoral artery `FMA70248`, or a class such as
   "muscle of thigh"). Groups are materialised lazily (`getStructure`).
-- Anatomy the dataset does not model uses a `medley:` id (`medley:femoral-nerve`). No FMA id or mesh
+- Anatomy the dataset does not model uses a `jua:` id (`jua:femoral-nerve`). No FMA id or mesh
   mapping is ever invented. A record with `geometry: "components"` (the knee joint, the femoral
   triangle) is shown in 3D only through the modelled structures it lists.
 - Mesh mapping: structure → BodyParts3D mesh ids (`FJ…`) → renderer part indices; asset version is
@@ -145,7 +145,7 @@ cauda equina — comes from Z-Anatomy (CC BY-SA 4.0), registered onto this model
 - Shipped as a **separate, optional supplement** (`public/models/anatomy/nerves/`, 2.85 MB gzip in
   six packs) because of its ShareAlike licence. If it fails to load, the explorer works with
   BodyParts3D alone and nerve records fall back to text with "No 3D model".
-- Ids are `medley:` concepts (`medley:right-femoral-nerve`, group `medley:femoral-nerve`); sides
+- Ids are `jua:` concepts (`jua:right-femoral-nerve`, group `jua:femoral-nerve`); sides
   come from Z-Anatomy's explicit `.r`/`.l` labels, checked against position.
 - Rebuild pipeline and method: [`scripts/anatomy-nerves/README.md`](../../../scripts/anatomy-nerves/README.md).
 - Not in Z-Anatomy, so still text-only: the phrenic, recurrent laryngeal and inferior gluteal nerves

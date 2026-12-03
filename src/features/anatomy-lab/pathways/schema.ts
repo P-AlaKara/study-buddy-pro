@@ -10,7 +10,7 @@ import type { ActivityDef } from "./engine/types";
  *
  * Content is data: adding a module means authoring and reviewing a `ModuleDef` (and, when 3D
  * geometry is missing, a `DiagramDef`), not writing components. Structures are referenced by the
- * canonical catalogue ids used by the Free Anatomy Explorer (FMA concept ids or `medley:` ids),
+ * canonical catalogue ids used by the Free Anatomy Explorer (FMA concept ids or `jua:` ids),
  * never by display names or renderer indices.
  */
 
@@ -57,7 +57,7 @@ export interface SourceRecord {
   license: string;
   attribution?: string;
   reviewStatus: "unreviewed" | "reviewed";
-  /** What this source is used for in Medley. */
+  /** What this source is used for in Jua. */
   usage: string;
 }
 

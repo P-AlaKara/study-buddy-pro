@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AppNavDrawer, type AppNavItem } from "@/components/app-nav-drawer";
+import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/features/auth/auth-context";
@@ -244,17 +245,9 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
               account={{ name: student?.name, initials: student ? initials(student.name) : "?" }}
               onSignOut={() => void handleSignOut()}
             />
-            <Link
-              to="/"
-              className="flex shrink-0 items-center gap-2.5 font-display text-[26px] font-black text-foreground"
-              aria-label="Medley home"
-            >
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-pink text-foreground shadow-sm">
-                <HeartPulse size={23} strokeWidth={2.5} />
-              </span>
-              <span className="hidden sm:inline">
-                medley<span className="text-pink">.</span>
-              </span>
+            <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Jua home">
+              <BrandMark />
+              <BrandWordmark className="hidden h-7 sm:block" />
             </Link>
           </div>
           <nav

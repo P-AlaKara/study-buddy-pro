@@ -62,7 +62,7 @@
   --peach: oklch(0.88 0.08 43);
   --cream: oklch(0.985 0.013 87);
   --ink-soft: oklch(0.43 0.033 273);
-  /* Simulator palette — Medley brand accents on a light, app-consistent base.
+  /* Simulator palette — Jua brand accents on a light, app-consistent base.
      Primary interactions/selection use purple + blue; mint signals positive
      progress; pink/orange carry emphasis; critical vitals keep an accessible,
      clinically recognizable red/amber (never pastel alone). */
@@ -1351,7 +1351,7 @@ body:has(.case-immersive) .feedback-fab {
   }
 }
 
-/* OSCE tour: same mechanics as the case tour, in Medley's clay style. The
+/* OSCE tour: same mechanics as the case tour, in Jua's clay style. The
    layer lets clicks through; blockers decide what is clickable (everything is
    blocked on explanatory steps, everything except the target on "your turn"
    steps). Sits above sheets, popovers and dialogs (z-50/60/70). */

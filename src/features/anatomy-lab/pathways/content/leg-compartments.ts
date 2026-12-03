@@ -15,10 +15,10 @@ import { LEG_COMPARTMENTS_ANCHORS } from "./leg-compartments.anchors";
 /**
  * Lower Limb → Leg compartments and neurovascular supply (right side).
  *
- * Written for Medley from standard anatomical knowledge consistent with the cited references and
+ * Written for Jua from standard anatomical knowledge consistent with the cited references and
  * published ahead of expert review (see pathways/README.md → "Review status").
  *
- * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. Not modelled, and taught with Medley schematics: the
+ * 3D: BodyParts3D 4.0 + Z-Anatomy nerves. Not modelled, and taught with Jua schematics: the
  * crural fascia and intermuscular septa, the fibular (peroneal) artery and the cutaneous nerve
  * territories. The anterior tibial vessels are modelled, but their position relative to the
  * tendons is approximate in this dataset, so fine neurovascular relations are taught on the
@@ -48,12 +48,12 @@ const POP = "FMA22590";
 const FDL = "FMA51071";
 const FHL = "FMA22593";
 const TP = "FMA51099";
-const CFN = "medley:common-fibular-nerve";
-const SFN = "medley:superficial-fibular-nerve";
-const DFN = "medley:deep-fibular-nerve";
-const TN = "medley:tibial-nerve";
-const SURAL = "medley:sural-nerve";
-const SAPH = "medley:saphenous-nerve";
+const CFN = "jua:common-fibular-nerve";
+const SFN = "jua:superficial-fibular-nerve";
+const DFN = "jua:deep-fibular-nerve";
+const TN = "jua:tibial-nerve";
+const SURAL = "jua:sural-nerve";
+const SAPH = "jua:saphenous-nerve";
 const POPA = "FMA77155";
 const ATA = "FMA43894";
 const PTA = "FMA43895";
@@ -66,8 +66,8 @@ const ANTERIOR = [TA, EHL, EDL, FT];
 const LATERAL = [FL, FB];
 const SUPERFICIAL = [GM, GL, SOL, PLANT, CT];
 const DEEP = [POP, FDL, FHL, TP];
-const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "medley-pathway-notes"];
-const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "medley-schematics", "medley-pathway-notes"];
+const SRC = ["moore-coa", "gray-anatomy", "bodyparts3d", "z-anatomy", "jua-pathway-notes"];
+const SRC_DIAGRAM = ["moore-coa", "gray-anatomy", "jua-schematics", "jua-pathway-notes"];
 const tags = tagger("lower-limb/leg");
 
 const front = (margin = 1.1) => cam("anterior", [TIB, FIB], margin);
@@ -1890,8 +1890,8 @@ export const LEG_COMPARTMENTS_MODULE: ModuleDef = {
     "fma",
     "moore-coa",
     "gray-anatomy",
-    "medley-schematics",
-    "medley-pathway-notes",
+    "jua-schematics",
+    "jua-pathway-notes",
   ],
   review: {
     medical: "not-started",

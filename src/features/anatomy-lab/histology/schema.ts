@@ -94,7 +94,7 @@ export type LicenceId =
 export interface LicenceInfo {
   name: string;
   url: string | null;
-  /** May be used in a commercial product (a free tier does not make Medley non-commercial). */
+  /** May be used in a commercial product (a free tier does not make Jua non-commercial). */
   commercialUse: boolean;
   /** Adaptations allowed (resizing / cropping / re-encoding). */
   derivatives: boolean;
@@ -138,7 +138,7 @@ export interface AssetRecord {
   attribution: string;
   /** Canonical frame within the original (original pixels). Omitted = the whole image. */
   crop?: Crop;
-  /** What Medley did to the original (resizing, re-encoding, cropping). */
+  /** What Jua did to the original (resizing, re-encoding, cropping). */
   modifications: string;
 }
 

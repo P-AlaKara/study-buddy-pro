@@ -1,7 +1,7 @@
 /**
  * Data-driven schematic diagrams, used where 3D geometry is missing (fascia, ligaments, the
  * femoral sheath and canal, lymph nodes) and as alternative representations. Each diagram is an
- * original Medley schematic: simplified, not to scale, and reviewed like any other content.
+ * original Jua schematic: simplified, not to scale, and reviewed like any other content.
  *
  * Shapes with `role: "region"` are selectable answer targets (identify_image_region) and can be
  * emphasised by lessons; anchors are points for label_anchors. During retrieval the renderer hides
@@ -56,6 +56,6 @@ export interface DiagramDef {
   anchors: { id: string; x: number; y: number; label: string }[];
   sourceIds: string[];
   status: "draft" | "reviewed";
-  /** Medley-drawn schematic; documented for the media-rights register. */
+  /** Jua-drawn schematic; documented for the media-rights register. */
   rights: string;
 }

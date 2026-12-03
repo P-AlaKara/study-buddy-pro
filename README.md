@@ -1,14 +1,18 @@
-# Medley
+# Jua
 
-Medley is an interactive study platform built primarily for medical and health-science students. It brings clinical reasoning, OSCE practice, quizzes, flashcards, USMLE coaching, and focused note reading into one learning space.
+<img src="public/og-image.png" alt="Jua logo: jualearn.com" width="480" />
 
-Rather than treating studying as a collection of disconnected tasks, Medley helps students move between learning a concept, recalling it, applying it to a patient, reflecting on feedback, and returning to the areas that need more work. Its flagship clinical case simulator is supported by a wider set of tools, including the AI-assisted **Exam Generator** that turns lecture notes into comprehensive exams.
+**[jualearn.com](https://jualearn.com)**
 
-## The problem Medley aims to solve
+Jua is an interactive study platform built primarily for medical and health-science students. It brings clinical reasoning, OSCE practice, quizzes, flashcards, USMLE coaching, and focused note reading into one learning space.
+
+Rather than treating studying as a collection of disconnected tasks, Jua helps students move between learning a concept, recalling it, applying it to a patient, reflecting on feedback, and returning to the areas that need more work. Its flagship clinical case simulator is supported by a wider set of tools, including the AI-assisted **Exam Generator** that turns lecture notes into comprehensive exams.
+
+## The problem Jua aims to solve
 
 Students often have plenty of learning material but not enough opportunities to use it actively. Notes and recorded lectures encourage passive review, question banks can feel detached from real clinical decisions, and practising communication or examination skills without a partner is difficult. At the same time, study activity is commonly spread across several apps, making it harder to see progress or decide what to practise next.
 
-Medley addresses five related problems:
+Jua addresses five related problems:
 
 - **Passive studying:** rereading and highlighting can create familiarity without reliable recall.
 - **The theory-to-practice gap:** knowing a fact is different from recognising when it matters in a clinical encounter.
@@ -16,9 +20,9 @@ Medley addresses five related problems:
 - **Fragmented workflows:** notes, flashcards, quizzes, cases, and exam coaching are often kept in separate tools.
 - **Inconsistent motivation:** long study plans are easier to sustain when progress is visible and practice feels purposeful.
 
-## How Medley helps
+## How Jua helps
 
-| Learning challenge                      | Medley's response                                                                                                           |
+| Learning challenge                      | Jua's response                                                                                                              |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Notes are easy to read passively        | The Exam Generator turns uploaded notes into a comprehensive, source-grounded exam covering the whole topic.                |
 | Clinical knowledge can feel abstract    | Branching case challenges ask students to gather evidence, manage time, commit to decisions, and review the consequences.   |
@@ -63,7 +67,7 @@ The Exam Generator turns a student's own lecture notes into a comprehensive, sou
 - Each exam mixes single-best-answer MCQs (with per-option explanations), short-answer recall prompts, and structured long-answer questions with model answers and marking rubrics, tagged by Bloom level where useful.
 - Questions are grounded only in the uploaded material, carry a source document and page/slide reference, and are checked for duplicates and near-duplicates before being saved.
 - Students take the exam at their own pace: one question at a time, a question navigator, autosave, flag-for-review, skip-and-return, and resume from the last position — designed for long sessions of hundreds of questions. Display pagination never limits how many questions are generated or stored.
-- Any exam question can be saved to a new or existing flashcard deck in a couple of clicks, reusing Medley's spaced-repetition flashcards.
+- Any exam question can be saved to a new or existing flashcard deck in a couple of clicks, reusing Jua's spaced-repetition flashcards.
 - Exam mode keeps answers hidden until submission. The results summary is computed deterministically (no AI): score, correct, missed, saved cards, and per-topic performance to guide revision. The post-submit review reveals correct answers, explanations, and model answers, with optional on-demand AI grading and feedback for written answers.
 - Generation is resumable: progress is saved after every batch, so a closed tab or interruption resumes where it left off, and partial or unassessable coverage is reported honestly rather than presented as complete.
 
@@ -187,7 +191,7 @@ npm run test:anatomy-pathways  # Test guided pathway content, activity engine, a
 
 ## Design system
 
-Medley uses a friendly **claymorphism** visual language: soft, puffy, three-dimensional surfaces with large rounded corners, pill-shaped buttons, gentle shadows, and subtle highlights. The interface avoids hard borders, sharp corners, glass effects, and heavy shadows.
+Jua uses a friendly **claymorphism** visual language: soft, puffy, three-dimensional surfaces with large rounded corners, pill-shaped buttons, gentle shadows, and subtle highlights. The interface avoids hard borders, sharp corners, glass effects, and heavy shadows.
 
 - **Palette:** bubblegum pink, lavender, sky blue, mint/pistachio, peach, coral, lemon yellow, and soft cream. Page backgrounds remain quiet while cards and actions carry stronger colour.
 - **Feature colours:** cases use purple/lavender; OSCE uses pink/coral; quizzes use blue/aqua; flashcards use yellow/peach; USMLE Prep uses green/mint; progress uses a mixed gradient.

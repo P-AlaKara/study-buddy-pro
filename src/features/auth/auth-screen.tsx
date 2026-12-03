@@ -1,15 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  LoaderCircle,
-  HeartPulse,
-  Mail,
-  LockKeyhole,
-  User,
-  GraduationCap,
-  Stethoscope,
-} from "lucide-react";
+import { LoaderCircle, Mail, LockKeyhole, User, GraduationCap, Stethoscope } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { signIn, signUp, type AccountRole } from "./auth.functions";
 
 type Mode = "signin" | "signup";
@@ -50,12 +43,11 @@ export function AuthScreen({ mode }: { mode: Mode }) {
   return (
     <main className="grid min-h-[100dvh] place-items-center bg-background px-4 py-12">
       <div className="w-full max-w-md">
-        <div className="mb-6 flex items-center justify-center gap-2.5 font-display text-[26px] font-black text-foreground">
-          <span className="flex size-10 items-center justify-center rounded-2xl bg-pink text-foreground shadow-sm">
-            <HeartPulse size={23} strokeWidth={2.5} />
-          </span>
-          medley<span className="text-pink">.</span>
-        </div>
+        <BrandLogo
+          className="mb-6 justify-center gap-3"
+          markClassName="size-12"
+          wordmarkClassName="h-8"
+        />
 
         <div className="clay-card bg-card p-6 sm:p-8">
           <h1 className="text-2xl font-black text-foreground">
@@ -184,7 +176,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               </>
             ) : (
               <>
-                New to Medley?{" "}
+                New to Jua?{" "}
                 <Link to="/register" className="font-black text-primary hover:underline">
                   Create an account
                 </Link>

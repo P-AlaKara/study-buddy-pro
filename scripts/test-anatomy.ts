@@ -92,12 +92,12 @@ test("canonical ids reuse FMA concept ids; lateral structures map to their side-
   assert.equal(resolveSameSide(catalog, "FMA70248", undefined), "FMA70248");
 });
 
-test("content-only references get medley ids, no FMA id and no invented meshes", () => {
-  const artery = getStructure(catalog, "medley:deep-femoral-artery")!;
+test("content-only references get jua ids, no FMA id and no invented meshes", () => {
+  const artery = getStructure(catalog, "jua:deep-femoral-artery")!;
   assert.equal(artery.kind, "reference");
   assert.equal(artery.fmaId, undefined);
   assert.deepEqual(artery.parts, []);
-  const knee = getStructure(catalog, "medley:knee-joint")!;
+  const knee = getStructure(catalog, "jua:knee-joint")!;
   // Shown through its modelled components only (femur, tibia, patella on both sides).
   const names = new Set(
     knee.parts.map((i) => catalog.parts[i]!.name.replace(/^(Right|Left) /, "")),
@@ -476,7 +476,7 @@ test("choosing a structure without a scene opens its region on its own side", ()
   assert.equal(scene.side, "left");
   assert.ok(scene.parts.includes(part("Left femoral artery")));
   assert.ok(structureScene(catalog, "FMA7088")!.parts.length > 20);
-  assert.equal(structureScene(catalog, "medley:deep-femoral-artery"), null);
+  assert.equal(structureScene(catalog, "jua:deep-femoral-artery"), null);
 });
 
 // ------------------------------------------------------------------------------ content
@@ -502,7 +502,7 @@ test("validation rejects malformed records", () => {
   );
   assert.ok(
     bad({
-      id: "medley:sartorius",
+      id: "jua:sartorius",
       externalIdentifiers: { fmaId: "FMA22353" },
       geometry: "none",
     }).some((p) => p.includes("must not claim an FMA id")),
@@ -542,7 +542,7 @@ test("a lateral structure uses its side-less record; a component never borrows a
 test("missing content and missing geometry degrade gracefully", () => {
   const thalamus = resolveContent(catalog, getStructure(catalog, idOf("right thalamus"))!);
   assert.equal(thalamus.record, undefined);
-  const nerve = getStructure(catalog, "medley:deep-femoral-artery")!;
+  const nerve = getStructure(catalog, "jua:deep-femoral-artery")!;
   assert.deepEqual(contextParts(catalog, withThigh, nerve.id), []);
   const s = run(withThigh, { type: "isolateStructure", id: nerve.id });
   assert.equal(s.isolation, null, "cannot isolate what is not modelled");
@@ -601,7 +601,7 @@ test("the nerve supplement merges without touching BodyParts3D ids", () => {
     assert.equal(p.system, "nervous");
     assert.ok(atlas.chunks[p.chunk]!.gzip!.startsWith("/models/anatomy/nerves/"));
   }
-  for (const c of nerveSupplement.concepts) assert.match(c.id, /^medley:[a-z0-9-]+$/);
+  for (const c of nerveSupplement.concepts) assert.match(c.id, /^jua:[a-z0-9-]+$/);
   // The existing "spinal cord" group now also contains the cord itself.
   const cord = getStructure(catalog, catalog.byName.get("spinal cord")!)!;
   assert.ok(cord.parts.some((i) => catalog.parts[i]!.name === "White matter of spinal cord"));
@@ -624,7 +624,7 @@ test("major nerves exist on both sides with correct laterality", () => {
       const s = getStructure(catalog, idOf(`${side} ${n} nerve`))!;
       assert.equal(s.type, "nerve", n);
       assert.equal(s.laterality, side, `${side} ${n}`);
-      assert.equal(s.bilateralId, `medley:${n.replace(/ /g, "-")}-nerve`);
+      assert.equal(s.bilateralId, `jua:${n.replace(/ /g, "-")}-nerve`);
     }
   }
   // Asymmetric pairs keep the side given by the source.
@@ -679,30 +679,30 @@ test("nerves are placed in their regions and neuroanatomy groups", () => {
 });
 
 test("nerve search: synonyms, cranial nerve numbers and sides", () => {
-  assert.equal(top("peroneal nerve")?.id, "medley:common-fibular-nerve");
-  assert.equal(top("cranial nerve x")?.id, "medley:vagus-nerve-cn-x");
-  assert.equal(top("right sciatic")?.id, "medley:right-sciatic-nerve");
+  assert.equal(top("peroneal nerve")?.id, "jua:common-fibular-nerve");
+  assert.equal(top("cranial nerve x")?.id, "jua:vagus-nerve-cn-x");
+  assert.equal(top("right sciatic")?.id, "jua:right-sciatic-nerve");
 });
 
 test("in a one-sided scene the femoral nerve record shows only that side's nerve", () => {
-  const parts = contextParts(catalog, withThigh, "medley:femoral-nerve");
+  const parts = contextParts(catalog, withThigh, "jua:femoral-nerve");
   assert.deepEqual(parts, [part("Right femoral nerve")]);
-  const r = resolveContent(catalog, getStructure(catalog, "medley:right-femoral-nerve")!);
-  assert.equal(r.record?.id, "medley:femoral-nerve");
+  const r = resolveContent(catalog, getStructure(catalog, "jua:right-femoral-nerve")!);
+  assert.equal(r.record?.id, "jua:femoral-nerve");
   assert.equal(r.via, "side");
 });
 
 test("without the supplement, nerve records stay searchable as text-only references", () => {
   const plain = buildCatalog(baseAtlas);
   registerContentReferences(plain);
-  const nerve = getStructure(plain, "medley:femoral-nerve")!;
+  const nerve = getStructure(plain, "jua:femoral-nerve")!;
   assert.equal(nerve.kind, "reference");
   assert.deepEqual(nerve.parts, []);
   const idx = buildSearchIndex(
     plain,
     CONTENT_RECORDS.map((r) => ({ id: r.id, name: r.name, aliases: r.aliases })),
   );
-  assert.equal(search(idx, plain, "femoral nerve")[0]?.entry.id, "medley:femoral-nerve");
+  assert.equal(search(idx, plain, "femoral nerve")[0]?.entry.id, "jua:femoral-nerve");
 });
 
 let passed = 0;

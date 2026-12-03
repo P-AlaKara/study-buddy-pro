@@ -22,7 +22,7 @@ export const Route = createFileRoute("/osce/$stationId")({
   }),
   head: () => ({
     meta: [
-      { title: "OSCE station | Medley" },
+      { title: "OSCE station | Jua" },
       {
         name: "description",
         content:

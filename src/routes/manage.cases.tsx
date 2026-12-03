@@ -33,7 +33,7 @@ export const Route = createFileRoute("/manage/cases")({
   },
   head: () => ({
     meta: [
-      { title: "Manage cases | Medley" },
+      { title: "Manage cases | Jua" },
       {
         name: "description",
         content: "Build clinical cases step by step and review them as clinical encounters.",
@@ -80,7 +80,7 @@ function RestrictedNotice() {
       <h1 className="mt-4 font-display text-2xl font-black">Content creators only</h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
         The case studio is limited to accounts on the content-creator list. If you write cases for
-        Medley, ask an administrator to add your sign-in email.
+        Jua, ask an administrator to add your sign-in email.
       </p>
       <Link
         to="/cases"

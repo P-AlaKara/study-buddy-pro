@@ -30,7 +30,7 @@ import {
  *
  * Canonical identifiers reuse the dataset's FMA concept ids (e.g. "FMA70249"), which are stable,
  * independent of display names and of renderer indices. Educational records that have no geometry
- * in this dataset use a "medley:" id instead — no FMA identifier is ever invented.
+ * in this dataset use a "jua:" id instead — no FMA identifier is ever invented.
  *
  *  - kind "structure": a concept with its own meshes (part.conceptId === id).
  *  - kind "group":     a concept with no meshes of its own; it groups other structures (an organ

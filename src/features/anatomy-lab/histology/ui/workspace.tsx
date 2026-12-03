@@ -16,7 +16,6 @@ import {
   Expand,
   Eye,
   EyeOff,
-  HeartPulse,
   Layers,
   ListChecks,
   Maximize,
@@ -29,6 +28,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { BrandMark } from "@/components/brand-logo";
 import {
   attemptReducer,
   initialAttempt,
@@ -124,10 +124,8 @@ export function useReducedMotion() {
 export function Brand({ children }: { children: ReactNode }) {
   return (
     <div className="al-brand">
-      <Link to="/" className="al-logo" aria-label="Medley home">
-        <span className="al-logo-mark">
-          <HeartPulse size={20} strokeWidth={2.5} />
-        </span>
+      <Link to="/" className="al-logo" aria-label="Jua home">
+        <BrandMark className="al-logo-mark" />
       </Link>
       <div className="hl-titles">{children}</div>
     </div>

@@ -9,7 +9,7 @@ export const Route = createFileRoute("/labs/anatomy/histology/")({
   },
   head: () => ({
     meta: [
-      { title: "Histology Lab · Anatomy Lab | Medley" },
+      { title: "Histology Lab · Anatomy Lab | Jua" },
       {
         name: "description",
         content:

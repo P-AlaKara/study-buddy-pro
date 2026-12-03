@@ -7,7 +7,7 @@ import { LabsHub } from "@/features/labs/labs-hub";
 export const Route = createFileRoute("/labs/")({
   head: () => ({
     meta: [
-      { title: "Labs | Medley" },
+      { title: "Labs | Jua" },
       {
         name: "description",
         content:

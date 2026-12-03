@@ -3,8 +3,8 @@
 import { SignJWT, jwtVerify } from "jose";
 import { getAuthConfig } from "./config.server";
 
-const ISSUER = "medley";
-const AUDIENCE = "medley-app";
+const ISSUER = "jua";
+const AUDIENCE = "jua-app";
 
 export type AccountRole = "student" | "coach";
 

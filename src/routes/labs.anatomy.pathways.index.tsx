@@ -9,7 +9,7 @@ export const Route = createFileRoute("/labs/anatomy/pathways/")({
   },
   head: () => ({
     meta: [
-      { title: "Pathways · Anatomy Lab | Medley" },
+      { title: "Pathways · Anatomy Lab | Jua" },
       { name: "description", content: "Guided anatomy pathways by body region." },
     ],
   }),

@@ -29,7 +29,7 @@ export function getAuthConfig(): AuthConfig {
 
   cached = {
     jwtSecret: new TextEncoder().encode(secret),
-    cookieName: process.env["AUTH_SESSION_COOKIE"] || "medley_session",
+    cookieName: process.env["AUTH_SESSION_COOKIE"] || "jua_session",
     sessionTtlSeconds,
     renewThresholdSeconds: 7 * 86400,
     secureCookies: process.env["NODE_ENV"] === "production",

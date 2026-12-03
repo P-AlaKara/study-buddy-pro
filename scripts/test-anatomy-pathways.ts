@@ -421,7 +421,7 @@ test("sources are traceable with licences; diagrams are original, documented dra
   }
   for (const d of DIAGRAMS.values()) {
     assert.equal(d.status, "draft");
-    assert.match(d.rights, /Original schematic drawn for Medley/);
+    assert.match(d.rights, /Original schematic drawn for Jua/);
     assert.ok(d.sourceIds.every((s) => PATHWAY_SOURCES[s]));
     const ids = d.shapes.map((s) => s.id);
     assert.equal(new Set(ids).size, ids.length, `${d.id} shape ids unique`);
@@ -847,7 +847,7 @@ test("labels: lesson labels sit on verified anchors; markers carry numbers only"
     ["Femoral nerve", "Femoral artery", "Femoral vein"],
   );
   assert.ok(labels.every((l) => l.at && l.parts.length));
-  const markers = markerSpecs(catalog, M, ["FMA21185", "medley:femoral-nerve"]);
+  const markers = markerSpecs(catalog, M, ["FMA21185", "jua:femoral-nerve"]);
   assert.deepEqual(
     markers.map((m) => m.text),
     ["1", "2"],
@@ -868,14 +868,11 @@ test("labels: lesson labels sit on verified anchors; markers carry numbers only"
 test("picks resolve to canonical ids: multi-mesh, bilateral groups and side-specific targets", () => {
   const match = matchesStructure(catalog, "right");
   assert.ok(match(ownId("right adductor longus"), "FMA22441"), "own → side-less group");
-  assert.ok(
-    match(ownId("right femoral nerve"), "medley:femoral-nerve"),
-    "supplement nerve → group",
-  );
+  assert.ok(match(ownId("right femoral nerve"), "jua:femoral-nerve"), "supplement nerve → group");
   assert.ok(!match(ownId("right sartorius"), "FMA22441"));
   assert.ok(match("FMA22441", "FMA22441"));
   // The femoral triangle record (components) contains its boundary muscles.
-  assert.ok(match(ownId("right sartorius"), "medley:femoral-triangle"));
+  assert.ok(match(ownId("right sartorius"), "jua:femoral-triangle"));
 });
 
 // ============================================================================== engine
@@ -1188,9 +1185,9 @@ test("missing geometry makes exactly the dependent steps unavailable (never sile
   registerContentReferences(plain);
   const missing = (id: string) =>
     requiredStructures(step(id)).filter((s) => sideParts(plain, s, "right").length === 0);
-  assert.deepEqual(missing("d-contents-identify"), ["medley:femoral-nerve"]);
-  assert.deepEqual(missing("d-contents-reveal"), ["medley:femoral-nerve"]);
-  assert.ok(missing("a-nerve-injury-case").includes("medley:femoral-nerve"));
+  assert.deepEqual(missing("d-contents-identify"), ["jua:femoral-nerve"]);
+  assert.deepEqual(missing("d-contents-reveal"), ["jua:femoral-nerve"]);
+  assert.ok(missing("a-nerve-injury-case").includes("jua:femoral-nerve"));
   assert.deepEqual(missing("d-bound-identify"), []);
   assert.deepEqual(missing("i-assemble-walls"), []);
   // Illustrative 3D only: answerable without the model.
@@ -1438,7 +1435,7 @@ test("store: anonymous progress is saved on this device only", async () => {
   await store.open(null);
   store.update("lower-limb", recordStep(M, "d-orient-tour", tick()));
   assert.equal(store.getSnapshot().status.kind, "device");
-  assert.ok(storage().getItem("medley.anatomy.pathways.v1:anon"));
+  assert.ok(storage().getItem("jua.anatomy.pathways.v1:anon"));
 });
 
 test("store: sign-in merges device and account progress without loss or duplicates", async () => {
@@ -1463,7 +1460,7 @@ test("store: sign-in merges device and account progress without loss or duplicat
   ]);
   assert.equal(store.getSnapshot().status.kind, "saved");
   assert.equal(
-    storage().getItem("medley.anatomy.pathways.v1:anon"),
+    storage().getItem("jua.anatomy.pathways.v1:anon"),
     null,
     "anonymous copy cleared after a confirmed save",
   );
@@ -1480,7 +1477,7 @@ test("store: save failure is reported honestly and recovers on retry", async () 
   const failed = await store.flush();
   assert.equal(failed.kind, "error");
   assert.ok(
-    JSON.parse(storage().getItem("medley.anatomy.pathways.v1:user-2")!).pathways["lower-limb"],
+    JSON.parse(storage().getItem("jua.anatomy.pathways.v1:user-2")!).pathways["lower-limb"],
     "kept on device",
   );
   server.fail = false;

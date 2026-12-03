@@ -29,7 +29,7 @@ export const Route = createFileRoute("/osce/library/$stationType")({
   },
   head: () => ({
     meta: [
-      { title: "OSCE scenarios | Medley" },
+      { title: "OSCE scenarios | Jua" },
       { name: "description", content: "Choose an OSCE scenario by specialty and difficulty." },
     ],
   }),

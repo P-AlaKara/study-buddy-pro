@@ -36,12 +36,12 @@ import {
 export const Route = createFileRoute("/usmle/")({
   head: () => ({
     meta: [
-      { title: "USMLE Prep | Medley" },
+      { title: "USMLE Prep | Jua" },
       {
         name: "description",
         content: "Find USMLE coaches, enroll in prep classes, and message your coach.",
       },
-      { property: "og:title", content: "USMLE Prep | Medley" },
+      { property: "og:title", content: "USMLE Prep | Jua" },
       {
         property: "og:description",
         content: "Find USMLE coaches, enroll in prep classes, and message your coach.",
@@ -224,7 +224,7 @@ function StudentDiscovery() {
             body={
               term
                 ? "No coaches match your search or filters. Try a different name or specialty."
-                : "Coaches will appear here as they join Medley."
+                : "Coaches will appear here as they join Jua."
             }
           />
         )}

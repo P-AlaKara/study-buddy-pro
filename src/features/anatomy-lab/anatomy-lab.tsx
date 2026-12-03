@@ -12,7 +12,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import {
   Compass,
-  HeartPulse,
   Info,
   Map as MapIcon,
   PanelLeftOpen,
@@ -20,6 +19,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { Atlas, SystemId } from "./engine/anatomy";
@@ -472,13 +472,9 @@ export function AnatomyLab() {
       {/* ------------------------------------------------------------ top bar */}
       <header className="identity">
         <div className="al-brand">
-          <Link to="/" className="al-logo" aria-label="Back to Medley home">
-            <span className="al-logo-mark">
-              <HeartPulse size={20} strokeWidth={2.5} />
-            </span>
-            <span className="al-logo-word">
-              medley<span style={{ color: "var(--pink)" }}>.</span>
-            </span>
+          <Link to="/" className="al-logo" aria-label="Back to Jua home">
+            <BrandMark className="al-logo-mark" />
+            <BrandWordmark className="al-logo-word" />
           </Link>
           <nav className="al-crumbs" aria-label="Breadcrumb">
             <ol>

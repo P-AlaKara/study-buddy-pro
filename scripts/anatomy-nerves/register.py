@@ -1,4 +1,4 @@
-"""Register Z-Anatomy meshes onto Medley's BodyParts3D model and report fit statistics.
+"""Register Z-Anatomy meshes onto Jua's BodyParts3D model and report fit statistics.
 
 Usage: python3 -I register.py <za-out-dir> <repo-root> <out-dir> <pairs.json>
 Reads <za-out-dir>/{refs,nerves-lod}.{json,bin} (from extract_blend.py) and the name pairs written by

@@ -49,9 +49,9 @@ import {
 export const Route = createFileRoute("/flashcards/$deckId")({
   head: () => ({
     meta: [
-      { title: "Flashcard deck | Medley" },
+      { title: "Flashcard deck | Jua" },
       { name: "description", content: "Browse, edit and share the cards in this deck." },
-      { property: "og:title", content: "Flashcard deck | Medley" },
+      { property: "og:title", content: "Flashcard deck | Jua" },
       { property: "og:description", content: "Browse, edit and share the cards in this deck." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

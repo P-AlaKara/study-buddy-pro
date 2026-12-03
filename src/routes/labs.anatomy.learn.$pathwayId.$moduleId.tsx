@@ -32,7 +32,7 @@ export const Route = createFileRoute("/labs/anatomy/learn/$pathwayId/$moduleId")
   head: ({ params }) => ({
     meta: [
       {
-        title: `${findModule(params.pathwayId, params.moduleId)?.title ?? "Lesson"} · Anatomy Lab | Medley`,
+        title: `${findModule(params.pathwayId, params.moduleId)?.title ?? "Lesson"} · Anatomy Lab | Jua`,
       },
     ],
   }),

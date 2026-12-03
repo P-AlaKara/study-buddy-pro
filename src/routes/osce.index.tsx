@@ -21,7 +21,7 @@ import { useLocalOsceProgress, useOsceAttemptSummaries } from "@/features/osce/u
 export const Route = createFileRoute("/osce/")({
   head: () => ({
     meta: [
-      { title: "OSCE practice | Medley" },
+      { title: "OSCE practice | Jua" },
       {
         name: "description",
         content:

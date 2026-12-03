@@ -41,10 +41,10 @@ export const HIP_JOINT_ANCHORS: Record<string, Record<string, [number, number, n
   "d-rel-reveal#anterior": {
     FMA18060: [-0.0625, 0.9127, 0.0127],
     FMA70248: [-0.0517, 0.8462, 0.0423],
-    "medley:femoral-nerve": [-0.0599, 0.8783, 0.0338],
+    "jua:femoral-nerve": [-0.0599, 0.8783, 0.0338],
   },
   "d-rel-reveal#posterior": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
     FMA22321: [-0.1116, 0.8546, -0.0552],
     FMA19082: [-0.0654, 0.922, -0.0668],
   },
@@ -53,14 +53,14 @@ export const HIP_JOINT_ANCHORS: Record<string, Record<string, [number, number, n
   },
   "d-rel-reveal#inferior": {
     FMA22299: [-0.0604, 0.8699, -0.0178],
-    "medley:obturator-nerve": [-0.0548, 0.9213, -0.0134],
+    "jua:obturator-nerve": [-0.0548, 0.9213, -0.0134],
   },
   "d-hilton": {
-    "medley:femoral-nerve": [-0.0572, 0.8494, 0.0337],
-    "medley:obturator-nerve": [-0.0548, 0.9213, -0.0134],
+    "jua:femoral-nerve": [-0.0572, 0.8494, 0.0337],
+    "jua:obturator-nerve": [-0.0548, 0.9213, -0.0134],
   },
   "i-label-posterior": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
     FMA22317: [-0.1077, 0.9308, -0.0504],
     FMA22321: [-0.1116, 0.8546, -0.0552],
     FMA19082: [-0.0654, 0.922, -0.0668],
@@ -69,17 +69,17 @@ export const HIP_JOINT_ANCHORS: Record<string, Record<string, [number, number, n
     FMA22321: [-0.1116, 0.8546, -0.0552],
     FMA19082: [-0.0654, 0.922, -0.0668],
     FMA22317: [-0.1077, 0.9308, -0.0504],
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
   },
   "a-dislocation-case": {
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
-    "medley:nerve-to-quadratus-femoris-muscle": [-0.0244, 1.0114, -0.0303],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:nerve-to-quadratus-femoris-muscle": [-0.0244, 1.0114, -0.0303],
     FMA22321: [-0.1116, 0.8546, -0.0552],
     FMA19082: [-0.0654, 0.922, -0.0668],
   },
   "a-referred": {
-    "medley:obturator-nerve": [-0.0548, 0.9213, -0.0134],
-    "medley:femoral-nerve": [-0.0572, 0.8494, 0.0337],
+    "jua:obturator-nerve": [-0.0548, 0.9213, -0.0134],
+    "jua:femoral-nerve": [-0.0572, 0.8494, 0.0337],
   },
   "a-anterior-relation": {
     FMA18060: [-0.0676, 0.8957, 0.0155],
@@ -95,7 +95,7 @@ export const HIP_JOINT_ANCHORS: Record<string, Record<string, [number, number, n
   },
   "t-label-posterior": {
     FMA19082: [-0.0654, 0.922, -0.0668],
-    "medley:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
+    "jua:sciatic-nerve": [-0.0549, 0.8778, -0.0807],
     FMA22317: [-0.1077, 0.9308, -0.0504],
     FMA22321: [-0.1116, 0.8546, -0.0552],
   },

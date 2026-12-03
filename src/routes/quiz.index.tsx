@@ -30,13 +30,13 @@ import { getQuizHistory } from "@/lib/quiz.functions";
 export const Route = createFileRoute("/quiz/")({
   head: () => ({
     meta: [
-      { title: "Quizzes | Medley" },
+      { title: "Quizzes | Jua" },
       {
         name: "description",
         content:
           "Practise anatomy, physiology, pathology and pharmacology questions with full explanations.",
       },
-      { property: "og:title", content: "Quizzes | Medley" },
+      { property: "og:title", content: "Quizzes | Jua" },
       {
         property: "og:description",
         content: "Quick, topic, adaptive and timed quizzes with explanations for every option.",

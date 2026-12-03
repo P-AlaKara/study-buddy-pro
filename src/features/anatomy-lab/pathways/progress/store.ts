@@ -29,7 +29,7 @@ export interface RemoteProgress {
 }
 
 const ANON = "anon";
-const key = (owner: string) => `medley.anatomy.pathways.v1:${owner}`;
+const key = (owner: string) => `jua.anatomy.pathways.v1:${owner}`;
 const PUSH_DELAY = 1500;
 
 function readLocal(owner: string): ProgressDoc {

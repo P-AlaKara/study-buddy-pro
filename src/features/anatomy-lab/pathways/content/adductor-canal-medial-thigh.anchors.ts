@@ -69,27 +69,27 @@ export const ADDUCTOR_CANAL_MEDIAL_THIGH_ANCHORS: Record<
     FMA22443: [-0.0814, 0.652, -0.0274],
   },
   "d-obt-reveal#course": {
-    "medley:obturator-nerve": [-0.0548, 0.9213, -0.0134],
+    "jua:obturator-nerve": [-0.0548, 0.9213, -0.0134],
     FMA18060: [-0.0773, 0.883, 0.0131],
   },
   "d-obt-reveal#divisions": {
-    "medley:anterior-branch-of-obturator-nerve": [-0.0416, 0.7529, 0.0086],
-    "medley:posterior-branch-of-obturator-nerve": [-0.0445, 0.8663, 0.0112],
+    "jua:anterior-branch-of-obturator-nerve": [-0.0416, 0.7529, 0.0086],
+    "jua:posterior-branch-of-obturator-nerve": [-0.0445, 0.8663, 0.0112],
     FMA22442: [-0.065, 0.8016, 0.0139],
   },
   "d-obt-reveal#anterior": {
-    "medley:anterior-branch-of-obturator-nerve": [-0.0416, 0.7529, 0.0086],
+    "jua:anterior-branch-of-obturator-nerve": [-0.0416, 0.7529, 0.0086],
     FMA43882: [-0.0334, 0.5507, -0.0117],
   },
   "d-obt-reveal#posterior": {
-    "medley:posterior-branch-of-obturator-nerve": [-0.0454, 0.8155, 0.0041],
+    "jua:posterior-branch-of-obturator-nerve": [-0.0454, 0.8155, 0.0041],
     FMA22443: [-0.0577, 0.6494, 0.0044],
   },
   "d-obt-identify": {
-    "medley:posterior-branch-of-obturator-nerve": [-0.0465, 0.8478, 0.0115],
-    "medley:anterior-branch-of-obturator-nerve": [-0.0416, 0.7529, 0.0086],
-    "medley:femoral-nerve": [-0.0608, 0.8782, 0.0336],
-    "medley:saphenous-nerve": [-0.0539, 0.6922, 0.0212],
+    "jua:posterior-branch-of-obturator-nerve": [-0.0465, 0.8478, 0.0115],
+    "jua:anterior-branch-of-obturator-nerve": [-0.0416, 0.7529, 0.0086],
+    "jua:femoral-nerve": [-0.0608, 0.8782, 0.0336],
+    "jua:saphenous-nerve": [-0.0539, 0.6922, 0.0212],
   },
   "d-canal-reveal#lateral": {
     FMA22432: [-0.0772, 0.6253, 0.0461],
@@ -100,14 +100,14 @@ export const ADDUCTOR_CANAL_MEDIAL_THIGH_ANCHORS: Record<
   },
   "d-canal-reveal#contents": {
     FMA70248: [-0.0517, 0.8462, 0.0423],
-    "medley:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
+    "jua:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
   },
   "d-canal-reveal#covered": {
     FMA22353: [-0.1091, 0.8611, 0.0319],
     FMA22432: [-0.0772, 0.6253, 0.0461],
   },
   "d-canal-identify": {
-    "medley:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
+    "jua:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA21185: [-0.0322, 0.8039, 0.0436],
     FMA22506: [-0.0376, 0.5029, -0.0011],
@@ -122,7 +122,7 @@ export const ADDUCTOR_CANAL_MEDIAL_THIGH_ANCHORS: Record<
     FMA44327: [-0.0833, 0.4927, -0.0377],
   },
   "d-course-reveal#saphenous": {
-    "medley:saphenous-nerve": [-0.0534, 0.6921, 0.0212],
+    "jua:saphenous-nerve": [-0.0534, 0.6921, 0.0212],
     FMA21376: [-0.0244, 0.8228, 0.0343],
     FMA22353: [-0.1104, 0.8934, 0.0307],
   },
@@ -151,19 +151,19 @@ export const ADDUCTOR_CANAL_MEDIAL_THIGH_ANCHORS: Record<
     FMA21376: [-0.0244, 0.8228, 0.0343],
   },
   "a-obturator-case": {
-    "medley:obturator-nerve": [-0.0548, 0.9213, -0.0134],
-    "medley:femoral-nerve": [-0.0608, 0.8782, 0.0336],
-    "medley:saphenous-nerve": [-0.0542, 0.6924, 0.0208],
+    "jua:obturator-nerve": [-0.0548, 0.9213, -0.0134],
+    "jua:femoral-nerve": [-0.0608, 0.8782, 0.0336],
+    "jua:saphenous-nerve": [-0.0542, 0.6924, 0.0208],
     FMA70248: [-0.0517, 0.8462, 0.0423],
   },
   "a-block-case": {
-    "medley:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
+    "jua:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA21185: [-0.0322, 0.8039, 0.0436],
     FMA22506: [-0.0376, 0.5029, -0.0011],
   },
   "a-variation": {
-    "medley:obturator-nerve": [-0.0548, 0.9213, -0.0134],
+    "jua:obturator-nerve": [-0.0548, 0.9213, -0.0134],
     FMA22440: [-0.0375, 0.8695, 0.0357],
   },
   "t-brevis": {
@@ -173,7 +173,7 @@ export const ADDUCTOR_CANAL_MEDIAL_THIGH_ANCHORS: Record<
     FMA43882: [-0.0238, 0.5562, -0.0095],
   },
   "t-label-canal": {
-    "medley:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
+    "jua:saphenous-nerve": [-0.0605, 0.8782, 0.0332],
     FMA22432: [-0.0772, 0.6253, 0.0461],
     FMA70248: [-0.0517, 0.8462, 0.0423],
     FMA22443: [-0.0351, 0.6263, 0.0083],

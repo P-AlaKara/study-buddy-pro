@@ -19,7 +19,7 @@ export const Route = createFileRoute("/labs/anatomy/histology/practice")({
   beforeLoad: () => {
     if (!ANATOMY_LAB_ENABLED) throw notFound();
   },
-  head: () => ({ meta: [{ title: "Practice · Histology Lab | Medley" }] }),
+  head: () => ({ meta: [{ title: "Practice · Histology Lab | Jua" }] }),
   component: PracticePage,
 });
 

@@ -1,7 +1,7 @@
 # Upstream modifications
 
 Record of changes made to the Human Atlas sources (MIT) and BodyParts3D assets
-(CC BY 4.0) when integrating them into Medley. Upstream revision: `ashemag/human-atlas`
+(CC BY 4.0) when integrating them into Jua. Upstream revision: `ashemag/human-atlas`
 `main` as retrieved during integration.
 
 ## Code — `engine/` (preserved close to verbatim)
@@ -14,7 +14,7 @@ Record of changes made to the Human Atlas sources (MIT) and BodyParts3D assets
 | `engine/model-download.ts`   | `app/model-download.ts`   | Copied verbatim; reformatted.                                                                                                                                              |
 | `engine/anatomy.ts`          | `app/anatomy.ts`          | Copied verbatim; reformatted. `Part.bounds` typed as a fixed `[number, number, number]` tuple (was `number[]`) — a safe type refinement for the project's stricter config. |
 
-Medley's root `tsconfig` is stricter than upstream's (it adds `noUncheckedIndexedAccess`
+Jua's root `tsconfig` is stricter than upstream's (it adds `noUncheckedIndexedAccess`
 and `noPropertyAccessFromIndexSignature`). To keep the engine on the same single strict
 config as the rest of the app, `engine/scene.tsx` received non-null assertions (`!`) on
 provably-safe parallel-array / TypedArray reads inside the render loop, and bracket access
@@ -24,7 +24,7 @@ them would rebuild the whole scene) is annotated with an `eslint-disable` + rati
 
 Not ported: `app/page.tsx` (UI), `app/agent-tools.ts` (optional WebMCP tools),
 `app/globals.css`, and the project's own shadcn/ui copies. The UI was rebuilt in
-Medley's design system (`anatomy-lab.tsx`, `anatomy-lab.css`) against the same
+Jua's design system (`anatomy-lab.tsx`, `anatomy-lab.css`) against the same
 `SceneState` contract, so the engine is driven exactly as upstream expects. The
 WebMCP/agent tooling was intentionally omitted (no LLM in this release).
 
@@ -78,7 +78,7 @@ part's `chunk`/offsets, the `chunks` list and a new `packing` field changed. Tot
 Original integration notes:
 
 - `atlas.json`: chunk `url`/`gzip` paths rewritten from `/models/…` to the
-  namespaced `/models/anatomy/…` so the assets are hosted under Medley's own `/public`
+  namespaced `/models/anatomy/…` so the assets are hosted under Jua's own `/public`
   and never collide with other model assets. No geometry, names, concepts, system
   groupings or source identifiers were altered.
 - Geometry chunks (since repacked, see above): only the gzip-compressed `body-*.bin.gz` files were shipped (~32 MB,

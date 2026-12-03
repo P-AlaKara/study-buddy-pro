@@ -14,6 +14,7 @@ import {
   Trophy,
   XCircle,
 } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   createDebrief,
@@ -521,13 +522,13 @@ function ShareResultDialog({
   score: ScoreBreakdown;
 }) {
   const [status, setStatus] = useState("");
-  const shareText = `I scored ${score.total}/${score.maximum} on Medley’s “${caseDefinition.title}” clinical case. Outcome: ${outcomeLabel}. Diagnosis: ${diagnosis}. Educational simulation only.`;
+  const shareText = `I scored ${score.total}/${score.maximum} on Jua’s “${caseDefinition.title}” clinical case. Outcome: ${outcomeLabel}. Diagnosis: ${diagnosis}. Educational simulation only.`;
 
   async function shareOrCopy() {
     setStatus("");
     try {
       if (typeof navigator.share === "function") {
-        await navigator.share({ title: `${caseDefinition.title} | Medley`, text: shareText });
+        await navigator.share({ title: `${caseDefinition.title} | Jua`, text: shareText });
         setStatus("Shared.");
         return;
       }
@@ -544,17 +545,18 @@ function ShareResultDialog({
     }
   }
 
-  function downloadCard() {
+  async function downloadCard() {
     const svg = resultCardSvg({
       title: caseDefinition.title,
       outcome: outcomeLabel,
       diagnosis,
       score: `${score.total} / ${score.maximum}`,
+      brand: await brandImages(),
     });
     const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `medley-${caseDefinition.slug}-result.svg`;
+    anchor.download = `jua-${caseDefinition.slug}-result.svg`;
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
@@ -572,7 +574,7 @@ function ShareResultDialog({
 
         <div className="mt-4 overflow-hidden rounded-[26px] bg-[#173d42] p-6 text-white shadow-xl">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-lg font-black">medley.</span>
+            <BrandLogo className="gap-2" markClassName="size-8" wordmarkClassName="h-6" />
             <span className="rounded-full bg-white/10 px-3 py-1 text-[9px] font-black uppercase tracking-wider">
               Clinical case
             </span>
@@ -603,7 +605,7 @@ function ShareResultDialog({
           </button>
           <button
             type="button"
-            onClick={downloadCard}
+            onClick={() => void downloadCard()}
             className="inline-flex items-center justify-center gap-2 rounded-full bg-slate-100 px-5 py-3 text-sm font-black text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168d91]"
           >
             <Download className="size-4" /> Download SVG card
@@ -634,22 +636,59 @@ async function copyText(value: string): Promise<void> {
   if (!copied) throw new Error("Copy command failed.");
 }
 
+type BrandImages = { icon: string; wordmark: string };
+
+/**
+ * The logo as data URLs, so the downloaded SVG is self-contained (an SVG shared as a file
+ * cannot load images from the site). Null if either image fails to load.
+ */
+async function brandImages(): Promise<BrandImages | null> {
+  try {
+    const [icon, wordmark] = await Promise.all(
+      ["/brand/jua-icon.png", "/brand/jualearn-wordmark.png"].map(async (path) => {
+        const response = await fetch(path);
+        if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+        return blobToDataUrl(await response.blob());
+      }),
+    );
+    return { icon: icon!, wordmark: wordmark! };
+  } catch {
+    return null;
+  }
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read image."));
+    reader.readAsDataURL(blob);
+  });
+}
+
 function resultCardSvg({
   title,
   outcome,
   diagnosis,
   score,
+  brand,
 }: {
   title: string;
   outcome: string;
   diagnosis: string;
   score: string;
+  brand: BrandImages | null;
 }): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Medley clinical case result">
+  // Wordmark artwork is 311x87; shown 48px tall.
+  const logo = brand
+    ? `<image href="${brand.icon}" x="80" y="52" width="64" height="64"/>
+  <image href="${brand.wordmark}" x="160" y="60" width="172" height="48"/>`
+    : `<text x="80" y="100" fill="#ffbf00" font-family="Nunito, Arial, sans-serif" font-size="44" font-weight="900">jualearn</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Jua clinical case result">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173d42"/><stop offset="1" stop-color="#0d686d"/></linearGradient></defs>
   <rect width="1200" height="630" rx="48" fill="url(#bg)"/>
   <circle cx="1060" cy="70" r="190" fill="#62c8c3" opacity=".13"/><circle cx="1020" cy="620" r="250" fill="#f0b936" opacity=".1"/>
-  <text x="80" y="100" fill="#fff" font-family="Nunito, Arial, sans-serif" font-size="44" font-weight="900">medley.</text>
+  ${logo}
   <text x="80" y="202" fill="#8fe0dc" font-family="Nunito, Arial, sans-serif" font-size="24" font-weight="800" letter-spacing="4">${escapeXml(outcome.toUpperCase())}</text>
   <text x="80" y="280" fill="#fff" font-family="Nunito, Arial, sans-serif" font-size="62" font-weight="900">${escapeXml(title)}</text>
   <text x="80" y="345" fill="#fff" opacity=".72" font-family="Nunito Sans, Arial, sans-serif" font-size="30" font-weight="700">${escapeXml(diagnosis)}</text>

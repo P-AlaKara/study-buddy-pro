@@ -5,7 +5,7 @@ import { StudyApp, useActingStudent } from "@/components/study-app";
 export const Route = createFileRoute("/leaderboards")({
   head: () => ({
     meta: [
-      { title: "Leaderboards | Medley" },
+      { title: "Leaderboards | Jua" },
       {
         name: "description",
         content: "Friendly weekly, monthly, case, university and year leaderboards.",

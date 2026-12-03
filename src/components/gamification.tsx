@@ -294,7 +294,7 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
     return () => clearTimeout(timer);
   }, [query]);
   return (
-    <Modal label="Search Medley" onClose={onClose} wide>
+    <Modal label="Search Jua" onClose={onClose} wide>
       <div className="p-4 md:p-6">
         <label className="flex items-center gap-3 rounded-full bg-muted px-4 soft-inset">
           <Search className="text-muted-foreground" />
@@ -466,7 +466,7 @@ export function CelebrationLayer({ student }: { student?: ActingStudent | undefi
   const [badge, setBadge] = useState<Achievement | null>(null);
   useEffect(() => {
     if (!student) return;
-    const key = `medley-level-${student.id}`;
+    const key = `jua-level-${student.id}`;
     const old = Number(localStorage.getItem(key) ?? student.level);
     if (student.level > old) setLevelUp(student.level);
     localStorage.setItem(key, String(student.level));
@@ -478,7 +478,7 @@ export function CelebrationLayer({ student }: { student?: ActingStudent | undefi
       const earnedResult = await getEarnedAchievements();
       const ids = earnedResult.earnedIds as string[];
       const all = earnedResult.all as Achievement[];
-      const key = `medley-earned-${student.id}`;
+      const key = `jua-earned-${student.id}`;
       const known = JSON.parse(localStorage.getItem(key) ?? "[]") as string[];
       if (!first) {
         const found = ids.find((id) => !known.includes(id));

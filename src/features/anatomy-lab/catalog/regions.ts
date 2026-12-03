@@ -149,7 +149,7 @@ export const REGION_TREE: RegionNode[] = [
           {
             id: "ll-femoral-triangle",
             name: "Femoral triangle",
-            contentId: "medley:femoral-triangle",
+            contentId: "jua:femoral-triangle",
             hint: "Boundaries, floor and contents",
           },
           {
@@ -159,7 +159,7 @@ export const REGION_TREE: RegionNode[] = [
           },
         ],
       },
-      { id: "ll-knee", name: "Knee", contentId: "medley:knee-joint" },
+      { id: "ll-knee", name: "Knee", contentId: "jua:knee-joint" },
       {
         id: "ll-leg",
         name: "Leg",

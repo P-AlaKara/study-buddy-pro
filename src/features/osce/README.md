@@ -45,7 +45,7 @@ anchors (keep them when moving controls; a step without a visible anchor shows c
 in `tour-steps.ts` and adapt to station kind, format and mode. "Wait" steps leave only the
 highlighted control clickable and advance when the page changes; "interactive" steps keep Next.
 
-- Starts by itself once per account (localStorage `medley-osce-tour:<userId>`) on the hub, library
+- Starts by itself once per account (localStorage `jua-osce-tour:<userId>`) on the hub, library
   or setup; progress lives in sessionStorage. Replay: **Take a tour** (hub, library, setup, debrief)
   or **Tour** in station headers.
 - Every runner clock checks `useOsceTourClockPaused()`, so reading, task, voice and viva time stop
@@ -146,7 +146,7 @@ All AI runs on the server (`*.functions.ts` → `ai/*.server.ts`); no key reache
 - Cost: one realtime call per attempt (≤ station length, typically 7–8 minutes) plus one marking
   call. Realtime calls are capped per account per hour/day; a malicious client can still keep a
   call open until OpenAI's 60-minute session limit, which the voice caps bound.
-- Privacy: audio is not stored by Medley. Transcripts and marking inputs are stored with the
+- Privacy: audio is not stored by Jua. Transcripts and marking inputs are stored with the
   attempt; `public.purge_osce_transcripts(interval)` blanks raw text older than the retention
   window while keeping marks (schedule it with pg_cron; see the migration).
 

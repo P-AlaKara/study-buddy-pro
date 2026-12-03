@@ -50,7 +50,7 @@ SETS_JSON = os.path.join(ROOT, "scripts", "histology", "derivatives.json")
 MEDIA = os.path.join(ROOT, ".histology-media")
 GEN = os.path.join(ROOT, "src", "features", "anatomy-lab", "histology", "content", "derivatives.gen.ts")
 BUCKET = "histology"
-UA = "MedleyHistologyLab/1.0 (derivative builder)"
+UA = "JuaHistologyLab/1.0 (derivative builder)"
 SIZES = ("icon", "thumb", "preview", "full")
 
 ICON_W = 160

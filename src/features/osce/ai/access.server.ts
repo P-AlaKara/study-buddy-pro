@@ -19,7 +19,7 @@ export interface OsceAiAvailability {
 }
 
 /**
- * Entitlement policy. Every signed-in Medley account currently has AI practice,
+ * Entitlement policy. Every signed-in Jua account currently has AI practice,
  * subject to the per-session, hourly and daily limits enforced in the
  * database. Plug a paid-tier check in here — it is the only place that grants
  * access.

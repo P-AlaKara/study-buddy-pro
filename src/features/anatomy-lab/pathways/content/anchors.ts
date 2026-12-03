@@ -48,9 +48,9 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA22342",
     point: [-0.0773, 0.883, 0.0131],
   }, // psoas major
-  "medley:femoral-nerve": {
-    structureId: "medley:femoral-nerve",
-    meshStructureId: "medley:right-femoral-nerve",
+  "jua:femoral-nerve": {
+    structureId: "jua:femoral-nerve",
+    meshStructureId: "jua:right-femoral-nerve",
     point: [-0.0572, 0.8494, 0.0337],
   },
   FMA70248: {
@@ -73,14 +73,14 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA51042",
     point: [-0.0756, 0.8067, 0.0291],
   }, // deep femoral vein
-  "medley:lateral-femoral-cutaneous-nerve": {
-    structureId: "medley:lateral-femoral-cutaneous-nerve",
-    meshStructureId: "medley:right-lateral-femoral-cutaneous-nerve",
+  "jua:lateral-femoral-cutaneous-nerve": {
+    structureId: "jua:lateral-femoral-cutaneous-nerve",
+    meshStructureId: "jua:right-lateral-femoral-cutaneous-nerve",
     point: [-0.1381, 0.867, 0.028],
   },
-  "medley:femoral-branch-of-genitofemoral-nerve": {
-    structureId: "medley:femoral-branch-of-genitofemoral-nerve",
-    meshStructureId: "medley:right-femoral-branch-of-genitofemoral-nerve",
+  "jua:femoral-branch-of-genitofemoral-nerve": {
+    structureId: "jua:femoral-branch-of-genitofemoral-nerve",
+    meshStructureId: "jua:right-femoral-branch-of-genitofemoral-nerve",
     point: [-0.0413, 0.8624, 0.0445],
   },
   FMA22430: {
@@ -113,9 +113,9 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA18806",
     point: [-0.0583, 0.9256, -0.0059],
   }, // external iliac artery
-  "medley:saphenous-nerve": {
-    structureId: "medley:saphenous-nerve",
-    meshStructureId: "medley:right-saphenous-nerve",
+  "jua:saphenous-nerve": {
+    structureId: "jua:saphenous-nerve",
+    meshStructureId: "jua:right-saphenous-nerve",
     point: [-0.0539, 0.6922, 0.0212],
   },
   FMA22442: {
@@ -123,9 +123,9 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA22452",
     point: [-0.065, 0.8016, 0.0139],
   }, // adductor brevis
-  "medley:obturator-nerve": {
-    structureId: "medley:obturator-nerve",
-    meshStructureId: "medley:right-obturator-nerve",
+  "jua:obturator-nerve": {
+    structureId: "jua:obturator-nerve",
+    meshStructureId: "jua:right-obturator-nerve",
     // The trunk ends at its division just below the obturator canal (y ≈ 0.884).
     point: [-0.0403, 0.8841, 0.0053],
   },
@@ -144,24 +144,24 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA22338",
     point: [-0.1118, 0.8538, -0.0485],
   }, // quadratus femoris
-  "medley:sciatic-nerve": {
-    structureId: "medley:sciatic-nerve",
-    meshStructureId: "medley:right-sciatic-nerve",
+  "jua:sciatic-nerve": {
+    structureId: "jua:sciatic-nerve",
+    meshStructureId: "jua:right-sciatic-nerve",
     point: [-0.0544, 0.8765, -0.0709],
   }, // sciatic nerve
-  "medley:posterior-femoral-cutaneous-nerve": {
-    structureId: "medley:posterior-femoral-cutaneous-nerve",
-    meshStructureId: "medley:right-posterior-femoral-cutaneous-nerve",
+  "jua:posterior-femoral-cutaneous-nerve": {
+    structureId: "jua:posterior-femoral-cutaneous-nerve",
+    meshStructureId: "jua:right-posterior-femoral-cutaneous-nerve",
     point: [-0.0442, 0.8943, -0.0781],
   }, // posterior femoral cutaneous nerve
-  "medley:pudendal-nerve": {
-    structureId: "medley:pudendal-nerve",
-    meshStructureId: "medley:right-pudendal-nerve",
+  "jua:pudendal-nerve": {
+    structureId: "jua:pudendal-nerve",
+    meshStructureId: "jua:right-pudendal-nerve",
     point: [-0.0239, 0.9022, -0.0793],
   }, // pudendal nerve
-  "medley:superior-gluteal-nerve": {
-    structureId: "medley:superior-gluteal-nerve",
-    meshStructureId: "medley:right-superior-gluteal-nerve",
+  "jua:superior-gluteal-nerve": {
+    structureId: "jua:superior-gluteal-nerve",
+    meshStructureId: "jua:right-superior-gluteal-nerve",
     point: [-0.0705, 0.9399, -0.0503],
   }, // superior gluteal nerve
   FMA22438: {
@@ -194,9 +194,9 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA22328",
     point: [-0.1105, 0.8816, -0.0736],
   }, // gluteus maximus
-  "medley:nerve-to-quadratus-femoris-muscle": {
-    structureId: "medley:nerve-to-quadratus-femoris-muscle",
-    meshStructureId: "medley:right-nerve-to-quadratus-femoris-muscle",
+  "jua:nerve-to-quadratus-femoris-muscle": {
+    structureId: "jua:nerve-to-quadratus-femoris-muscle",
+    meshStructureId: "jua:right-nerve-to-quadratus-femoris-muscle",
     point: [-0.061, 0.9154, -0.0531],
   }, // nerve to quadratus femoris muscle
   FMA22443: {
@@ -204,14 +204,14 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA22459",
     point: [-0.0758, 0.6423, -0.0085],
   }, // adductor magnus
-  "medley:posterior-branch-of-obturator-nerve": {
-    structureId: "medley:posterior-branch-of-obturator-nerve",
-    meshStructureId: "medley:right-posterior-branch-of-obturator-nerve",
+  "jua:posterior-branch-of-obturator-nerve": {
+    structureId: "jua:posterior-branch-of-obturator-nerve",
+    meshStructureId: "jua:right-posterior-branch-of-obturator-nerve",
     point: [-0.0457, 0.8155, 0.0038],
   }, // posterior branch of obturator nerve
-  "medley:anterior-branch-of-obturator-nerve": {
-    structureId: "medley:anterior-branch-of-obturator-nerve",
-    meshStructureId: "medley:right-anterior-branch-of-obturator-nerve",
+  "jua:anterior-branch-of-obturator-nerve": {
+    structureId: "jua:anterior-branch-of-obturator-nerve",
+    meshStructureId: "jua:right-anterior-branch-of-obturator-nerve",
     point: [-0.0416, 0.7529, 0.0086],
   }, // anterior branch of obturator nerve
   FMA22506: {
@@ -244,14 +244,14 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA45957",
     point: [-0.0611, 0.3878, -0.0426],
   }, // medial head of gastrocnemius
-  "medley:common-fibular-nerve": {
-    structureId: "medley:common-fibular-nerve",
-    meshStructureId: "medley:right-common-fibular-nerve",
+  "jua:common-fibular-nerve": {
+    structureId: "jua:common-fibular-nerve",
+    meshStructureId: "jua:right-common-fibular-nerve",
     point: [-0.0937, 0.4693, -0.0459],
   }, // common fibular nerve
-  "medley:tibial-nerve": {
-    structureId: "medley:tibial-nerve",
-    meshStructureId: "medley:right-tibial-nerve",
+  "jua:tibial-nerve": {
+    structureId: "jua:tibial-nerve",
+    meshStructureId: "jua:right-tibial-nerve",
     // In the popliteal fossa, where lessons most often point at it.
     point: [-0.0804, 0.5213, -0.0358],
   }, // tibial nerve
@@ -270,9 +270,9 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA22560",
     point: [-0.0605, 0.3407, -0.0562],
   }, // plantaris
-  "medley:sural-nerve": {
-    structureId: "medley:sural-nerve",
-    meshStructureId: "medley:right-sural-nerve",
+  "jua:sural-nerve": {
+    structureId: "jua:sural-nerve",
+    meshStructureId: "jua:right-sural-nerve",
     point: [-0.0756, 0.106, -0.0599],
   }, // sural nerve
   FMA22532: {
@@ -300,14 +300,14 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA258847",
     point: [-0.0651, 0.1209, -0.0621],
   }, // calcaneal tendon
-  "medley:superficial-fibular-nerve": {
-    structureId: "medley:superficial-fibular-nerve",
-    meshStructureId: "medley:right-superficial-fibular-nerve",
+  "jua:superficial-fibular-nerve": {
+    structureId: "jua:superficial-fibular-nerve",
+    meshStructureId: "jua:right-superficial-fibular-nerve",
     point: [-0.1067, 0.2516, -0.0333],
   }, // superficial fibular nerve
-  "medley:deep-fibular-nerve": {
-    structureId: "medley:deep-fibular-nerve",
-    meshStructureId: "medley:right-deep-fibular-nerve",
+  "jua:deep-fibular-nerve": {
+    structureId: "jua:deep-fibular-nerve",
+    meshStructureId: "jua:right-deep-fibular-nerve",
     point: [-0.0879, 0.188, -0.0191],
   }, // deep fibular nerve
   FMA51099: {
@@ -360,14 +360,14 @@ export const RIGHT_ANCHORS: Record<string, StructureAnchor> = {
     meshStructureId: "FMA24528",
     point: [-0.0907, 0.0348, -0.0012],
   }, // cuboid bone
-  "medley:lateral-plantar-nerve": {
-    structureId: "medley:lateral-plantar-nerve",
-    meshStructureId: "medley:right-lateral-plantar-nerve",
+  "jua:lateral-plantar-nerve": {
+    structureId: "jua:lateral-plantar-nerve",
+    meshStructureId: "jua:right-lateral-plantar-nerve",
     point: [-0.0724, 0.0277, -0.0184],
   }, // lateral plantar nerve
-  "medley:medial-plantar-nerve": {
-    structureId: "medley:medial-plantar-nerve",
-    meshStructureId: "medley:right-medial-plantar-nerve",
+  "jua:medial-plantar-nerve": {
+    structureId: "jua:medial-plantar-nerve",
+    meshStructureId: "jua:right-medial-plantar-nerve",
     point: [-0.0721, 0.0391, -0.0013],
   }, // medial plantar nerve
   FMA43926: {
@@ -548,7 +548,7 @@ export const RIGHT_LANDMARKS: Record<LandmarkKey, DerivedLandmark> = {
     derivation:
       "A vertex within 4 mm of the highest point of the fibula, on its posterolateral surface (seen from the side and from behind).",
     check: {
-      structureId: "medley:right-common-fibular-nerve",
+      structureId: "jua:right-common-fibular-nerve",
       rule: "nearest",
       maxMm: 15,
       what: "common fibular nerve winding around the neck below it",

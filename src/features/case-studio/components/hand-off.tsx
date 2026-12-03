@@ -64,7 +64,7 @@ export function PublishPanel({
           <FileJson aria-hidden className="size-6 text-[#1d4a85]" />
           <p className="mt-2 font-extrabold">Keep a copy</p>
           <p className="mt-1 flex-1 text-[13px] leading-relaxed text-muted-foreground">
-            Download the case file as a backup, or to bring it into another Medley workspace with
+            Download the case file as a backup, or to bring it into another Jua workspace with
             “Import a case file”.
           </p>
           <Button

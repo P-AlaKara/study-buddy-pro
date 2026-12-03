@@ -1,7 +1,7 @@
 import type { GameState } from "./engine.js";
 import type { MedicalCase } from "./schema.js";
 
-const STORAGE_PREFIX = "medley.case-encounter.v1:";
+const STORAGE_PREFIX = "jua.case-encounter.v1:";
 const SCHEMA_VERSION = 1 as const;
 
 interface PersistedEncounter {

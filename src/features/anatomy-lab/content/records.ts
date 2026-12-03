@@ -14,16 +14,16 @@ type DraftFields = Pick<
  * anatomy this dataset does not model in 3D (the femoral nerve, deep femoral artery) and anatomy
  * represented by its components (the knee joint).
  *
- * Every record is a DRAFT: written for Medley from standard anatomical knowledge, not yet reviewed
+ * Every record is a DRAFT: written for Jua from standard anatomical knowledge, not yet reviewed
  * by an anatomist and not yet cited to a specific reference. Clinical notes are intentionally
  * absent until reviewed clinical content exists (see the feature README to-do list).
  */
 
 const DRAFT: DraftFields = {
-  sourceIds: ["bodyparts3d", "fma", "medley-notes"],
+  sourceIds: ["bodyparts3d", "fma", "jua-notes"],
   contentStatus: "draft",
   contentVersion: "0.1.0",
-  authoring: { origin: "Medley draft — pending expert review" },
+  authoring: { origin: "Jua draft — pending expert review" },
 };
 
 const rel = (
@@ -40,7 +40,7 @@ const rel = (
   label,
   description,
   ...(anatomicalContext ? { anatomicalContext } : {}),
-  sourceIds: ["medley-notes"],
+  sourceIds: ["jua-notes"],
 });
 
 const BASE_RECORDS: AnatomyContentRecord[] = [
@@ -96,7 +96,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "fa-fn",
-        "medley:femoral-nerve",
+        "jua:femoral-nerve",
         "spatial",
         "Lateral relationship in the femoral triangle",
         "The femoral nerve lies lateral to the artery, outside the femoral sheath.",
@@ -112,7 +112,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "fa-dfa",
-        "medley:deep-femoral-artery",
+        "jua:deep-femoral-artery",
         "branch",
         "Branch",
         "The deep femoral artery arises from the lateral side of the femoral artery within the femoral triangle.",
@@ -152,7 +152,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "fa-ft",
-        "medley:femoral-triangle",
+        "jua:femoral-triangle",
         "content-of",
         "Content of",
         "The artery is one of the main contents of the femoral triangle.",
@@ -235,7 +235,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "fv-ft",
-        "medley:femoral-triangle",
+        "jua:femoral-triangle",
         "content-of",
         "Content of",
         "The vein is one of the main contents of the femoral triangle.",
@@ -244,7 +244,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
     ...DRAFT,
   },
   {
-    id: "medley:femoral-nerve",
+    id: "jua:femoral-nerve",
     name: "Femoral nerve",
     aliases: [],
     type: "nerve",
@@ -323,7 +323,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "fn-ft",
-        "medley:femoral-triangle",
+        "jua:femoral-triangle",
         "content-of",
         "Content of",
         "The nerve is the most lateral of the main contents of the femoral triangle.",
@@ -332,7 +332,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
     ...NERVE_META,
   },
   {
-    id: "medley:deep-femoral-artery",
+    id: "jua:deep-femoral-artery",
     name: "Deep femoral artery",
     aliases: ["profunda femoris artery", "deep artery of thigh"],
     type: "artery",
@@ -410,7 +410,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
     relationships: [
       rel(
         "sar-ft",
-        "medley:femoral-triangle",
+        "jua:femoral-triangle",
         "boundary",
         "Lateral boundary of",
         "Its medial border forms the lateral boundary of the femoral triangle.",
@@ -434,7 +434,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "sar-fn",
-        "medley:femoral-nerve",
+        "jua:femoral-nerve",
         "innervated-by",
         "Innervated by",
         "Supplied by the femoral nerve.",
@@ -537,7 +537,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "fem-knee",
-        "medley:knee-joint",
+        "jua:knee-joint",
         "part-of",
         "Forms part of",
         "The distal femur forms the upper articular surfaces of the knee joint.",
@@ -560,7 +560,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
     ...DRAFT,
   },
   {
-    id: "medley:femoral-triangle",
+    id: "jua:femoral-triangle",
     name: "Femoral triangle",
     aliases: ["scarpa's triangle"],
     type: "region",
@@ -625,7 +625,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
       ),
       rel(
         "ft-fn",
-        "medley:femoral-nerve",
+        "jua:femoral-nerve",
         "contains",
         "Content",
         "The most lateral of the main contents.",
@@ -655,7 +655,7 @@ const BASE_RECORDS: AnatomyContentRecord[] = [
     ...DRAFT,
   },
   {
-    id: "medley:knee-joint",
+    id: "jua:knee-joint",
     name: "Knee joint",
     aliases: ["knee", "tibiofemoral joint"],
     type: "joint",

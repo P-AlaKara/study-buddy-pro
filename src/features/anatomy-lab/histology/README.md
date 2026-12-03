@@ -239,7 +239,7 @@ because its Flickr page could not be read to verify the licence.
 
 The CC BY / BY-SA images are attributed in the workspace (specimen panel, Credits) as creator,
 title, licence and source link; cropped CC BY-SA images (eyepiece surround removed) are shared
-under the same licence. Medley's annotations and text are separate works layered on top.
+under the same licence. Jua's annotations and text are separate works layered on top.
 
 ## Pilot coverage
 

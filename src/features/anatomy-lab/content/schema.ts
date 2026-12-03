@@ -6,7 +6,7 @@ import type { StructureType } from "../catalog/structure-types";
  *
  * A record is keyed by the canonical structure id: an FMA concept id from the dataset
  * ("FMA70248", the side-less femoral artery — it also serves the right and left femoral arteries)
- * or a "medley:" id for anatomy this dataset does not model (e.g. the femoral nerve).
+ * or a "jua:" id for anatomy this dataset does not model (e.g. the femoral nerve).
  */
 
 export type ContentStatus = "unavailable" | "draft" | "reviewed" | "published";
