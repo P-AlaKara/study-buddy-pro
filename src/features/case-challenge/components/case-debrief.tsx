@@ -645,7 +645,7 @@ type BrandImages = { icon: string; wordmark: string };
 async function brandImages(): Promise<BrandImages | null> {
   try {
     const [icon, wordmark] = await Promise.all(
-      ["/brand/jua-icon.png", "/brand/jualearn-wordmark.png"].map(async (path) => {
+      ["/brand/jua-icon.png", "/brand/jua-wordmark.png"].map(async (path) => {
         const response = await fetch(path);
         if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
         return blobToDataUrl(await response.blob());
@@ -679,11 +679,11 @@ function resultCardSvg({
   score: string;
   brand: BrandImages | null;
 }): string {
-  // Wordmark artwork is 311x87; shown 48px tall.
+  // Wordmark artwork is 121x86; shown 48px tall.
   const logo = brand
     ? `<image href="${brand.icon}" x="80" y="52" width="64" height="64"/>
-  <image href="${brand.wordmark}" x="160" y="60" width="172" height="48"/>`
-    : `<text x="80" y="100" fill="#ffbf00" font-family="Nunito, Arial, sans-serif" font-size="44" font-weight="900">jualearn</text>`;
+  <image href="${brand.wordmark}" x="160" y="60" width="68" height="48"/>`
+    : `<text x="80" y="100" fill="#ffbf00" font-family="Nunito, Arial, sans-serif" font-size="44" font-weight="900">jua</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="Jua clinical case result">
   <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173d42"/><stop offset="1" stop-color="#0d686d"/></linearGradient></defs>
   <rect width="1200" height="630" rx="48" fill="url(#bg)"/>
