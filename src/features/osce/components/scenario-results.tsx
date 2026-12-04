@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Check, Clock3 } from "lucide-react";
 import { studySpecialtyLabel } from "@/lib/study-specialties";
@@ -16,13 +16,26 @@ const DIFFICULTY_LABEL: Record<OsceDifficulty, string> = {
 };
 
 export function OsceScenarioResults({
+  id,
+  eyebrow,
   title,
+  specialty,
+  tabs,
+  filters,
   scenarios,
   difficulty,
   onDifficultyChange,
   showStationType = false,
 }: {
+  id?: string;
+  eyebrow?: string;
   title: string;
+  /** The selected specialty, named in the results count. */
+  specialty?: string | undefined;
+  /** Specialty navigation, shown between the heading and the results row. */
+  tabs?: ReactNode;
+  /** Extra filters shown before the difficulty filter. */
+  filters?: ReactNode;
   scenarios: readonly AnyOsceStation[];
   difficulty: OsceDifficulty | undefined;
   onDifficultyChange: (difficulty?: OsceDifficulty) => void;
@@ -36,36 +49,48 @@ export function OsceScenarioResults({
     : scenarios;
 
   return (
-    <section aria-labelledby={titleId}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 id={titleId} className="text-xl font-black">
-            {title}
-          </h2>
-          <p className="mt-1 text-sm font-bold text-muted-foreground" role="status">
-            {visible.length} {visible.length === 1 ? "scenario" : "scenarios"}
-          </p>
+    <section id={id} aria-labelledby={titleId} className="scroll-mt-24">
+      {eyebrow && (
+        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">{eyebrow}</p>
+      )}
+      <h2 id={titleId} className={`font-black ${eyebrow ? "mt-1 text-2xl" : "text-xl"}`}>
+        {title}
+      </h2>
+      {tabs && <div className="mt-3">{tabs}</div>}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-bold text-muted-foreground" role="status">
+          {visible.length} {specialty ? `${specialty} ` : ""}
+          {visible.length === 1 ? "scenario" : "scenarios"}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {filters}
+          {(scenarios.length > 0 || difficulty) && (
+            <div
+              data-osce-tour="library-filters"
+              className="flex flex-wrap gap-1 rounded-2xl bg-muted p-1"
+              role="group"
+              aria-label="Filter by difficulty"
+            >
+              {[undefined, ...OSCE_DIFFICULTIES].map((value) => (
+                <button
+                  key={value ?? "all"}
+                  type="button"
+                  aria-pressed={difficulty === value}
+                  onClick={() => onDifficultyChange(value)}
+                  className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${difficulty === value ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {value ? (
+                    DIFFICULTY_LABEL[value]
+                  ) : (
+                    <>
+                      Any<span className="max-sm:sr-only"> difficulty</span>
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {(scenarios.length > 0 || difficulty) && (
-          <div
-            data-osce-tour="library-filters"
-            className="flex flex-wrap gap-1 rounded-2xl bg-muted p-1 shadow-inner"
-            role="group"
-            aria-label="Filter by difficulty"
-          >
-            {[undefined, ...OSCE_DIFFICULTIES].map((value) => (
-              <button
-                key={value ?? "all"}
-                type="button"
-                aria-pressed={difficulty === value}
-                onClick={() => onDifficultyChange(value)}
-                className={`rounded-xl px-3 py-2 text-xs font-black transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${difficulty === value ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
-              >
-                {value ? DIFFICULTY_LABEL[value] : "Any difficulty"}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       <ul data-osce-tour="library-list" className="mt-4 space-y-3">

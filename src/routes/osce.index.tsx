@@ -9,7 +9,7 @@ import {
   Mic,
   Timer,
 } from "lucide-react";
-import { StudySpecialtyPicker } from "@/components/study-specialty-picker";
+import { SpecialtyTabs } from "@/components/specialty-tabs";
 import { DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
 import { OSCE_SCENARIOS, scenariosOfType } from "@/features/osce/catalog";
 import { OsceScenarioResults } from "@/features/osce/components/scenario-results";
@@ -19,6 +19,7 @@ import {
   STATION_TYPE_ORDER,
 } from "@/features/osce/components/station-type-meta";
 import {
+  OSCE_SPECIALTY_ACCENT,
   OSCE_SPECIALTY_OPTIONS,
   osceScenariosBySpecialty,
 } from "@/features/osce/study-specialties";
@@ -47,21 +48,11 @@ const SEQUENCE = [
 ];
 
 function OsceHub() {
-  const { specialty } = Route.useSearch();
-  const navigate = Route.useNavigate();
   useOsceTourPage({ page: "hub" });
   return (
-    <main className="osce-hub mx-auto max-w-6xl space-y-6 pb-8">
-      <StudySpecialtyPicker
-        view="osce"
-        options={OSCE_SPECIALTY_OPTIONS}
-        total={OSCE_SCENARIOS.length}
-        specialty={specialty}
-        onChange={(value) =>
-          void navigate({ search: { specialty: value, difficulty: undefined }, resetScroll: false })
-        }
-      />
-      {specialty ? <SpecialtyScenarios specialty={specialty} /> : <OsceOverview />}
+    <main className="osce-hub mx-auto max-w-6xl space-y-8 pb-8">
+      <OsceOverview />
+      <ScenarioBrowser />
       <OsceSequence />
       <p className="text-center text-xs font-bold text-muted-foreground">
         Educational use only, not medical advice
@@ -70,27 +61,40 @@ function OsceHub() {
   );
 }
 
-function SpecialtyScenarios({ specialty }: { specialty: string }) {
-  const { difficulty } = Route.useSearch();
+function ScenarioBrowser() {
+  const { specialty, difficulty } = Route.useSearch();
   const navigate = Route.useNavigate();
   const scenarios = osceScenariosBySpecialty(specialty);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <OsceStationTypeFilter scenarios={scenarios} />
-        <OsceTourButton />
-      </div>
-      <OsceScenarioResults
-        title={`${specialty} OSCEs`}
-        scenarios={scenarios}
-        difficulty={difficulty}
-        onDifficultyChange={(value) =>
-          void navigate({ search: { specialty, difficulty: value }, resetScroll: false })
-        }
-        showStationType
-      />
-    </div>
+    <OsceScenarioResults
+      id="scenarios"
+      eyebrow="Scenario library"
+      title="Browse scenarios"
+      specialty={specialty}
+      tabs={
+        <div data-osce-tour="osce-specialties">
+          <SpecialtyTabs
+            options={OSCE_SPECIALTY_OPTIONS}
+            value={specialty}
+            onChange={(value) =>
+              void navigate({
+                search: { specialty: value, difficulty: undefined },
+                resetScroll: false,
+              })
+            }
+            accent={OSCE_SPECIALTY_ACCENT}
+          />
+        </div>
+      }
+      filters={<OsceStationTypeFilter scenarios={scenarios} />}
+      scenarios={scenarios}
+      difficulty={difficulty}
+      onDifficultyChange={(value) =>
+        void navigate({ search: { specialty, difficulty: value }, resetScroll: false })
+      }
+      showStationType
+    />
   );
 }
 
@@ -115,9 +119,9 @@ function OsceOverview() {
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
               OSCE · Clinical skills lab
             </p>
-            <h2 id="osce-title" className="mt-2 text-3xl font-black leading-tight md:text-4xl">
+            <h1 id="osce-title" className="mt-2 text-3xl font-black leading-tight md:text-4xl">
               Develop clinical confidence through structured OSCE practice.
-            </h2>
+            </h1>
             <p className="mt-3 text-sm font-semibold leading-relaxed text-foreground/75">
               Five station types with realistic door notes, timed tasks, an examiner viva and
               rubric-based marksheets — built for clinical students preparing for OSCEs.
@@ -130,6 +134,7 @@ function OsceOverview() {
                 Explore stations <ArrowDown className="size-4" aria-hidden="true" />
               </a>
               <OsceTourButton variant="hero" />
+              <BrowseCasesLink />
             </div>
           </div>
           <div
@@ -219,6 +224,23 @@ function OsceOverview() {
         </div>
       </section>
     </>
+  );
+}
+
+function BrowseCasesLink() {
+  const { specialty } = Route.useSearch();
+  return (
+    <Link
+      to="/cases"
+      search={{ specialty, level: undefined }}
+      className="group inline-flex min-h-11 items-center gap-1.5 rounded px-1 text-sm font-extrabold text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      Browse cases
+      <ArrowRight
+        className="size-4 transition-transform group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }
 

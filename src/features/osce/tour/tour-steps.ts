@@ -270,15 +270,6 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
     case "hub":
       return [
         {
-          id: "osce-specialties",
-          title: "Study by specialty",
-          body: [
-            "Select a specialty to see its scenarios across station types. The count shows how many scenarios are available.",
-          ],
-          targets: ["osce-specialties"],
-          interactive: true,
-        },
-        {
           id: "hub-types",
           title: "Five OSCE station types",
           body: [
@@ -286,6 +277,15 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
             "**Data Interpretation**, **Clinical Reasoning & Management** and **Handover** are structured clinical tasks.",
           ],
           targets: ["hub-types"],
+        },
+        {
+          id: "osce-specialties",
+          title: "Filter by specialty",
+          body: [
+            "Use the specialty tabs to narrow the scenario list. Combine them with the **station type** and **difficulty** filters beside the results count.",
+          ],
+          targets: ["osce-specialties"],
+          interactive: true,
         },
         {
           id: "hub-sequence",
@@ -319,7 +319,7 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
           id: "library-filters",
           title: "Narrow the list",
           body: [
-            "Filter by **difficulty** to find the right level of challenge. To switch specialties, use **Study by specialty** at the top of the page.",
+            "Filter by **difficulty** to find the right level of challenge, or switch **station type**. To change specialty, use the specialty tabs above the list.",
           ],
           targets: ["library-filters"],
           interactive: true,

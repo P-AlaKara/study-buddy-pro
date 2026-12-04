@@ -1,11 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Check, ChevronRight, Clock3, Mic, Sparkles } from "lucide-react";
-import { StudySpecialtyPicker } from "@/components/study-specialty-picker";
-import { OSCE_SCENARIOS, stationTiming, supportedFormats } from "@/features/osce/catalog";
+import { ArrowRight, Check, ChevronRight, Clock3, Mic, Sparkles } from "lucide-react";
+import { SpecialtyTabs } from "@/components/specialty-tabs";
+import { stationTiming, supportedFormats } from "@/features/osce/catalog";
 import { OsceScenarioResults } from "@/features/osce/components/scenario-results";
 import { OsceStationTypeFilter } from "@/features/osce/components/station-type-filter";
 import { STATION_TYPE_META, isOsceStationType } from "@/features/osce/components/station-type-meta";
 import {
+  OSCE_SPECIALTY_ACCENT,
   OSCE_SPECIALTY_OPTIONS,
   osceScenariosBySpecialty,
 } from "@/features/osce/study-specialties";
@@ -58,19 +59,21 @@ function ScenarioLibrary() {
           <ChevronRight className="size-3.5" aria-hidden="true" />
           <span className="text-foreground">{meta.label}</span>
         </nav>
-        <OsceTourButton />
+        <div className="flex items-center gap-4">
+          <Link
+            to="/cases"
+            search={{ specialty, level: undefined }}
+            className="group inline-flex min-h-10 items-center gap-1.5 rounded text-xs font-extrabold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Browse cases
+            <ArrowRight
+              className="size-3.5 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+          <OsceTourButton />
+        </div>
       </div>
-
-      <StudySpecialtyPicker
-        view="osce"
-        options={OSCE_SPECIALTY_OPTIONS}
-        total={OSCE_SCENARIOS.length}
-        specialty={specialty}
-        onChange={(value) =>
-          void navigate({ to: "/osce", search: { specialty: value, difficulty: undefined } })
-        }
-        isHeading={false}
-      />
 
       <section
         className={`clay-card relative overflow-hidden bg-gradient-to-br p-6 md:p-8 ${meta.hero}`}
@@ -111,11 +114,26 @@ function ScenarioLibrary() {
         </span>
       </section>
 
-      {specialty && <OsceStationTypeFilter scenarios={specialtyScenarios} />}
-
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <OsceScenarioResults
           title="Choose a scenario"
+          specialty={specialty}
+          tabs={
+            <div data-osce-tour="osce-specialties">
+              <SpecialtyTabs
+                options={OSCE_SPECIALTY_OPTIONS}
+                value={specialty}
+                onChange={(value) =>
+                  void navigate({
+                    search: { specialty: value, difficulty: undefined },
+                    resetScroll: false,
+                  })
+                }
+                accent={OSCE_SPECIALTY_ACCENT}
+              />
+            </div>
+          }
+          filters={<OsceStationTypeFilter scenarios={specialtyScenarios} current={type} />}
           scenarios={scopedScenarios}
           difficulty={difficulty}
           onDifficultyChange={(value) =>

@@ -9,7 +9,7 @@ import {
   Droplets,
   Stethoscope,
 } from "lucide-react";
-import { StudySpecialtyPicker } from "@/components/study-specialty-picker";
+import { SpecialtyTabs } from "@/components/specialty-tabs";
 import { listPublishedCases } from "@/features/case-challenge/cases.functions";
 import { CaseMascotState, DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
 import { CASE_LIBRARY_INSTRUCTIONS } from "@/features/case-challenge/config";
@@ -84,14 +84,40 @@ function CaseLibrary() {
     void navigate({ search: { specialty: nextSpecialty, level: nextLevel }, resetScroll: false });
 
   return (
-    <div className="case-cockpit space-y-6 pb-8">
-      <StudySpecialtyPicker
-        view="cases"
-        options={specialties}
-        total={cases.length}
-        specialty={specialty}
-        onChange={(value) => setFilters(value)}
-      />
+    <div className="case-cockpit mx-auto max-w-6xl space-y-6 pb-8">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 max-w-2xl">
+          <h1 className="font-display text-3xl font-black text-slate-900 sm:text-4xl">
+            Clinical cases
+          </h1>
+          <p className="mt-1.5 text-sm font-semibold leading-relaxed text-slate-500">
+            Investigate realistic presentations, make time-sensitive decisions and get a scored
+            clinical debrief.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          {canManageCases && (
+            <Link
+              to="/manage/cases"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded text-sm font-black text-[#107b80] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ClipboardList className="size-4" aria-hidden="true" /> Manage cases
+            </Link>
+          )}
+          <Link
+            to="/osce"
+            search={{ specialty, difficulty: undefined }}
+            className="group inline-flex min-h-10 items-center gap-1.5 rounded text-sm font-extrabold text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            Browse OSCEs
+            <ArrowRight
+              className="size-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+      </header>
+
       <section
         className="case-panel overflow-hidden bg-yellow-soft"
         aria-labelledby="case-instructions-title"
@@ -160,26 +186,23 @@ function CaseLibrary() {
       </section>
 
       <section aria-labelledby="case-bank-title">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-          <div>
-            <h2 id="case-bank-title" className="mt-1 text-2xl font-black">
-              {specialtyLabel ? `${specialtyLabel} cases` : "Clinical cases"}
-            </h2>
-            <p className="mt-1 text-sm font-bold text-muted-foreground" role="status">
-              {shown.length} {shown.length === 1 ? "case" : "cases"}
-            </p>
-            {canManageCases && (
-              <Link
-                to="/manage/cases"
-                className="mt-2 inline-flex items-center gap-1.5 text-sm font-black text-[#107b80] underline-offset-4 hover:underline"
-              >
-                <ClipboardList className="size-4" /> Manage cases
-              </Link>
-            )}
-          </div>
+        <h2 id="case-bank-title" className="sr-only">
+          {specialtyLabel ? `${specialtyLabel} cases` : "Browse cases"}
+        </h2>
+        <SpecialtyTabs
+          options={specialties}
+          value={specialty}
+          onChange={(value) => setFilters(value)}
+          accent="#107b80"
+        />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm font-bold text-slate-500" role="status">
+            {shown.length} {specialtyLabel ? `${specialtyLabel} ` : ""}
+            {shown.length === 1 ? "case" : "cases"}
+          </p>
           {(levels.length > 1 || level) && (
             <div
-              className="flex flex-wrap gap-2"
+              className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1"
               role="group"
               aria-label="Filter cases by difficulty"
             >
@@ -189,7 +212,13 @@ function CaseLibrary() {
                   active={level === value}
                   onClick={() => setFilters(specialty, value)}
                 >
-                  {value ? `Level ${value}` : "Any difficulty"}
+                  {value ? (
+                    `Level ${value}`
+                  ) : (
+                    <>
+                      Any<span className="max-sm:sr-only"> difficulty</span>
+                    </>
+                  )}
                 </FilterChip>
               ))}
             </div>
@@ -302,7 +331,7 @@ function FilterChip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`rounded-full px-4 py-2 text-sm font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168d91] ${active ? "bg-[#168d91] text-white" : "bg-white text-slate-600 shadow-sm"}`}
+      className={`min-h-9 rounded-xl px-3 py-1.5 text-xs font-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168d91] ${active ? "bg-[#107b80] text-white shadow-sm" : "text-slate-500 hover:text-slate-900"}`}
     >
       {children}
     </button>
