@@ -1,34 +1,37 @@
 /**
- * Jua brand: the app icon (pen nib over an ink drop), cut from the supplied "jualearn.com" logo
- * artwork, and the "JUA" wordmark. The artwork's lettering is Plus Jakarta Sans ExtraBold (800)
- * in #FFBF00; the wordmark sets "JUA" in that face (kerned, 0% letter-spacing) as outlined SVG
- * paths, so it needs no web font. Both files are in public/brand/ and sit on any surface.
- * Size the wordmark at about 60% of the icon's height (size-10 icon → h-6 wordmark).
+ * Jua brand ("deep clay" logo): a purple squircle app icon with a pen nib over a glowing ink
+ * drop, and the "JUA" wordmark in #FFC21A with a stepped purple extrusion beneath it. Both are
+ * SVGs in public/brand/, cut from the supplied lockup artwork; they need no web font.
+ *
+ * Lockup proportions (from the artwork): the wordmark is about 83% of the icon's height
+ * (size-8 → h-6.5, size-9 → h-7.5, size-10 → h-8, size-12 → h-10), with a gap of about a
+ * fifth of the icon. The wordmark sits 6% low so the letter faces, not faces plus extrusion,
+ * centre on the icon. Its soft shadow is a CSS drop-shadow, so it is never clipped by the box.
  * Inside a link, give the link an aria-label ("Jua home"); the icon itself is decorative.
  */
 
 export function BrandMark({ className = "size-10" }: { className?: string | undefined }) {
   return (
     <img
-      src="/brand/jua-icon.png"
+      src="/brand/jua-icon.svg"
       alt=""
-      width={128}
-      height={128}
+      width={100}
+      height={100}
       draggable={false}
       className={`shrink-0 select-none drop-shadow-sm ${className}`}
     />
   );
 }
 
-export function BrandWordmark({ className = "h-6" }: { className?: string | undefined }) {
+export function BrandWordmark({ className = "h-8" }: { className?: string | undefined }) {
   return (
     <img
       src="/brand/jua-wordmark.svg"
       alt="Jua"
-      width={236}
-      height={100}
+      width={1857}
+      height={821}
       draggable={false}
-      className={`w-auto shrink-0 select-none ${className}`}
+      className={`w-auto shrink-0 translate-y-[6%] select-none drop-shadow-[0_2px_3px_rgb(59_22_118/0.28)] ${className}`}
     />
   );
 }

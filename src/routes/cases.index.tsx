@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Activity,
@@ -9,10 +9,16 @@ import {
   Droplets,
   Stethoscope,
 } from "lucide-react";
+import { StudySpecialtyPicker } from "@/components/study-specialty-picker";
 import { listPublishedCases } from "@/features/case-challenge/cases.functions";
 import { CaseMascotState, DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
 import { CASE_LIBRARY_INSTRUCTIONS } from "@/features/case-challenge/config";
 import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
+import {
+  countStudySpecialties,
+  matchesStudySpecialty,
+  studySpecialtyLabel,
+} from "@/lib/study-specialties";
 
 // One icon/colour pairing per card, cycling through the bank.
 const CARD_STYLES = [
@@ -45,24 +51,17 @@ export const Route = createFileRoute("/cases/")({
   component: CaseLibrary,
 });
 
-type DifficultyFilter = "all" | "1" | "2" | "3";
 const INSTRUCTIONS_STORAGE_KEY = "jua-case-instructions";
 
 function CaseLibrary() {
-  const [difficulty, setDifficulty] = useState<DifficultyFilter>("all");
-  const [specialty, setSpecialty] = useState("all");
-  const [instructionsExpanded, setInstructionsExpanded] = useState(true);
+  const { specialty, level } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [instructionsExpanded, setInstructionsExpanded] = useState(false);
   const canManageCases = useCaseStudioAccess();
   const cases = Route.useLoaderData();
 
   useEffect(() => {
-    const savedPreference = window.localStorage.getItem(INSTRUCTIONS_STORAGE_KEY);
-    if (savedPreference === null) {
-      // First visit starts open; future visits default to the compact strip.
-      window.localStorage.setItem(INSTRUCTIONS_STORAGE_KEY, "collapsed");
-      return;
-    }
-    setInstructionsExpanded(savedPreference === "expanded");
+    setInstructionsExpanded(window.localStorage.getItem(INSTRUCTIONS_STORAGE_KEY) === "expanded");
   }, []);
 
   function toggleInstructions() {
@@ -73,26 +72,26 @@ function CaseLibrary() {
     });
   }
 
-  const specialties = useMemo(
-    () => ["all", ...new Set(cases.flatMap((item) => item.specialty))],
-    [cases],
-  );
-  const difficulties = useMemo(
-    () =>
-      [
-        "all",
-        ...new Set(cases.map((item) => String(item.difficulty))),
-      ].sort() as DifficultyFilter[],
-    [cases],
-  );
-  const shown = cases.filter(
-    (item) =>
-      (difficulty === "all" || item.difficulty === Number(difficulty)) &&
-      (specialty === "all" || item.specialty.includes(specialty)),
-  );
+  const specialties = countStudySpecialties(cases.map((item) => item.specialty));
+  const scopedCases = cases.filter((item) => matchesStudySpecialty(item.specialty, specialty));
+  const levels = [...new Set(scopedCases.map((item) => item.difficulty))].sort((a, b) => a - b);
+  const shown = scopedCases.filter((item) => !level || item.difficulty === level);
+  const specialtyLabel =
+    specialties.find(({ label }) => specialty && matchesStudySpecialty([label], specialty))
+      ?.label ?? specialty;
+
+  const setFilters = (nextSpecialty?: string, nextLevel?: typeof level) =>
+    void navigate({ search: { specialty: nextSpecialty, level: nextLevel }, resetScroll: false });
 
   return (
     <div className="case-cockpit space-y-6 pb-8">
+      <StudySpecialtyPicker
+        view="cases"
+        options={specialties}
+        total={cases.length}
+        specialty={specialty}
+        onChange={(value) => setFilters(value)}
+      />
       <section
         className="case-panel overflow-hidden bg-yellow-soft"
         aria-labelledby="case-instructions-title"
@@ -107,12 +106,12 @@ function CaseLibrary() {
           />
           <div className="min-w-0">
             <div className="flex min-w-0 items-center justify-between gap-2">
-              <h1
+              <h2
                 id="case-instructions-title"
                 className={`${instructionsExpanded ? "text-xl sm:text-2xl" : "truncate text-sm sm:text-base"} font-display font-black text-slate-900`}
               >
                 {CASE_LIBRARY_INSTRUCTIONS.title}
-              </h1>
+              </h2>
               <button
                 type="button"
                 aria-expanded={instructionsExpanded}
@@ -163,12 +162,12 @@ function CaseLibrary() {
       <section aria-labelledby="case-bank-title">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-[#168d91]">
-              Current case bank
-            </p>
             <h2 id="case-bank-title" className="mt-1 text-2xl font-black">
-              Choose your shift
+              {specialtyLabel ? `${specialtyLabel} cases` : "Clinical cases"}
             </h2>
+            <p className="mt-1 text-sm font-bold text-muted-foreground" role="status">
+              {shown.length} {shown.length === 1 ? "case" : "cases"}
+            </p>
             {canManageCases && (
               <Link
                 to="/manage/cases"
@@ -178,29 +177,23 @@ function CaseLibrary() {
               </Link>
             )}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {difficulties.map((value) => (
-              <FilterChip
-                key={value}
-                active={difficulty === value}
-                onClick={() => setDifficulty(value)}
-              >
-                {value === "all" ? "Any difficulty" : `Level ${value}`}
-              </FilterChip>
-            ))}
-            <select
-              value={specialty}
-              onChange={(event) => setSpecialty(event.target.value)}
-              aria-label="Filter cases by specialty"
-              className="rounded-full bg-white px-4 py-2 text-sm font-extrabold text-slate-700 shadow-sm outline-none focus:ring-2 focus:ring-[#168d91]"
+          {(levels.length > 1 || level) && (
+            <div
+              className="flex flex-wrap gap-2"
+              role="group"
+              aria-label="Filter cases by difficulty"
             >
-              {specialties.map((value) => (
-                <option key={value} value={value}>
-                  {value === "all" ? "All specialties" : value}
-                </option>
+              {[undefined, ...levels].map((value) => (
+                <FilterChip
+                  key={value ?? "all"}
+                  active={level === value}
+                  onClick={() => setFilters(specialty, value)}
+                >
+                  {value ? `Level ${value}` : "Any difficulty"}
+                </FilterChip>
               ))}
-            </select>
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -233,14 +226,16 @@ function CaseLibrary() {
                   <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-extrabold text-slate-600">
                     {item.setting}
                   </span>
-                  {item.specialty.slice(0, 2).map((specialtyName) => (
-                    <span
-                      key={specialtyName}
-                      className="rounded-full bg-[#eeeafd] px-3 py-1 text-[10px] font-extrabold text-[#5b50a3]"
-                    >
-                      {specialtyName}
-                    </span>
-                  ))}
+                  {[...new Set(item.specialty.map(studySpecialtyLabel))]
+                    .slice(0, 2)
+                    .map((specialtyName) => (
+                      <span
+                        key={specialtyName}
+                        className="rounded-full bg-[#eeeafd] px-3 py-1 text-[10px] font-extrabold text-[#5b50a3]"
+                      >
+                        {specialtyName}
+                      </span>
+                    ))}
                 </div>
                 <span className="mt-6 inline-flex items-center gap-2 text-sm font-black text-[#107b80]">
                   Start case
@@ -253,19 +248,25 @@ function CaseLibrary() {
 
         {shown.length === 0 && (
           <div className="case-panel mt-5 p-8 text-center">
-            <CaseMascotState title="No cases match those filters" expression="thinking">
-              Try a broader specialty or difficulty. I&apos;ll keep the handover ready.
-            </CaseMascotState>
-            <button
-              type="button"
-              onClick={() => {
-                setDifficulty("all");
-                setSpecialty("all");
-              }}
-              className="mt-3 text-sm font-black text-[#107b80] underline underline-offset-4"
+            <CaseMascotState
+              title={cases.length ? "No cases match those filters" : "No cases available"}
+              expression="thinking"
             >
-              Clear filters
-            </button>
+              {!cases.length
+                ? "Check back when more cases are published."
+                : scopedCases.length && level
+                  ? "Try clearing the difficulty filter."
+                  : "Choose another specialty to browse available cases."}
+            </CaseMascotState>
+            {(specialty || level) && (
+              <button
+                type="button"
+                onClick={() => setFilters(scopedCases.length && level ? specialty : undefined)}
+                className="mt-3 text-sm font-black text-[#107b80] underline underline-offset-4"
+              >
+                {scopedCases.length && level ? "Clear difficulty" : "View all specialties"}
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -299,6 +300,7 @@ function FilterChip({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={`rounded-full px-4 py-2 text-sm font-extrabold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168d91] ${active ? "bg-[#168d91] text-white" : "bg-white text-slate-600 shadow-sm"}`}
     >

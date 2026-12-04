@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
+import { matchesStudySpecialty } from "@/lib/study-specialties";
+import { caseLibrarySearch } from "./case-library-search";
 import { summarizeCase, type CaseSummary, type NextCase } from "./case-summary";
 import { FEATURED_CASE_ID } from "./config";
 import type { MedicalCase } from "./schema";
@@ -25,7 +27,7 @@ export interface PlayableCase {
 
 export const getPublishedCase = createServerFn({ method: "GET" })
   .middleware([requireAuth])
-  .inputValidator((input) => z.object({ idOrSlug: z.string().trim().min(1).max(80) }).parse(input))
+  .validator(caseLibrarySearch.extend({ idOrSlug: z.string().trim().min(1).max(80) }))
   .handler(async ({ data }): Promise<PlayableCase | null> => {
     const { listPublishedCases: list } = await import("@/server/cases/case-store.server");
     const cases = await list();
@@ -34,7 +36,11 @@ export const getPublishedCase = createServerFn({ method: "GET" })
     );
     const definition = cases[index];
     if (!definition) return null;
-    const next = cases.length > 1 ? cases[(index + 1) % cases.length] : undefined;
+    const next = [...cases.slice(index + 1), ...cases.slice(0, index)].find(
+      (item) =>
+        matchesStudySpecialty(item.specialty, data.specialty) &&
+        (!data.level || item.difficulty === data.level),
+    );
     return {
       definition,
       nextCase: next ? { id: next.id, title: next.title } : null,

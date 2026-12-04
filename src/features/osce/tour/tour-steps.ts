@@ -14,7 +14,7 @@ export const TIMED_TOUR_PAGES: ReadonlySet<OsceTourPage> = new Set(["door", "sta
 export const AUTO_START_PAGES: ReadonlySet<OsceTourPage> = new Set(["hub", "library", "setup"]);
 
 export const TOUR_STAGES: Array<{ label: string; pages: OsceTourPage[] }> = [
-  { label: "Station types", pages: ["hub"] },
+  { label: "Browse OSCEs", pages: ["hub"] },
   { label: "Scenarios", pages: ["library"] },
   { label: "Setup", pages: ["setup", "voice_check"] },
   { label: "Door note", pages: ["door"] },
@@ -270,6 +270,15 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
     case "hub":
       return [
         {
+          id: "osce-specialties",
+          title: "Study by specialty",
+          body: [
+            "Select a specialty to see its scenarios across station types. The count shows how many scenarios are available.",
+          ],
+          targets: ["osce-specialties"],
+          interactive: true,
+        },
+        {
           id: "hub-types",
           title: "Five OSCE station types",
           body: [
@@ -288,12 +297,12 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
         },
         {
           id: "hub-choose",
-          title: "Choose a station type",
+          title: "Choose what to practise",
           body: [
-            "Select any station type to browse its scenarios. The tour continues on the next page.",
+            "Open a scenario or choose a station type to narrow the list. The tour continues when you leave this page.",
           ],
-          targets: ["hub-types"],
-          waitFor: "Select a station type to continue",
+          targets: ["hub-types", "library-list"],
+          interactive: true,
         },
       ];
     case "library":
@@ -310,7 +319,7 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
           id: "library-filters",
           title: "Narrow the list",
           body: [
-            "Filter by **difficulty** (Beginner, Intermediate or Advanced) and by **specialty** to find the right level of challenge.",
+            "Filter by **difficulty** to find the right level of challenge. To switch specialties, use **Study by specialty** at the top of the page.",
           ],
           targets: ["library-filters"],
           interactive: true,

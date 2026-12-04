@@ -9,12 +9,19 @@ import {
   Mic,
   Timer,
 } from "lucide-react";
+import { StudySpecialtyPicker } from "@/components/study-specialty-picker";
 import { DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
 import { OSCE_SCENARIOS, scenariosOfType } from "@/features/osce/catalog";
+import { OsceScenarioResults } from "@/features/osce/components/scenario-results";
+import { OsceStationTypeFilter } from "@/features/osce/components/station-type-filter";
 import {
   STATION_TYPE_META,
   STATION_TYPE_ORDER,
 } from "@/features/osce/components/station-type-meta";
+import {
+  OSCE_SPECIALTY_OPTIONS,
+  osceScenariosBySpecialty,
+} from "@/features/osce/study-specialties";
 import { OsceTourButton, useOsceTourPage } from "@/features/osce/tour/osce-tour";
 import { useLocalOsceProgress, useOsceAttemptSummaries } from "@/features/osce/use-osce-data";
 
@@ -40,6 +47,54 @@ const SEQUENCE = [
 ];
 
 function OsceHub() {
+  const { specialty } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  useOsceTourPage({ page: "hub" });
+  return (
+    <main className="osce-hub mx-auto max-w-6xl space-y-6 pb-8">
+      <StudySpecialtyPicker
+        view="osce"
+        options={OSCE_SPECIALTY_OPTIONS}
+        total={OSCE_SCENARIOS.length}
+        specialty={specialty}
+        onChange={(value) =>
+          void navigate({ search: { specialty: value, difficulty: undefined }, resetScroll: false })
+        }
+      />
+      {specialty ? <SpecialtyScenarios specialty={specialty} /> : <OsceOverview />}
+      <OsceSequence />
+      <p className="text-center text-xs font-bold text-muted-foreground">
+        Educational use only, not medical advice
+      </p>
+    </main>
+  );
+}
+
+function SpecialtyScenarios({ specialty }: { specialty: string }) {
+  const { difficulty } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const scenarios = osceScenariosBySpecialty(specialty);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <OsceStationTypeFilter scenarios={scenarios} />
+        <OsceTourButton />
+      </div>
+      <OsceScenarioResults
+        title={`${specialty} OSCEs`}
+        scenarios={scenarios}
+        difficulty={difficulty}
+        onDifficultyChange={(value) =>
+          void navigate({ search: { specialty, difficulty: value }, resetScroll: false })
+        }
+        showStationType
+      />
+    </div>
+  );
+}
+
+function OsceOverview() {
   const local = useLocalOsceProgress();
   const summaries = useOsceAttemptSummaries();
   const attempted = new Set([
@@ -47,10 +102,9 @@ function OsceHub() {
     ...(summaries.data ?? []).map((summary) => summary.stationId),
   ]);
   const completedCount = OSCE_SCENARIOS.filter((station) => attempted.has(station.id)).length;
-  useOsceTourPage({ page: "hub" });
 
   return (
-    <main className="osce-hub mx-auto max-w-6xl space-y-6 pb-8">
+    <>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <section
           className="clay-card relative overflow-hidden bg-gradient-to-br from-pink-soft via-lavender-soft to-blue-soft p-6 md:p-8"
@@ -61,9 +115,9 @@ function OsceHub() {
             <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
               OSCE · Clinical skills lab
             </p>
-            <h1 id="osce-title" className="mt-2 text-3xl font-black leading-tight md:text-4xl">
+            <h2 id="osce-title" className="mt-2 text-3xl font-black leading-tight md:text-4xl">
               Develop clinical confidence through structured OSCE practice.
-            </h1>
+            </h2>
             <p className="mt-3 text-sm font-semibold leading-relaxed text-foreground/75">
               Five station types with realistic door notes, timed tasks, an examiner viva and
               rubric-based marksheets — built for clinical students preparing for OSCEs.
@@ -164,36 +218,36 @@ function OsceHub() {
           })}
         </div>
       </section>
+    </>
+  );
+}
 
-      <section
-        data-osce-tour="hub-sequence"
-        className="clay-card bg-card p-5 md:p-6"
-        aria-labelledby="sequence-title"
-      >
-        <h2 id="sequence-title" className="text-sm font-black">
-          Mirrors the real OSCE sequence
-        </h2>
-        <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {SEQUENCE.map(({ icon: Icon, title, detail }, index) => (
-            <li key={title} className="flex items-center gap-3 rounded-[20px] bg-muted/60 p-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-pink-soft text-rose-800">
-                <Icon className="size-5" aria-hidden="true" />
+function OsceSequence() {
+  return (
+    <section
+      data-osce-tour="hub-sequence"
+      className="clay-card bg-card p-5 md:p-6"
+      aria-labelledby="sequence-title"
+    >
+      <h2 id="sequence-title" className="text-sm font-black">
+        Mirrors the real OSCE sequence
+      </h2>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {SEQUENCE.map(({ icon: Icon, title, detail }, index) => (
+          <li key={title} className="flex items-center gap-3 rounded-[20px] bg-muted/60 p-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-pink-soft text-rose-800">
+              <Icon className="size-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-[10px] font-black uppercase tracking-wider text-pink">
+                Step {index + 1}
               </span>
-              <span>
-                <span className="block text-[10px] font-black uppercase tracking-wider text-pink">
-                  Step {index + 1}
-                </span>
-                <span className="block text-sm font-black">{title}</span>
-                <span className="block text-[11px] font-bold text-muted-foreground">{detail}</span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <p className="text-center text-xs font-bold text-muted-foreground">
-        Educational use only, not medical advice
-      </p>
-    </main>
+              <span className="block text-sm font-black">{title}</span>
+              <span className="block text-[11px] font-bold text-muted-foreground">{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

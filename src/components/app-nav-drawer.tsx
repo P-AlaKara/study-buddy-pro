@@ -67,7 +67,7 @@ export function AppNavDrawer<K extends string>({
           <Dialog.Title className="sr-only">Main menu</Dialog.Title>
           <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
             <Link to="/" onClick={close} aria-label="Jua home">
-              <BrandLogo wordmarkClassName="h-6" />
+              <BrandLogo wordmarkClassName="h-8" />
             </Link>
             <Dialog.Close asChild>
               <button

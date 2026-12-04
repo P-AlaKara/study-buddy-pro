@@ -22,7 +22,8 @@ export const Route = createFileRoute("/cases/$caseId")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ params }) => getPublishedCase({ data: { idOrSlug: params.caseId } }),
+  loaderDeps: ({ search: { specialty, level } }) => ({ specialty, level }),
+  loader: ({ params, deps }) => getPublishedCase({ data: { idOrSlug: params.caseId, ...deps } }),
   pendingComponent: CaseLoading,
   component: CasePlayer,
 });

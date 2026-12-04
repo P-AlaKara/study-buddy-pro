@@ -50,8 +50,3 @@ export function formatMinutes(seconds: number): string {
   const minutes = seconds / 60;
   return Number.isInteger(minutes) ? `${minutes} min` : `${minutes.toFixed(1)} min`;
 }
-
-/** Library specialty filter values for a station type. */
-export function specialtiesOf(type: OsceStationType): string[] {
-  return [...new Set(scenariosOfType(type).map((station) => station.scenario.specialty))].sort();
-}

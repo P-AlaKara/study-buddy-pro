@@ -46,7 +46,7 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         <BrandLogo
           className="mb-6 justify-center gap-3"
           markClassName="size-12"
-          wordmarkClassName="h-7"
+          wordmarkClassName="h-10"
         />
 
         <div className="clay-card bg-card p-6 sm:p-8">
