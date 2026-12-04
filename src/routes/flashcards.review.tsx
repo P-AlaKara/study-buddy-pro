@@ -25,7 +25,6 @@ import {
 } from "@/lib/flashcards";
 import { getReviewQueue, recordReview } from "@/lib/flashcards.functions";
 import { DEFAULT_DECK_COLOR, deckColorVars, getDeckColor } from "@/lib/deck-colors";
-import { NoteButton } from "@/components/gamification";
 
 export const Route = createFileRoute("/flashcards/review")({
   validateSearch: z.object({ deck: z.string().optional() }),
@@ -334,7 +333,7 @@ function ReviewSession() {
         </div>
       ) : (
         <>
-          {/* Context row: where the card is from, and notes once revealed */}
+          {/* Context row: where the card is from */}
           <div className="flex min-h-9 items-center justify-between gap-3">
             <p className="min-w-0 truncate text-xs font-extrabold text-ink-soft">
               {done ? (
@@ -350,13 +349,6 @@ function ReviewSession() {
                 <>New card</>
               )}
             </p>
-            {(shown || done) && (
-              <NoteButton
-                studentId={student?.id}
-                contentType="flashcard"
-                contentId={item.card.id}
-              />
-            )}
           </div>
 
           <Flashcard

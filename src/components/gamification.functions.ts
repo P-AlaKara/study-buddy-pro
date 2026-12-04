@@ -78,89 +78,7 @@ export const getEarnedAchievements = createServerFn({ method: "GET" })
     };
   });
 
-// --- Home widgets ----------------------------------------------------------
-export const getHomeGamification = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
-  .handler(async ({ context }) => {
-    const db = await adminDb();
-    const start = new Date();
-    start.setHours(0, 0, 0, 0);
-    const [reviews, xp, earned] = await Promise.all([
-      db
-        .from("flashcard_reviews")
-        .select("id", { count: "exact", head: true })
-        .eq("student_id", context.profileId)
-        .lte("due_date", new Date().toISOString()),
-      db
-        .from("xp_events")
-        .select("xp_amount")
-        .eq("student_id", context.profileId)
-        .gte("created_at", start.toISOString()),
-      db
-        .from("student_achievements")
-        .select("earned_at,achievements(*)")
-        .eq("student_id", context.profileId)
-        .order("earned_at", { ascending: false })
-        .limit(1),
-    ]);
-    const row = earned.data?.[0] as { achievements: any | null } | undefined;
-    return {
-      due: reviews.count ?? 0,
-      todayXp: (xp.data ?? []).reduce((n: number, x: any) => n + x.xp_amount, 0),
-      achievement: row?.achievements ?? null,
-    };
-  });
-
-export const getHomeMastery = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
-  .handler(async ({ context }) => {
-    const db = await adminDb();
-    const { data } = await db
-      .from("mastery_scores")
-      .select("*")
-      .eq("student_id", context.profileId)
-      .order("numeric_score")
-      .limit(3);
-    return (data ?? []) as any[];
-  });
-
-// --- Notes & saved items ---------------------------------------------------
-export const addNote = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
-  .inputValidator((d) =>
-    z
-      .object({
-        contentType: z.enum(["case", "quiz_question", "flashcard"]),
-        contentId: z.string().max(200),
-        noteText: z.string().trim().min(1).max(5000),
-        isShared: z.boolean(),
-      })
-      .parse(d),
-  )
-  .handler(async ({ data, context }) => {
-    const db = await adminDb();
-    const { error } = await db.from("notes").insert({
-      student_id: context.profileId,
-      content_type: data.contentType,
-      content_id: data.contentId,
-      note_text: data.noteText,
-      is_shared: data.isShared,
-    });
-    if (error) throw new Error(error.message);
-  });
-
-export const setNoteShared = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
-  .inputValidator((d) => z.object({ id: z.string().uuid(), shared: z.boolean() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const db = await adminDb();
-    await db
-      .from("notes")
-      .update({ is_shared: data.shared })
-      .eq("id", data.id)
-      .eq("student_id", context.profileId);
-  });
-
+// --- Saved items -----------------------------------------------------------
 export const getSavedState = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .inputValidator((d) =>
@@ -211,137 +129,47 @@ export const toggleSavedItem = createServerFn({ method: "POST" })
     }
   });
 
-// --- Progress dashboard ----------------------------------------------------
+// --- Profile progress --------------------------------------------------------
+// Only what the profile shows: activity totals and badges. XP, level and streak
+// already come with the profile itself.
 export const getDashboard = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
     const db = await adminDb();
     const id = context.profileId;
-    const [
-      xp,
-      cases,
-      quizzes,
-      reviews,
-      mastery,
-      achievements,
-      earned,
-      challenges,
-      notes,
-      saved,
-      questions,
-      decks,
-      optout,
-    ] = await Promise.all([
-      db.from("xp_events").select("xp_amount,source_type,created_at").eq("student_id", id),
+    const [cases, osce, reviews, achievements, earned] = await Promise.all([
+      // Distinct cases the student has taken to the debrief.
       db
-        .from("case_attempts")
-        .select("id,total_score,completed_at,started_at")
+        .from("case_encounters")
+        .select("case_id", { count: "exact", head: true })
         .eq("student_id", id)
-        .eq("status", "completed"),
+        .gt("completions", 0),
       db
-        .from("quiz_sessions")
-        .select("id,score,started_at,completed_at")
-        .eq("student_id", id)
-        .not("completed_at", "is", null),
-      db.from("flashcard_reviews").select("id,created_at,last_reviewed_at").eq("student_id", id),
-      db.from("mastery_scores").select("*").eq("student_id", id).order("subject_or_system"),
+        .from("osce_station_attempts")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", context.userId),
+      db
+        .from("flashcard_reviews")
+        .select("id", { count: "exact", head: true })
+        .eq("student_id", id),
       db.from("achievements").select("*").order("name"),
       db.from("student_achievements").select("achievement_id,earned_at").eq("student_id", id),
-      db.from("challenge_participants").select("id,score,rank,created_at").eq("student_id", id),
-      db
-        .from("notes")
-        .select("id,content_type,note_text,is_shared,created_at")
-        .eq("student_id", id)
-        .order("created_at", { ascending: false }),
-      db
-        .from("saved_items")
-        .select("id,content_type,title,related_link,created_at")
-        .eq("student_id", id),
-      db
-        .from("bookmarked_questions")
-        .select("id,quiz_questions(question_text)")
-        .eq("student_id", id),
-      db.from("saved_decks").select("id,flashcard_decks(title)").eq("student_id", id),
-      db.from("leaderboard_opt_outs").select("student_id").eq("student_id", id).maybeSingle(),
     ]);
     return {
-      xp: xp.data ?? [],
-      cases: cases.data ?? [],
-      quizzes: quizzes.data ?? [],
-      reviews: reviews.data ?? [],
-      mastery: mastery.data ?? [],
+      cases: (cases.count as number | null) ?? 0,
+      osceAttempts: (osce.count as number | null) ?? 0,
+      reviews: (reviews.count as number | null) ?? 0,
       achievements: achievements.data ?? [],
       earned: (earned.data ?? []).map((e: any) => ({
         achievement_id: e.achievement_id ?? "",
         earned_at: e.earned_at,
       })),
-      challenges: challenges.data ?? [],
-      notes: notes.data ?? [],
-      saved: (saved.data ?? []).map((s: any) => ({ ...s, related_link: s.related_link ?? "" })),
-      questions: questions.data ?? [],
-      decks: decks.data ?? [],
-      optedOut: Boolean(optout.data),
-    };
-  });
-
-export const toggleLeaderboardOptOut = createServerFn({ method: "POST" })
-  .middleware([requireAuth])
-  .inputValidator((d) => z.object({ optOut: z.boolean() }).parse(d))
-  .handler(async ({ data, context }) => {
-    const db = await adminDb();
-    if (data.optOut) {
-      await db.from("leaderboard_opt_outs").insert({ student_id: context.profileId });
-    } else {
-      await db.from("leaderboard_opt_outs").delete().eq("student_id", context.profileId);
-    }
-  });
-
-// --- Leaderboards (cross-user, opt-outs respected server-side) -------------
-export interface LeaderboardData {
-  students: { id: string; name: string; university: string; year_of_study: number; xp: number }[];
-  xp: { student_id: string; xp_amount: number; created_at: string }[];
-  optouts: { student_id: string }[];
-  attempts: { student_id: string; total_score: number | null; completed_at: string | null }[];
-  participants: {
-    id: string;
-    student_id: string;
-    display_name: string;
-    team_name: string | null;
-    mode: string;
-    score: number;
-    rank: number | null;
-  }[];
-}
-
-export const getLeaderboardData = createServerFn({ method: "GET" })
-  .middleware([requireAuth])
-  .handler(async (): Promise<LeaderboardData> => {
-    const db = await adminDb();
-    const [students, xp, optouts, attempts, participants] = await Promise.all([
-      db.from("students").select("id,name,university,year_of_study,xp"),
-      db.from("xp_events").select("student_id,xp_amount,created_at"),
-      db.from("leaderboard_opt_outs").select("student_id"),
-      db
-        .from("case_attempts")
-        .select("student_id,total_score,completed_at")
-        .eq("status", "completed"),
-      db
-        .from("challenge_participants")
-        .select("id,student_id,display_name,team_name,mode,score,rank"),
-    ]);
-    return {
-      students: students.data ?? [],
-      xp: xp.data ?? [],
-      optouts: optouts.data ?? [],
-      attempts: attempts.data ?? [],
-      participants: participants.data ?? [],
     };
   });
 
 // --- Global search ---------------------------------------------------------
 export interface SearchResult {
   cases: { id: string; title: string; specialty: string; topic: string }[];
-  questions: { id: string; question_text: string; subject: string; topic: string }[];
   decks: { id: string; title: string; subject: string; topic: string }[];
 }
 
@@ -351,7 +179,7 @@ export const searchLibrary = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<SearchResult> => {
     const db = await adminDb();
     const term = `%${data.term.toLowerCase()}%`;
-    const [cases, questions, decks] = await Promise.all([
+    const [cases, decks] = await Promise.all([
       // Published Case Challenge cases (by title and specialty; never the diagnosis).
       db
         .from("clinical_cases")
@@ -359,11 +187,6 @@ export const searchLibrary = createServerFn({ method: "GET" })
           "id,title:published->>title,specialty:published->specialty,setting:published->>setting",
         )
         .not("published", "is", null),
-      db
-        .from("quiz_questions")
-        .select("id,question_text,subject,topic")
-        .or(`question_text.ilike.${term},topic.ilike.${term},subject.ilike.${term}`)
-        .limit(6),
       // Personal decks are only matched for their owner; official decks for all.
       db
         .from("flashcard_decks")
@@ -392,7 +215,6 @@ export const searchLibrary = createServerFn({ method: "GET" })
           specialty: (item.specialty ?? []).join(", "),
           topic: item.setting ?? "",
         })),
-      questions: questions.data ?? [],
       decks: deckRows,
     };
   });

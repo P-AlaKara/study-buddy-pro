@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Leaderboards } from "@/components/gamification";
-import { StudyApp, useActingStudent } from "@/components/study-app";
+import { StudyApp } from "@/components/study-app";
 
 export const Route = createFileRoute("/leaderboards")({
   head: () => ({
@@ -8,17 +8,13 @@ export const Route = createFileRoute("/leaderboards")({
       { title: "Leaderboards | Jua" },
       {
         name: "description",
-        content: "Friendly weekly, monthly, case, university and year leaderboards.",
+        content: "Leaderboards are coming soon to Jua.",
       },
     ],
   }),
   component: () => (
     <StudyApp view="leaderboards">
-      <LeaderboardContent />
+      <Leaderboards />
     </StudyApp>
   ),
 });
-
-function LeaderboardContent() {
-  return <Leaderboards student={useActingStudent()} />;
-}

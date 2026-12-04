@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { z } from "zod";
 import { Heart, Layers3, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useActingStudent } from "@/components/study-app";
@@ -13,6 +14,10 @@ import {
 } from "@/lib/flashcards.functions";
 
 export const Route = createFileRoute("/flashcards/")({
+  // `?tab=mine` opens straight onto the student's own decks (home page shortcut).
+  validateSearch: z.object({
+    tab: z.enum(["official", "mine", "saved"]).optional().catch(undefined),
+  }),
   head: () => ({
     meta: [
       { title: "Flashcards | Jua" },
@@ -36,12 +41,13 @@ type Tab = "official" | "mine" | "saved";
 
 function DeckBrowser() {
   const student = useActingStudent();
+  const search = Route.useSearch();
   const [decks, setDecks] = useState<Deck[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [due, setDue] = useState(0);
   const [sugg, setSugg] = useState<{ id: string; front: string; back: string }[]>([]);
-  const [tab, setTab] = useState<Tab>("official");
+  const [tab, setTab] = useState<Tab>(search.tab ?? "official");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: "", subject: "", description: "" });
 

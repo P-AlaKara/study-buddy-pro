@@ -3,30 +3,17 @@ import { useNavigate } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import {
   Activity,
-  ArrowLeft,
   ArrowRight,
-  Bell,
-  BookOpen,
+  ChevronDown,
+  ClipboardList,
   FileText,
   FlaskConical,
-  Brain,
-  ChevronDown,
-  ChevronRight,
-  CircleCheck,
-  ClipboardList,
-  Clock3,
-  Flame,
   GraduationCap,
   HeartPulse,
   Home,
   Layers3,
   LogOut,
-  Medal,
-  Sparkles,
   Stethoscope,
-  Target,
-  Trophy,
-  X,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AppNavDrawer, type AppNavItem } from "@/components/app-nav-drawer";
@@ -35,16 +22,11 @@ import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/features/auth/auth-context";
 import type { CoachProfile } from "@/features/usmle/usmle.functions";
-import {
-  CelebrationLayer,
-  HomeGamification,
-  ProgressDashboard,
-  StudentUtilities,
-} from "@/components/gamification";
-import { DR_AMBROSE, DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
+import { CelebrationLayer, ProgressDashboard, StudentUtilities } from "@/components/gamification";
 import { FeaturedCaseCard } from "@/features/case-challenge/components/featured-case-card";
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
+import { ContinueSection, ProgressSummary, QuickAccess } from "@/features/home/home-dashboard";
 
 type Student = Pick<
   Database["public"]["Tables"]["students"]["Row"],
@@ -89,20 +71,6 @@ const studentNav: AppNavItem<NavKey>[] = [
 const coachNav: AppNavItem<NavKey>[] = [
   { key: "usmle", label: "USMLE Prep", to: "/usmle", icon: GraduationCap },
 ];
-const subjects = [
-  "Anatomy",
-  "Biochemistry",
-  "Clinical Skills",
-  "Internal Medicine",
-  "Microbiology",
-  "Obstetrics & Gynaecology",
-  "Paediatrics",
-  "Pathology",
-  "Pharmacology",
-  "Physiology",
-  "Public Health",
-  "Surgery",
-];
 const initials = (name: string) =>
   name
     .split(" ")
@@ -111,43 +79,6 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 const firstName = (name?: string) => name?.split(" ")[0] ?? "student";
-
-function IconBubble({ icon: Icon, color = "lavender" }: { icon: typeof Home; color?: string }) {
-  return (
-    <span
-      className={`flex size-11 shrink-0 items-center justify-center rounded-2xl bg-${color}-soft text-foreground shadow-[inset_0_2px_1px_var(--card)]`}
-    >
-      <Icon size={21} strokeWidth={2.2} />
-    </span>
-  );
-}
-function SectionHeading({
-  title,
-  action,
-  to,
-}: {
-  title: string;
-  action?: string;
-  to?: "/cases" | "/usmle";
-}) {
-  return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="font-display text-xl font-black md:text-2xl">{title}</h2>
-      {action && to && (
-        <Link
-          to={to}
-          className="flex items-center gap-1 text-sm font-extrabold text-ink-soft hover:text-foreground"
-        >
-          {action}
-          <ChevronRight size={16} />
-        </Link>
-      )}
-    </div>
-  );
-}
-function EmptyAction({ label }: { label: string }) {
-  return <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{label}</p>;
-}
 
 export type ActingStudent = Student;
 const StudentContext = createContext<Student | undefined>(undefined);
@@ -159,7 +90,6 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
   const { profile, isCoach, isLoading: loading, signOut, refresh } = useAuth();
   const canManageCases = useCaseStudioAccess();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activity, setActivity] = useState<string | null>(null);
   // Each account owns exactly one profile; it comes from the auth context.
   const student = profile as Student | undefined;
   const coach = isCoach ? (profile as unknown as CoachProfile | undefined) : undefined;
@@ -190,50 +120,6 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
     await signOut();
     await navigate({ to: "/login" });
   };
-  // Coach profiles don't carry these student-only arrays, so guard every access
-  // (the shell header renders for both roles before the coach redirect fires).
-  const personalizedSubjects = student?.subjects_studying?.length
-    ? student.subjects_studying
-    : ["Internal Medicine", "Pharmacology"];
-  const weakAreas = student?.weak_areas?.length
-    ? student.weak_areas
-    : ["Pharmacology", "Clinical Skills"];
-  const minutes = student?.daily_study_target_minutes ?? 30;
-  const recommendations = [
-    {
-      type: "CASE",
-      title: `${personalizedSubjects[0]}: clinical reasoning`,
-      description: "Work through a patient presentation",
-      icon: HeartPulse,
-      color: "lavender",
-      tab: "Cases",
-    },
-    {
-      type: "QUIZ",
-      title: `${weakAreas[0]} essentials`,
-      description: "10 quick questions · 8 min",
-      icon: Brain,
-      color: "blue",
-      tab: "Quizzes",
-    },
-    {
-      type: "OSCE",
-      title: "Focused history taking",
-      description: "History taking · 8 min",
-      icon: Stethoscope,
-      color: "pink",
-      tab: "OSCE",
-    },
-    {
-      type: "DECK",
-      title: `${personalizedSubjects.at(-1)} quick recall`,
-      description: "Review 18 high-yield cards",
-      icon: Layers3,
-      color: "yellow",
-      tab: "Flashcards",
-    },
-  ];
-
   return (
     <div className="app-shell pb-24 lg:pb-10">
       <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md lg:border-b-0 lg:bg-background/95 lg:backdrop-blur-sm">
@@ -363,216 +249,22 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
       <main className="app-container pt-6 md:pt-8">
         {view === "home" && (
           <>
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <p className="mb-2 flex items-center gap-1.5 text-sm font-extrabold text-ink-soft">
-                  <Sparkles size={16} className="text-pink" /> YOUR STUDY SPACE
-                </p>
-                <h1 className="font-display text-3xl font-black leading-tight md:text-5xl">
-                  Good to see you, {firstName(student?.name)}
-                </h1>
-                <p className="mt-2 text-base text-muted-foreground md:text-lg">
-                  What should I study today?
-                </p>
+            <h1 className="mb-6 font-display text-3xl font-black leading-tight md:mb-8 md:text-5xl">
+              Good to see you, {firstName(student?.name)}
+            </h1>
+            {/* One flat grid so phones read: continue, progress, featured case, shortcuts. */}
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] lg:gap-x-8">
+              <div className="lg:col-start-1">
+                <ContinueSection student={student} />
               </div>
-              <div className="hidden items-center gap-2 rounded-full bg-yellow-soft px-4 py-2 text-sm font-extrabold md:flex">
-                <Flame size={18} className="text-pink" />
-                {student?.streak_days ?? 0} day streak
-              </div>
-            </div>
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]">
-              <div className="space-y-6">
+              <aside className="lg:sticky lg:top-28 lg:col-start-2 lg:row-span-3 lg:row-start-1">
+                <ProgressSummary student={student} />
+              </aside>
+              <div className="lg:col-start-1">
                 <FeaturedCaseCard />
-                <section>
-                  <SectionHeading title="Pick up where you left off" />
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <button
-                      onClick={() => navigate({ to: "/cases" })}
-                      className="clay-card flex w-full items-center gap-4 bg-card p-5 text-left"
-                    >
-                      <IconBubble icon={HeartPulse} />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold uppercase text-muted-foreground">
-                          Case · In progress
-                        </p>
-                        <h3 className="mt-1 truncate font-display font-black">
-                          Chest pain assessment
-                        </h3>
-                        <p className="mt-1 text-xs text-muted-foreground">About 10 min remaining</p>
-                      </div>
-                      <ChevronRight size={18} />
-                    </button>
-                    <button
-                      onClick={() =>
-                        setActivity("Your quiz sessions will appear here in a later step.")
-                      }
-                      className="clay-card flex w-full items-center gap-4 bg-card p-5 text-left"
-                    >
-                      <IconBubble icon={Brain} color="blue" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-extrabold uppercase text-muted-foreground">
-                          Quiz · In progress
-                        </p>
-                        <h3 className="mt-1 truncate font-display font-black">
-                          {weakAreas[0]} review
-                        </h3>
-                        <p className="mt-1 text-xs text-muted-foreground">Question 6 of 10</p>
-                      </div>
-                      <ChevronRight size={18} />
-                    </button>
-                  </div>
-                </section>
-                <section>
-                  <SectionHeading title="Recommended for you" />
-                  <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
-                    {recommendations.map((item) => (
-                      <button
-                        key={item.type}
-                        onClick={() =>
-                          setActivity(`${item.tab} activities are being prepared for a later step.`)
-                        }
-                        className={`clay-card flex items-start gap-3 bg-${item.color}-soft p-4 text-left md:p-5`}
-                      >
-                        <IconBubble icon={item.icon} color={item.color} />
-                        <div>
-                          <p className="text-[11px] font-black uppercase text-ink-soft">
-                            {item.type}
-                          </p>
-                          <h3 className="mt-1 font-display text-base font-black leading-snug">
-                            {item.title}
-                          </h3>
-                          <p className="mt-1 text-xs text-ink-soft">{item.description}</p>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </section>
               </div>
-              <div className="space-y-6">
-                <HomeGamification student={student} />
-                <div className="hidden">
-                  <section className="clay-card bg-card p-6">
-                    <div className="mb-5 flex items-center justify-between">
-                      <h2 className="font-display text-xl font-black">Study progress</h2>
-                      <IconBubble icon={Target} color="pink" />
-                    </div>
-                    <div className="flex items-center gap-5">
-                      <div className="relative flex size-[112px] shrink-0 items-center justify-center rounded-full progress-gradient p-[10px]">
-                        <div className="flex size-full flex-col items-center justify-center rounded-full bg-card">
-                          <span className="font-display text-2xl font-black">
-                            0<span className="text-sm">/{minutes}</span>
-                          </span>
-                          <span className="text-[11px] font-bold text-muted-foreground">
-                            min today
-                          </span>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <p className="text-sm font-bold">Your daily goal</p>
-                        <p className="text-sm leading-relaxed text-muted-foreground">
-                          Small steps add up. You've got this!
-                        </p>
-                      </div>
-                    </div>
-                    <div className="mt-6 grid grid-cols-3 gap-2 border-t border-border pt-5 text-center">
-                      <div>
-                        <p className="font-display text-xl font-black">{student?.xp ?? 0}</p>
-                        <p className="text-xs text-muted-foreground">XP</p>
-                      </div>
-                      <div>
-                        <p className="font-display text-xl font-black">{student?.level ?? 1}</p>
-                        <p className="text-xs text-muted-foreground">Level</p>
-                      </div>
-                      <div>
-                        <p className="flex items-center justify-center gap-1 font-display text-xl font-black">
-                          <Flame size={17} className="text-pink" />
-                          {student?.streak_days ?? 0}
-                        </p>
-                        <p className="text-xs text-muted-foreground">Streak</p>
-                      </div>
-                    </div>
-                    <div className="mt-5">
-                      <div className="mb-2 flex justify-between text-xs font-extrabold">
-                        <span>Weekly goal</span>
-                        <span>0 / {Math.round((minutes * 7) / 60)} hrs</span>
-                      </div>
-                      <div className="h-2.5 rounded-full bg-muted soft-inset">
-                        <div className="h-full w-0 rounded-full progress-gradient" />
-                      </div>
-                    </div>
-                  </section>
-                  <section className="clay-card bg-yellow-soft p-6">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="text-xs font-black uppercase text-ink-soft">Quick review</p>
-                        <h2 className="mt-1 font-display text-xl font-black">Flashcards due</h2>
-                      </div>
-                      <IconBubble icon={Layers3} color="yellow" />
-                    </div>
-                    <div className="my-5 flex items-end gap-2">
-                      <span className="font-display text-5xl font-black">18</span>
-                      <span className="pb-1 text-sm font-bold text-ink-soft">
-                        cards · about 8 min
-                      </span>
-                    </div>
-                    <Button
-                      variant="yellow"
-                      className="w-full"
-                      onClick={() => setActivity("Flashcard reviews are coming in a later step.")}
-                    >
-                      Review now <ArrowRight size={17} />
-                    </Button>
-                  </section>
-                  <section className="clay-card bg-mint-soft p-6">
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-display text-xl font-black">USMLE Prep</h2>
-                      <IconBubble icon={GraduationCap} color="mint" />
-                    </div>
-                    <div className="mt-5 space-y-4">
-                      <div className="flex gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-sm">
-                          👋
-                        </span>
-                        <div>
-                          <p className="text-sm font-bold">Find a USMLE coach</p>
-                          <p className="text-xs text-ink-soft">Structured Step 1 & 2 classes</p>
-                        </div>
-                      </div>
-                      <div className="flex gap-3">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-card text-sm">
-                          ✨
-                        </span>
-                        <div>
-                          <p className="text-sm font-bold">Enroll in a class</p>
-                          <p className="text-xs text-ink-soft">Learn from experienced coaches</p>
-                        </div>
-                      </div>
-                    </div>
-                    <Link
-                      to="/usmle"
-                      className="mt-5 inline-flex items-center gap-1 text-sm font-extrabold"
-                    >
-                      Browse coaches <ArrowRight size={16} />
-                    </Link>
-                  </section>
-                  <section className="clay-card bg-pink-soft p-6">
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-display text-xl font-black">Achievements</h2>
-                      <IconBubble icon={Trophy} color="pink" />
-                    </div>
-                    <div className="mt-5 flex items-center gap-3">
-                      <span className="flex size-14 items-center justify-center rounded-2xl bg-yellow text-2xl shadow-sm">
-                        🏅
-                      </span>
-                      <div>
-                        <p className="font-display font-black">Getting into the rhythm</p>
-                        <p className="text-sm text-ink-soft">
-                          {student?.streak_days ?? 0}-day study streak
-                        </p>
-                      </div>
-                    </div>
-                  </section>
-                </div>
+              <div className="lg:col-start-1">
+                <QuickAccess />
               </div>
             </div>
           </>
@@ -636,128 +328,45 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
         {view === "profile" && !isCoach && (
           <div>
             <PageIntro
-              eyebrow="YOUR STUDY JOURNEY"
-              title="Student profile"
-              description="A snapshot of where you are and where you want to go."
+              eyebrow="YOUR ACCOUNT"
+              title="Profile"
+              description="Your account details and learning progress."
               icon={Activity}
               color="blue"
             />
-            <div className="mt-8 grid gap-5 md:grid-cols-2">
-              <div className="clay-card bg-card p-6">
-                <div className="flex items-center gap-4">
-                  <span className="flex size-16 items-center justify-center rounded-3xl bg-mint font-display text-xl font-black">
-                    {student ? initials(student.name) : "?"}
-                  </span>
-                  <div>
-                    <h2 className="font-display text-xl font-black">
-                      {student?.name ?? "Loading student"}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      Year {student?.year_of_study} · {student?.medical_program}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-6 space-y-4 text-sm">
-                  <InfoRow label="University" value={student?.university ?? "—"} />
-                  <InfoRow label="Country" value={student?.country ?? "—"} />
-                  <InfoRow
-                    label="Current rotation"
-                    value={student?.current_rotation ?? "Not set"}
-                  />
-                  <InfoRow label="Study goal" value={student?.study_goal ?? "Not set"} />
-                  <InfoRow label="Daily target" value={`${minutes} minutes`} />
+            <div className="clay-card mt-8 bg-card p-6">
+              <div className="flex items-center gap-4">
+                <span className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-mint font-display text-xl font-black">
+                  {student ? initials(student.name) : "?"}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate font-display text-xl font-black">
+                    {student?.name ?? "Loading…"}
+                  </h2>
+                  <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                    {student?.email}
+                  </p>
                 </div>
               </div>
-              <div className="clay-card bg-lavender-soft p-6">
-                <h2 className="font-display text-xl font-black">Learning focus</h2>
-                <p className="mt-5 text-xs font-extrabold uppercase text-ink-soft">Studying now</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {personalizedSubjects.map((subject) => (
-                    <span
-                      key={subject}
-                      className="rounded-full bg-card px-3 py-1.5 text-xs font-bold"
-                    >
-                      {subject}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-6 text-xs font-extrabold uppercase text-ink-soft">Interested in</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {student?.specialty_interests.length ? (
-                    student.specialty_interests.map((subject) => (
-                      <span
-                        key={subject}
-                        className="rounded-full bg-card px-3 py-1.5 text-xs font-bold"
-                      >
-                        {subject}
-                      </span>
-                    ))
-                  ) : (
-                    <span className="text-sm">Not set</span>
-                  )}
-                </div>
-                <p className="mt-6 text-xs font-extrabold uppercase text-ink-soft">
-                  Needs more practice
-                </p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {weakAreas.map((subject) => (
-                    <span
-                      key={subject}
-                      className="rounded-full bg-card px-3 py-1.5 text-xs font-bold"
-                    >
-                      {subject}
-                    </span>
-                  ))}
-                </div>
-              </div>
-              <div className="clay-card progress-gradient p-6 md:col-span-2">
-                <div className="grid grid-cols-3 gap-4 text-center">
-                  <div>
-                    <p className="font-display text-3xl font-black">{student?.xp ?? 0}</p>
-                    <p className="text-xs font-bold">Total XP</p>
-                  </div>
-                  <div>
-                    <p className="font-display text-3xl font-black">{student?.level ?? 1}</p>
-                    <p className="text-xs font-bold">Level</p>
-                  </div>
-                  <div>
-                    <p className="font-display text-3xl font-black">{student?.streak_days ?? 0}</p>
-                    <p className="text-xs font-bold">Day streak</p>
-                  </div>
-                </div>
+              <div className="mt-6 space-y-4 text-sm">
+                <InfoRow
+                  label="Member since"
+                  value={
+                    student?.created_at
+                      ? new Date(student.created_at).toLocaleDateString(undefined, {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : "—"
+                  }
+                />
               </div>
             </div>
-          </div>
-        )}
-        {view === "profile" && !isCoach && (
-          <div>
             <ProgressDashboard student={student} />
           </div>
         )}
       </main>
-      {activity && (
-        <div
-          className="sheet-scrim fixed inset-0 z-50 flex items-end justify-center bg-foreground/25 backdrop-blur-sm sm:items-center sm:p-5"
-          onClick={() => setActivity(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Coming soon"
-            className="clay-card mobile-sheet w-full rounded-t-[28px] bg-card p-6 text-center sm:max-w-sm sm:rounded-[24px] sm:p-7"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-lavender-soft">
-              <Sparkles />
-            </span>
-            <h2 className="mt-4 font-display text-xl font-black">Coming soon</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{activity}</p>
-            <Button onClick={() => setActivity(null)} className="mt-6 w-full">
-              Got it
-            </Button>
-          </div>
-        </div>
-      )}
       <CelebrationLayer student={student} />
     </div>
   );
@@ -791,7 +400,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 border-b border-border pb-3 last:border-0">
       <span className="text-muted-foreground">{label}</span>
-      <span className="max-w-[60%] text-right font-bold">{value}</span>
+      <span className="max-w-[60%] text-right font-bold [overflow-wrap:anywhere]">{value}</span>
     </div>
   );
 }

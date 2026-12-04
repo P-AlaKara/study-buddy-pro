@@ -39,7 +39,6 @@ import {
   type QuizMode,
   type Region,
 } from "@/lib/quiz";
-import { NoteButton } from "@/components/gamification";
 
 const search = z.object({
   mode: z.enum(["quick", "topic", "adaptive", "timed", "mistakes", "bookmarked"]).catch("quick"),
@@ -323,7 +322,7 @@ function Runner() {
         )}
       </div>
 
-      {revealed && rec && <Explanation q={q} correct={rec.correct} studentId={student?.id} />}
+      {revealed && rec && <Explanation q={q} correct={rec.correct} />}
       {revealed && sugg[q.id] && student && (
         <SuggestionPrompt studentId={student.id} s={sugg[q.id]!} compact />
       )}
@@ -513,15 +512,7 @@ function Interaction({
   );
 }
 
-function Explanation({
-  q,
-  correct,
-  studentId,
-}: {
-  q: Question;
-  correct: boolean;
-  studentId?: string | undefined;
-}) {
+function Explanation({ q, correct }: { q: Question; correct: boolean }) {
   const labels: Record<string, string> = {};
   const o = q.options as Opt[] | { left: Opt[] } | { regions: Region[] };
   if (Array.isArray(o))
@@ -574,7 +565,6 @@ function Explanation({
           {q.references.join(" · ")}
         </p>
       )}
-      <NoteButton studentId={studentId} contentType="quiz_question" contentId={q.id} />
       {(q.related_case_id || q.related_flashcard_deck_id) && (
         <div className="flex flex-wrap gap-2">
           {q.related_case_id && (

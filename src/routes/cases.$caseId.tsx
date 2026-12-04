@@ -48,6 +48,7 @@ function CasePlayer() {
       key={playable.definition.id}
       caseDefinition={playable.definition}
       nextCase={playable.nextCase}
+      syncToAccount
     />
   );
 }

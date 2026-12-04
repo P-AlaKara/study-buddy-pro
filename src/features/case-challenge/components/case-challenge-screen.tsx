@@ -18,7 +18,10 @@ import {
 } from "../engine.js";
 import type { NextCase } from "../case-summary.js";
 import type { ActionCategory, CaseAction, MedicalCase } from "../schema.js";
+import { useAuth } from "@/features/auth/auth-context";
+import type { SavedEncounter } from "../encounter-validity.js";
 import { clearEncounter, loadEncounter, saveEncounter } from "../use-case-persistence.js";
+import { useEncounterSync } from "../use-encounter-sync.js";
 import { CaseDebrief } from "./case-debrief.js";
 import { CasePanel } from "./case-panel.js";
 import { ClinicalDock } from "./clinical-dock.js";
@@ -44,11 +47,21 @@ import {
 export function CaseChallengeScreen({
   caseDefinition,
   nextCase = null,
+  syncToAccount = false,
 }: {
   caseDefinition: MedicalCase;
   /** The case after this one, for the debrief's "Next case" link. */
   nextCase?: NextCase | null;
+  /**
+   * Save progress to the signed-in student's account (student play). Studio
+   * playtests leave this off and keep a browser-only copy.
+   */
+  syncToAccount?: boolean;
 }) {
+  const { profile, isCoach, isLoading: authLoading } = useAuth();
+  // Student plays wait for the account so the right per-student copy is restored.
+  const ownerReady = !syncToAccount || !authLoading;
+  const owner = syncToAccount && !isCoach ? profile?.id : undefined;
   const [game, setGame] = useState<GameState>(() => createInitialState(caseDefinition));
   const [actionCategory, setActionCategory] = useState<ActionCategory>("ask");
   const [activeTool, setActiveTool] = useState<RightTab>("chart");
@@ -82,6 +95,7 @@ export function CaseChallengeScreen({
   // from storage or freshly created); gates autosave so a fresh initial state
   // never overwrites saved progress before we've read it.
   const hydratedCaseRef = useRef<string | null>(null);
+  const [hydratedCaseId, setHydratedCaseId] = useState<string | null>(null);
 
   function resetEphemeralUi() {
     setActionCategory("ask");
@@ -107,7 +121,8 @@ export function CaseChallengeScreen({
   // case change, so it is the single source of truth for (re)initialisation —
   // no competing reset effect to race with the restore.
   useEffect(() => {
-    const saved = loadEncounter(caseDefinition.id, caseDefinition);
+    if (!ownerReady) return;
+    const saved = loadEncounter(caseDefinition.id, caseDefinition, owner);
     const firstMount = hydratedCaseRef.current === null;
     if (saved) {
       // A reload mid-commit would otherwise leave the encounter frozen with the
@@ -124,7 +139,27 @@ export function CaseChallengeScreen({
     }
     resetEphemeralUi();
     hydratedCaseRef.current = caseDefinition.id;
-  }, [caseDefinition]);
+    setHydratedCaseId(caseDefinition.id);
+  }, [caseDefinition, owner, ownerReady]);
+
+  // Another device got further with this case: continue from its copy.
+  function adoptEncounter(saved: SavedEncounter) {
+    const restored =
+      saved.game.phase === "commit" ? cancelCommit(saved.game, caseDefinition) : saved.game;
+    setGame(restored);
+    setClinicalNotes(saved.notes);
+    previousEvidenceCount.current = restored.discoveredEvidence.length;
+    resetEphemeralUi();
+  }
+
+  useEncounterSync({
+    enabled: !!owner,
+    caseDefinition,
+    hydratedCaseId,
+    game,
+    notes: clinicalNotes,
+    onAdopt: adoptEncounter,
+  });
 
   // First visit to any case: offer the tour once the ward has faded in. Seen
   // or skipped, it is only ever reopened from the top bar's Tour button.
@@ -137,8 +172,8 @@ export function CaseChallengeScreen({
   // Autosave the live encounter once hydration for this case has settled.
   useEffect(() => {
     if (hydratedCaseRef.current !== caseDefinition.id) return;
-    saveEncounter(caseDefinition.id, game, clinicalNotes);
-  }, [caseDefinition.id, game, clinicalNotes]);
+    saveEncounter(caseDefinition.id, game, clinicalNotes, owner);
+  }, [caseDefinition.id, game, clinicalNotes, owner]);
 
   useEffect(
     () => () => {
@@ -377,7 +412,7 @@ export function CaseChallengeScreen({
         caseDefinition={caseDefinition}
         nextCase={nextCase}
         onRetry={() => {
-          clearEncounter(caseDefinition.id);
+          clearEncounter(caseDefinition.id, owner);
           setGame(createInitialState(caseDefinition));
           setClinicalNotes("");
           previousEvidenceCount.current = 0;

@@ -1,11 +1,4 @@
-import {
-  useEffect,
-  useState,
-  type ComponentType,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Award,
@@ -14,7 +7,6 @@ import {
   Brain,
   Check,
   ChevronRight,
-  Clock3,
   Flame,
   HeartPulse,
   Layers3,
@@ -24,7 +16,6 @@ import {
   Search,
   Sparkles,
   Stethoscope,
-  Target,
   Trophy,
   X,
 } from "lucide-react";
@@ -34,21 +25,14 @@ import {
   markNotificationRead,
   updateNotificationPrefs,
   getEarnedAchievements,
-  getHomeGamification,
-  getHomeMastery,
-  addNote,
-  setNoteShared,
   getSavedState,
   toggleSavedItem,
   getDashboard,
-  toggleLeaderboardOptOut,
-  getLeaderboardData,
   searchLibrary,
 } from "@/components/gamification.functions";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import type { ActingStudent } from "@/components/study-app";
-import { listOsceProgress, loadOsceProgress } from "@/features/osce/progress";
 import { OSCE_SCENARIOS } from "@/features/osce/catalog";
 import { STATION_TYPE_META } from "@/features/osce/components/station-type-meta";
 import type { Json } from "@/integrations/supabase/types";
@@ -73,13 +57,6 @@ type SearchGroup = {
 };
 type Achievement = { id: string; name: string; description: string; icon: string; criteria: Json };
 type Earned = { achievement_id: string; earned_at: string };
-type Mastery = {
-  id: string;
-  subject_or_system: string;
-  competency: string;
-  level_label: string;
-  numeric_score: number;
-};
 
 export function levelProgress(xp: number, level: number) {
   const start = LEVELS[Math.max(0, level - 1)] ?? 0;
@@ -239,7 +216,6 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
       ).slice(0, 6);
       const result = await searchLibrary({ data: { term: searchText } });
       const cases = { data: result.cases };
-      const questions = { data: result.questions };
       const decks = { data: result.decks };
       setGroups(
         [
@@ -252,17 +228,6 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
               title: x.title,
               detail: `${x.specialty} · ${x.topic}`,
               href: `/cases/${x.id}`,
-            })),
-          },
-          {
-            label: "Quiz topics",
-            icon: Brain,
-            color: "bg-blue-soft",
-            items: (questions.data ?? []).map((x) => ({
-              id: x.id,
-              title: x.question_text,
-              detail: `${x.subject} · ${x.topic}`,
-              href: "/quiz",
             })),
           },
           {
@@ -541,193 +506,6 @@ function Confetti() {
   );
 }
 
-export function HomeGamification({ student }: { student?: ActingStudent | undefined }) {
-  const [due, setDue] = useState(0);
-  const [todayXp, setTodayXp] = useState(0);
-  const [achievement, setAchievement] = useState<Achievement | null>(null);
-  useEffect(() => {
-    if (!student) return;
-    (async () => {
-      const { due: dueCount, todayXp: xpToday, achievement: latest } = await getHomeGamification();
-      setDue(dueCount);
-      setTodayXp(xpToday);
-      setAchievement((latest as Achievement | null) ?? null);
-    })();
-  }, [student?.id]);
-  return (
-    <div className="space-y-6">
-      <XpLevelCard student={student} />
-      <section className="clay-card bg-card p-5">
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div>
-            <p className="font-display text-2xl font-black">+{todayXp}</p>
-            <p className="text-xs text-muted-foreground">XP today</p>
-          </div>
-          <div>
-            <p className="font-display text-2xl font-black">{student?.level ?? 1}</p>
-            <p className="text-xs text-muted-foreground">Level</p>
-          </div>
-          <div>
-            <p className="flex items-center justify-center gap-1 font-display text-2xl font-black">
-              <Flame className="size-5 text-pink" />
-              {student?.streak_days ?? 0}
-            </p>
-            <p className="text-xs text-muted-foreground">Streak</p>
-          </div>
-        </div>
-      </section>
-      <section className="clay-card bg-yellow-soft p-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <p className="text-xs font-black uppercase text-ink-soft">Quick review</p>
-            <h2 className="mt-1 font-display text-xl font-black">Flashcards due</h2>
-          </div>
-          <Layers3 />
-        </div>
-        <div className="my-5 flex items-end gap-2">
-          <span className="font-display text-5xl font-black">{due}</span>
-          <span className="pb-1 text-sm font-bold text-ink-soft">cards ready</span>
-        </div>
-        <Button variant="yellow" className="w-full" asChild>
-          <Link to="/flashcards/review">
-            Review now <ChevronRight />
-          </Link>
-        </Button>
-      </section>
-      <section className="clay-card bg-pink-soft p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-black">Latest achievement</h2>
-          <Trophy />
-        </div>
-        {achievement ? (
-          <div className="mt-5 flex items-center gap-3">
-            <span className="flex size-14 items-center justify-center rounded-2xl bg-yellow text-2xl shadow-sm">
-              {achievement.icon}
-            </span>
-            <div>
-              <p className="font-display font-black">{achievement.name}</p>
-              <p className="text-sm text-ink-soft">{achievement.description}</p>
-            </div>
-          </div>
-        ) : (
-          <p className="mt-4 text-sm text-ink-soft">Your first badge is just around the corner.</p>
-        )}
-        <Button variant="secondary" size="sm" className="mt-5" asChild>
-          <Link to="/profile">View all badges</Link>
-        </Button>
-      </section>
-    </div>
-  );
-}
-
-export function HomeMasteryPreview({ student }: { student?: ActingStudent | undefined }) {
-  const [rows, setRows] = useState<Mastery[]>([]);
-  useEffect(() => {
-    if (!student) return;
-    getHomeMastery().then((data) => setRows((data ?? []) as Mastery[]));
-  }, [student?.id]);
-  return (
-    <div className="clay-card bg-card p-5 md:p-6">
-      <p className="mb-5 text-sm text-muted-foreground">
-        Recommended practice from your real activity.
-      </p>
-      {rows.map((x) => (
-        <div key={x.id} className="mb-4 last:mb-0">
-          <div className="mb-2 flex justify-between gap-2 text-sm font-bold">
-            <span>
-              {x.subject_or_system} · {x.competency}
-            </span>
-            <span className="text-ink-soft">{x.numeric_score}%</span>
-          </div>
-          <div className="h-2.5 rounded-full bg-muted soft-inset">
-            <div
-              className={`h-full rounded-full ${x.level_label === "strong" ? "bg-mint" : x.level_label === "developing" ? "bg-yellow" : "bg-pink"}`}
-              style={{ width: `${x.numeric_score}%` }}
-            />
-          </div>
-        </div>
-      ))}
-      {!rows.length && (
-        <p className="text-sm text-muted-foreground">
-          Complete a practice activity to build your map.
-        </p>
-      )}
-    </div>
-  );
-}
-
-export function NoteButton({
-  studentId,
-  contentType,
-  contentId,
-}: {
-  studentId?: string | undefined;
-  contentType: "case" | "quiz_question" | "flashcard";
-  contentId: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [shared, setShared] = useState(false);
-  const [saved, setSaved] = useState(false);
-  async function save() {
-    if (!studentId || !text.trim()) return;
-    try {
-      await addNote({
-        data: {
-          contentType,
-          contentId,
-          noteText: text.trim(),
-          isShared: shared,
-        },
-      });
-      setSaved(true);
-      setTimeout(() => setOpen(false), 500);
-    } catch {
-      /* keep the modal open so the student can retry */
-    }
-  }
-  return (
-    <>
-      {
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-          <NotebookPen /> Add note
-        </Button>
-      }
-      {open && (
-        <Modal label="Add a personal note" onClose={() => setOpen(false)}>
-          <div className="p-5 md:p-6">
-            <textarea
-              autoFocus
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Capture a clinical pearl, reminder, or question…"
-              className="min-h-32 w-full rounded-2xl bg-muted p-4 outline-none ring-primary focus:ring-2"
-            />
-            <label className="mt-4 flex items-center justify-between gap-4 text-sm font-bold">
-              <span>
-                <span className="block">Share this note</span>
-                <span className="text-xs font-medium text-muted-foreground">
-                  Private by default
-                </span>
-              </span>
-              <Switch checked={shared} onCheckedChange={setShared} />
-            </label>
-            <Button className="mt-5 w-full" disabled={!studentId || !text.trim()} onClick={save}>
-              {saved ? (
-                <>
-                  <Check /> Saved
-                </>
-              ) : (
-                "Save note"
-              )}
-            </Button>
-          </div>
-        </Modal>
-      )}
-    </>
-  );
-}
-
 export function SaveItemButton({
   studentId,
   contentType,
@@ -762,288 +540,100 @@ export function SaveItemButton({
   );
 }
 
-type DashboardData = {
-  xp: Array<{ xp_amount: number; source_type: string; created_at: string }>;
-  cases: Array<{
-    id: string;
-    total_score: number | null;
-    completed_at: string | null;
-    started_at: string;
-  }>;
-  quizzes: Array<{
-    id: string;
-    score: number | null;
-    started_at: string;
-    completed_at: string | null;
-  }>;
-  osces: Array<{
-    id: string;
-    stationId: string;
-    mode: "learn" | "practice" | "exam";
-    score: number;
-    attempts: number;
-    completedAt: string;
-  }>;
-  reviews: Array<{ id: string; created_at: string; last_reviewed_at: string | null }>;
-  mastery: Mastery[];
+type ProfileStats = {
+  cases: number;
+  osceAttempts: number;
+  cardsReviewed: number;
   achievements: Achievement[];
   earned: Earned[];
-  challenges: Array<{ id: string; score: number; rank: number | null; created_at: string }>;
-  notes: Array<{
-    id: string;
-    content_type: string;
-    note_text: string;
-    is_shared: boolean;
-    created_at: string;
-  }>;
-  saved: Array<{
-    id: string;
-    content_type: string;
-    title: string;
-    related_link: string;
-    created_at: string;
-  }>;
-  questions: Array<{ id: string; quiz_questions: { question_text: string } | null }>;
-  decks: Array<{ id: string; flashcard_decks: { title: string } | null }>;
 };
 
+/**
+ * The student profile's progress section: only what the app actually records —
+ * XP and level, streak, activity totals and badges — plus a leaderboards teaser.
+ */
 export function ProgressDashboard({ student }: { student?: ActingStudent | undefined }) {
-  const [range, setRange] = useState<"week" | "month" | "all">("month");
-  const [tab, setTab] = useState<"overview" | "achievements" | "saved" | "notes">("overview");
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [optedOut, setOptedOut] = useState(false);
+  const [data, setData] = useState<ProfileStats | null>(null);
   useEffect(() => {
     if (!student) return;
+    let cancelled = false;
     (async () => {
-      const osces = listOsceProgress(loadOsceProgress());
       const d = await getDashboard();
+      if (cancelled) return;
       setData({
-        xp: d.xp,
         cases: d.cases,
-        quizzes: d.quizzes,
-        osces,
-        reviews: d.reviews,
-        mastery: d.mastery as Mastery[],
+        osceAttempts: d.osceAttempts,
+        cardsReviewed: d.reviews,
         achievements: d.achievements as Achievement[],
         earned: d.earned as Earned[],
-        challenges: d.challenges,
-        notes: d.notes,
-        saved: d.saved,
-        questions: d.questions as DashboardData["questions"],
-        decks: d.decks as DashboardData["decks"],
       });
-      setOptedOut(d.optedOut);
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [student?.id]);
-  const since = range === "all" ? 0 : Date.now() - (range === "week" ? 7 : 30) * 86400000;
-  const keep = (d?: string | null) => !since || Boolean(d && new Date(d).getTime() >= since);
-  const filtered = data
-    ? {
-        xp: data.xp.filter((x) => keep(x.created_at)),
-        cases: data.cases.filter((x) => keep(x.completed_at)),
-        quizzes: data.quizzes.filter((x) => keep(x.completed_at)),
-        osces: data.osces.filter((x) => keep(x.completedAt)),
-        reviews: data.reviews.filter((x) => keep(x.last_reviewed_at ?? x.created_at)),
-      }
-    : null;
-  const studyMinutes = filtered
-    ? Math.round(
-        filtered.cases.reduce(
-          (n, x) =>
-            n + (new Date(x.completed_at!).getTime() - new Date(x.started_at).getTime()) / 60000,
-          0,
-        ) +
-          filtered.quizzes.reduce(
-            (n, x) =>
-              n + (new Date(x.completed_at!).getTime() - new Date(x.started_at).getTime()) / 60000,
-            0,
-          ) +
-          filtered.reviews.length * 0.25,
-      )
-    : 0;
-  const accuracy = filtered?.quizzes.length
-    ? Math.round(filtered.quizzes.reduce((n, x) => n + (x.score ?? 0), 0) / filtered.quizzes.length)
-    : 0;
-  async function toggleOptOut(v: boolean) {
-    if (!student) return;
-    setOptedOut(v);
-    await toggleLeaderboardOptOut({ data: { optOut: v } });
-  }
+
   if (!student || !data)
     return (
       <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <div className="clay-card h-56 animate-pulse bg-lavender-soft" />
-        <div className="clay-card h-56 animate-pulse bg-card" />
+        <div className="clay-card h-40 animate-pulse bg-lavender-soft" />
+        <div className="clay-card h-40 animate-pulse bg-card" />
       </div>
     );
+
   const earnedMap = new Map(data.earned.map((x) => [x.achievement_id, x.earned_at]));
+  // Earned badges first (most recent first), then the locked ones.
+  const badges = [...data.achievements].sort((a, b) => {
+    const ea = earnedMap.get(a.id);
+    const eb = earnedMap.get(b.id);
+    if (ea && eb) return eb.localeCompare(ea);
+    return ea ? -1 : eb ? 1 : 0;
+  });
+  const activity: Array<[string, number, ComponentType<{ className?: string }>, string]> = [
+    ["Cases completed", data.cases, HeartPulse, "bg-lavender-soft"],
+    ["OSCE attempts", data.osceAttempts, Stethoscope, "bg-pink-soft"],
+    ["Cards reviewed", data.cardsReviewed, Layers3, "bg-yellow-soft"],
+  ];
+
   return (
-    <div className="mt-8 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2 overflow-x-auto">
-          {(["overview", "achievements", "saved", "notes"] as const).map((x) => (
-            <Button
-              key={x}
-              size="sm"
-              variant={tab === x ? "lavender" : "secondary"}
-              onClick={() => setTab(x)}
-              className="capitalize"
-            >
-              {x}
-            </Button>
-          ))}
+    <div className="mt-6 space-y-6">
+      <div className="grid gap-4 md:grid-cols-[1.35fr_.65fr]">
+        <XpLevelCard student={student} />
+        <div className="clay-card flex items-center justify-around bg-yellow-soft p-5">
+          <div className="text-center">
+            <Flame className="mx-auto text-pink" />
+            <p className="font-display text-3xl font-black">{student.streak_days}</p>
+            <p className="text-xs font-bold">day streak</p>
+          </div>
+          <div className="h-16 w-px bg-border" />
+          <div className="text-center">
+            <Trophy className="mx-auto" />
+            <p className="font-display text-3xl font-black">{student.longest_streak}</p>
+            <p className="text-xs font-bold">personal best</p>
+          </div>
         </div>
-        {tab === "overview" && (
-          <div className="flex gap-1 rounded-full bg-muted p-1">
-            {(["week", "month", "all"] as const).map((x) => (
-              <button
-                key={x}
-                onClick={() => setRange(x)}
-                className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${range === x ? "bg-card shadow-sm" : "text-muted-foreground"}`}
-              >
-                {x === "all" ? "All time" : `This ${x}`}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
-      {tab === "overview" && (
-        <>
-          <div className="grid gap-4 md:grid-cols-[1.35fr_.65fr]">
-            <XpLevelCard student={student} />
-            <div className="clay-card flex items-center justify-around bg-yellow-soft p-5">
-              <div className="text-center">
-                <Flame className="mx-auto text-pink" />
-                <p className="font-display text-3xl font-black">{student.streak_days}</p>
-                <p className="text-xs font-bold">day streak</p>
-              </div>
-              <div className="h-16 w-px bg-border" />
-              <div className="text-center">
-                <Trophy className="mx-auto" />
-                <p className="font-display text-3xl font-black">{student.longest_streak}</p>
-                <p className="text-xs font-bold">personal best</p>
-              </div>
-            </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        {activity.map(([label, value, Icon, color]) => (
+          <div key={label} className={`clay-card ${color} p-4`}>
+            <Icon className="size-5" />
+            <p className="mt-3 font-display text-2xl font-black">{value.toLocaleString()}</p>
+            <p className="text-xs font-bold text-ink-soft">{label}</p>
           </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {[
-              [
-                "XP earned",
-                filtered!.xp.reduce((n, x) => n + x.xp_amount, 0),
-                Sparkles,
-                "bg-lavender-soft",
-              ],
-              ["Cases", filtered!.cases.length, HeartPulse, "bg-lavender-soft"],
-              ["Quizzes", filtered!.quizzes.length, Brain, "bg-blue-soft"],
-              [
-                "OSCE attempts",
-                filtered!.osces.reduce((total, entry) => total + entry.attempts, 0),
-                Stethoscope,
-                "bg-pink-soft",
-              ],
-              ["Cards reviewed", filtered!.reviews.length, Layers3, "bg-yellow-soft"],
-              ["Quiz accuracy", `${accuracy}%`, Target, "bg-mint-soft"],
-              [
-                "Study time",
-                `${Math.floor(studyMinutes / 60)}h ${studyMinutes % 60}m`,
-                Clock3,
-                "bg-card",
-              ],
-              [
-                "Challenges",
-                data.challenges.filter((x) => keep(x.created_at)).length,
-                Trophy,
-                "bg-yellow-soft",
-              ],
-            ].map(([label, value, Icon, color]) => {
-              const Ico = Icon as ComponentType<{ className?: string }>;
-              return (
-                <div key={String(label)} className={`clay-card ${color} p-4`}>
-                  <Ico className="size-5" />
-                  <p className="mt-3 font-display text-2xl font-black">{String(value)}</p>
-                  <p className="text-xs font-bold text-ink-soft">{String(label)}</p>
-                </div>
-              );
-            })}
-          </div>
-          <MasteryMap rows={data.mastery} />
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="clay-card bg-card p-5">
-              <h3 className="font-display text-xl font-black">Recent achievements</h3>
-              <div className="mt-4 space-y-3">
-                {data.earned
-                  .slice(-3)
-                  .reverse()
-                  .map((e) => {
-                    const a = data.achievements.find((x) => x.id === e.achievement_id);
-                    return (
-                      a && (
-                        <div key={a.id} className="flex items-center gap-3">
-                          <span className="flex size-11 items-center justify-center rounded-2xl bg-yellow-soft text-2xl">
-                            {a.icon}
-                          </span>
-                          <div>
-                            <p className="text-sm font-extrabold">{a.name}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {new Date(e.earned_at).toLocaleDateString()}
-                            </p>
-                          </div>
-                        </div>
-                      )
-                    );
-                  })}
-              </div>
-            </div>
-            <div className="clay-card bg-mint-soft p-5">
-              <h3 className="font-display text-xl font-black">Challenge history</h3>
-              <div className="mt-4 space-y-3">
-                {data.challenges.map((c) => (
-                  <div
-                    key={c.id}
-                    className="flex items-center justify-between rounded-2xl bg-card/70 p-3"
-                  >
-                    <div>
-                      <p className="text-sm font-extrabold">Weekly clinical challenge</p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(c.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-yellow-soft px-3 py-1 text-xs font-black">
-                      {c.score}% · #{c.rank ?? "—"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="clay-card flex flex-wrap items-center justify-between gap-4 bg-card p-5">
-            <div>
-              <p className="font-extrabold">Public leaderboards</p>
-              <p className="text-sm text-muted-foreground">
-                Opt out any time. Your learning progress stays private to this demo.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Button variant="yellow" size="sm" asChild>
-                <Link to="/leaderboards">
-                  <Medal /> View boards
-                </Link>
-              </Button>
-              <Switch checked={!optedOut} onCheckedChange={(v) => toggleOptOut(!v)} />
-            </div>
-          </div>
-        </>
-      )}
-      {tab === "achievements" && (
-        <div>
-          <div className="mb-5">
-            <h2 className="font-display text-2xl font-black">Achievement gallery</h2>
-            <p className="text-sm text-muted-foreground">
-              {data.earned.length} of {data.achievements.length} earned
-            </p>
-          </div>
+        ))}
+      </div>
+
+      <section>
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl font-black">Badges</h2>
+          <p className="text-sm font-bold text-muted-foreground">
+            {data.earned.length} of {data.achievements.length} earned
+          </p>
+        </div>
+        {badges.length ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.achievements.map((a) => {
+            {badges.map((a) => {
               const earned = earnedMap.get(a.id);
               return (
                 <div
@@ -1064,228 +654,42 @@ export function ProgressDashboard({ student }: { student?: ActingStudent | undef
               );
             })}
           </div>
-        </div>
-      )}
-      {tab === "saved" && <SavedLibrary data={data} />}{" "}
-      {tab === "notes" && <NotesLibrary data={data} setData={setData} />}{" "}
-    </div>
-  );
-}
-
-function MasteryMap({ rows }: { rows: Mastery[] }) {
-  const systems = Array.from(new Set(rows.map((x) => x.subject_or_system)));
-  return (
-    <section className="clay-card bg-card p-5 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="font-display text-2xl font-black">Mastery map</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Learning indicators based on recent practice — not certifications.
-          </p>
-        </div>
-        <div className="flex gap-2 text-[10px] font-black">
-          <span className="rounded-full bg-mint-soft px-2 py-1">STRONG</span>
-          <span className="rounded-full bg-yellow-soft px-2 py-1">DEVELOPING</span>
-          <span className="rounded-full bg-pink-soft px-2 py-1">WEAK</span>
-        </div>
-      </div>
-      <div className="mt-5 grid gap-4 md:grid-cols-3">
-        {systems.map((system) => (
-          <div key={system} className="rounded-[22px] bg-muted p-4">
-            <h3 className="font-display font-black">{system}</h3>
-            <div className="mt-3 space-y-2">
-              {rows
-                .filter((x) => x.subject_or_system === system)
-                .map((x) => (
-                  <div key={x.id}>
-                    <div className="mb-1 flex justify-between text-xs font-bold">
-                      <span>{x.competency}</span>
-                      <span>{x.numeric_score}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-card">
-                      <div
-                        className={`h-full rounded-full ${x.level_label === "strong" ? "bg-mint" : x.level_label === "developing" ? "bg-yellow" : "bg-pink"}`}
-                        style={{ width: `${x.numeric_score}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-            </div>
+        ) : (
+          <div className="clay-card bg-card p-8 text-center text-sm text-muted-foreground">
+            No badges yet. Complete cases, OSCE stations and flashcard reviews to earn them.
           </div>
-        ))}
-      </div>
-    </section>
-  );
-}
+        )}
+      </section>
 
-function SavedLibrary({ data }: { data: DashboardData }) {
-  const items = [
-    ...data.saved.map((x) => ({
-      id: x.id,
-      type: x.content_type,
-      title: x.title,
-      href: x.related_link,
-    })),
-    ...data.questions.map((x) => ({
-      id: x.id,
-      type: "quiz question",
-      title: x.quiz_questions?.question_text ?? "Saved question",
-      href: "/quiz",
-    })),
-    ...data.decks.map((x) => ({
-      id: x.id,
-      type: "flashcard deck",
-      title: x.flashcard_decks?.title ?? "Saved deck",
-      href: "/flashcards",
-    })),
-  ];
-  return (
-    <div>
-      <h2 className="font-display text-2xl font-black">Saved library</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Cases, questions, stations, decks, and resources in one calm place.
-      </p>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {items.map((x) => (
-          <a
-            key={`${x.type}-${x.id}`}
-            href={x.href}
-            className="clay-card flex items-center gap-3 bg-card p-4"
-          >
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-lavender-soft">
-              <Bookmark className="size-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-black uppercase text-muted-foreground">{x.type}</p>
-              <p className="truncate text-sm font-extrabold">{x.title}</p>
-            </div>
-            <ChevronRight className="size-4" />
-          </a>
-        ))}
-      </div>
-    </div>
-  );
-}
-function NotesLibrary({
-  data,
-  setData,
-}: {
-  data: DashboardData;
-  setData: Dispatch<SetStateAction<DashboardData | null>>;
-}) {
-  async function share(id: string, v: boolean) {
-    await setNoteShared({ data: { id, shared: v } });
-    setData((d) =>
-      d ? { ...d, notes: d.notes.map((n) => (n.id === id ? { ...n, is_shared: v } : n)) } : d,
-    );
-  }
-  return (
-    <div>
-      <h2 className="font-display text-2xl font-black">Personal notes</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Private by default. Choose individual notes to share.
-      </p>
-      <div className="mt-5 space-y-3">
-        {data.notes.map((n) => (
-          <div key={n.id} className="clay-card bg-card p-5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-black uppercase">
-                {n.content_type.replaceAll("_", " ")}
-              </span>
-              <label className="flex items-center gap-2 text-xs font-bold">
-                Share <Switch checked={n.is_shared} onCheckedChange={(v) => share(n.id, v)} />
-              </label>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed">{n.note_text}</p>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {new Date(n.created_at).toLocaleDateString()}
-            </p>
+      <Link
+        to="/leaderboards"
+        className="clay-card flex flex-wrap items-center justify-between gap-4 bg-card p-5"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-soft">
+            <Medal className="size-5" />
+          </span>
+          <div>
+            <p className="font-extrabold">Leaderboards</p>
+            <p className="text-sm text-muted-foreground">See how your XP compares with others.</p>
           </div>
-        ))}
-      </div>
+        </div>
+        <ComingSoonPill />
+      </Link>
     </div>
   );
 }
 
-const boardTabs = [
-  "Weekly",
-  "Monthly",
-  "Case-specific",
-  "Friends",
-  "Team",
-  "University",
-  "Year",
-] as const;
-export function Leaderboards({ student }: { student?: ActingStudent | undefined }) {
-  const [tab, setTab] = useState<(typeof boardTabs)[number]>("Weekly");
-  const [entries, setEntries] = useState<
-    Array<{ id: string; name: string; detail: string; score: number; self?: boolean }>
-  >([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    if (!student) return;
-    (async () => {
-      setLoading(true);
-      const board = await getLeaderboardData();
-      const students = { data: board.students };
-      const xp = { data: board.xp };
-      const attempts = { data: board.attempts };
-      const participants = { data: board.participants };
-      const excluded = new Set((board.optouts ?? []).map((x) => x.student_id));
-      const people = (students.data ?? []).filter((s) => !excluded.has(s.id));
-      let rows: Array<{ id: string; name: string; detail: string; score: number; self?: boolean }> =
-        [];
-      if (tab === "Team")
-        rows = (participants.data ?? [])
-          .filter((x) => x.mode === "team")
-          .map((x) => ({
-            id: x.id,
-            name: x.team_name ?? x.display_name,
-            detail: "Challenge team",
-            score: x.score,
-          }));
-      else if (tab === "Case-specific")
-        rows = people.map((s) => ({
-          id: s.id,
-          name: s.name,
-          detail: "Best clinical case",
-          score: Math.max(
-            0,
-            ...(attempts.data ?? [])
-              .filter((a) => a.student_id === s.id)
-              .map((a) => a.total_score ?? 0),
-          ),
-          self: s.id === student.id,
-        }));
-      else {
-        let pool = people;
-        if (tab === "University") pool = pool.filter((s) => s.university === student.university);
-        if (tab === "Year") pool = pool.filter((s) => s.year_of_study === student.year_of_study);
-        if (tab === "Friends")
-          pool = pool.filter(
-            (s) => s.year_of_study === student.year_of_study || s.id === student.id,
-          );
-        const days = tab === "Weekly" ? 7 : tab === "Monthly" ? 30 : 0;
-        rows = pool.map((s) => ({
-          id: s.id,
-          name: s.name,
-          detail: `${s.university} · Year ${s.year_of_study}`,
-          score: days
-            ? (xp.data ?? [])
-                .filter(
-                  (x) =>
-                    x.student_id === s.id &&
-                    new Date(x.created_at).getTime() > Date.now() - days * 86400000,
-                )
-                .reduce((n, x) => n + x.xp_amount, 0)
-            : s.xp,
-          self: s.id === student.id,
-        }));
-      }
-      setEntries(rows.sort((a, b) => b.score - a.score));
-      setLoading(false);
-    })();
-  }, [student?.id, tab]);
+function ComingSoonPill() {
+  return (
+    <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-black uppercase tracking-widest text-ink-soft">
+      Coming soon
+    </span>
+  );
+}
+
+/** Placeholder until leaderboards are built. */
+export function Leaderboards() {
   return (
     <div>
       <div className="clay-card relative overflow-hidden bg-yellow-soft p-6 md:p-9">
@@ -1296,57 +700,21 @@ export function Leaderboards({ student }: { student?: ActingStudent | undefined 
         </p>
         <h1 className="mt-1 font-display text-3xl font-black md:text-5xl">Leaderboards</h1>
         <p className="mt-2 max-w-xl text-ink-soft">
-          Celebrate consistency, learn together, and opt out whenever you like.
+          See how your XP and streaks compare with other students.
         </p>
       </div>
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
-        {boardTabs.map((x) => (
-          <Button
-            key={x}
-            size="sm"
-            variant={tab === x ? "yellow" : "secondary"}
-            onClick={() => setTab(x)}
-            className="shrink-0"
-          >
-            {x}
-          </Button>
-        ))}
-      </div>
-      <div className="mt-4 space-y-3">
-        {loading ? (
-          <div className="clay-card h-64 animate-pulse bg-card" />
-        ) : (
-          entries.map((e, i) => (
-            <div
-              key={e.id}
-              className={`clay-card flex items-center gap-4 p-4 ${i === 0 ? "bg-yellow-soft" : i === 1 ? "bg-blue-soft" : i === 2 ? "bg-pink-soft" : "bg-card"} ${e.self ? "ring-2 ring-lavender" : ""}`}
-            >
-              <span
-                className={`flex size-11 shrink-0 items-center justify-center rounded-2xl font-display text-lg font-black ${i < 3 ? "bg-card shadow-sm" : "bg-muted"}`}
-              >
-                {i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display font-black">
-                  {e.name}
-                  {e.self ? " · You" : ""}
-                </p>
-                <p className="truncate text-xs text-muted-foreground">{e.detail}</p>
-              </div>
-              <div className="text-right">
-                <p className="font-display text-xl font-black">{e.score.toLocaleString()}</p>
-                <p className="text-[10px] font-black uppercase text-muted-foreground">
-                  {tab === "Case-specific" || tab === "Team" ? "score" : "XP"}
-                </p>
-              </div>
-            </div>
-          ))
-        )}
-        {!loading && !entries.length && (
-          <div className="clay-card bg-card p-10 text-center text-muted-foreground">
-            No eligible entries in this view yet.
-          </div>
-        )}
+      <div className="clay-card mt-6 bg-card p-8 text-center md:p-12">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-lavender-soft">
+          <Sparkles />
+        </span>
+        <h2 className="mt-4 font-display text-2xl font-black">Coming soon</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+          Leaderboards are on the way. Until then, your XP, level, streak and badges are on your
+          profile.
+        </p>
+        <Button variant="lavender" className="mt-6" asChild>
+          <Link to="/profile">View your profile</Link>
+        </Button>
       </div>
     </div>
   );
