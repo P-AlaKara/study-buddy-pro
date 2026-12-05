@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
+import { Activity, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CaseSummary } from "../case-summary";
 import { getFeaturedCase } from "../cases.functions";
 import { PatientAvatar } from "./patient-avatar";
 
-const AVATAR_SIZE = "!w-14 sm:!w-20";
+const AVATAR_SIZE = "!w-14 sm:!w-20 lg:!w-24";
 
 /** The home screen's weekly case, loaded from the published case library. */
 export function FeaturedCaseCard() {
@@ -28,9 +28,16 @@ export function FeaturedCaseCard() {
 
   return (
     <section
-      className="clay-card overflow-hidden bg-lavender-soft p-5 md:p-6"
+      className="clay-card relative overflow-hidden bg-lavender-soft p-5 md:p-6"
       aria-busy={!featured}
     >
+      {/* Decorative monitor badge fills the right of the card when it runs full width. */}
+      <span
+        className="pointer-events-none absolute -right-8 top-1/2 hidden size-56 -translate-y-1/2 place-items-center rounded-full bg-card/45 text-lavender md:grid"
+        aria-hidden
+      >
+        <Activity className="size-24" strokeWidth={1.75} />
+      </span>
       <span className="inline-flex rounded-full bg-card/75 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
         ✦ Weekly case
       </span>
@@ -44,7 +51,7 @@ export function FeaturedCaseCard() {
           </span>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
+        <div className="relative mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5 md:pr-52">
           <PatientAvatar
             patient={featured.patient}
             expression={featured.patient.initialExpression}

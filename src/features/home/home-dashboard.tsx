@@ -3,15 +3,18 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  ChevronRight,
+  Award,
+  Check,
   FileText,
   Flame,
   FlaskConical,
+  GraduationCap,
   HeartPulse,
   Layers3,
   PersonStanding,
   RotateCcw,
   Stethoscope,
+  Trophy,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,12 +26,15 @@ import {
   type ContinueItem,
   type ResumeTarget,
 } from "./continue-activity";
-import { getContinueActivity } from "./continue.functions";
+import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
+import { FeaturedCaseCard } from "@/features/case-challenge/components/featured-case-card";
+import { getContinueActivity, getWeekActivity } from "./continue.functions";
+import { weekStrip } from "./week-activity";
 
 /*
- * The signed-in student's home page sections: Pick up where you left off
- * (real, resumable activity), Quick access (static shortcuts) and a compact
- * progress summary (level, XP, streak).
+ * The signed-in student's home page sections: Continue learning (real,
+ * resumable activity), Study tools (static shortcuts) and a progress summary
+ * (level, XP, streak and this week's active days).
  */
 
 const KIND_STYLE: Record<ContinueItem["kind"], { icon: LucideIcon; tint: string }> = {
@@ -39,7 +45,7 @@ const KIND_STYLE: Record<ContinueItem["kind"], { icon: LucideIcon; tint: string 
 
 function SectionTitle({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <h2 id={id} className="mb-3 font-display text-xl font-black md:text-2xl">
+    <h2 id={id} className="font-display text-xl font-black md:text-2xl">
       {children}
     </h2>
   );
@@ -98,15 +104,17 @@ function ContinueCard({ item }: { item: ContinueItem }) {
   const { icon: Icon, tint } = KIND_STYLE[item.kind];
   const when = lastActiveLabel(item.lastActiveAt);
   return (
-    <li className="clay-card flex flex-col gap-4 bg-card p-4 sm:flex-row sm:items-center md:p-5">
-      <div className="flex min-w-0 flex-1 items-start gap-3.5">
+    <li className="flex flex-col gap-3 rounded-[22px] bg-muted/50 p-3 sm:flex-row sm:items-center md:p-3.5">
+      <div className="flex min-w-0 flex-1 items-center gap-3.5 md:gap-4">
         <span
-          className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${tint} shadow-[inset_0_2px_1px_var(--card)]`}
+          className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${tint} shadow-[inset_0_2px_1px_var(--card)] md:size-14 md:rounded-[18px]`}
         >
-          <Icon size={20} strokeWidth={2.2} aria-hidden />
+          <Icon className="size-5 md:size-6" strokeWidth={2.1} aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="text-[11px] font-black uppercase tracking-wide text-muted-foreground">
+          <p
+            className={`inline-flex rounded-full ${tint} px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-ink-soft`}
+          >
             {item.typeLabel}
           </p>
           <h3 className="mt-0.5 font-display text-base font-black leading-snug [overflow-wrap:anywhere] md:text-lg">
@@ -138,7 +146,7 @@ function CompactNotice({
   action: ReactNode;
 }) {
   return (
-    <div className="clay-card flex flex-col gap-4 bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-[22px] bg-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <p className="font-display font-black">{title}</p>
         <p className="mt-0.5 text-sm text-muted-foreground">{body}</p>
@@ -148,14 +156,18 @@ function CompactNotice({
   );
 }
 
-export function ContinueSection({ student }: { student?: ActingStudent | undefined }) {
-  const query = useQuery({
+function useContinueActivity(student: ActingStudent | undefined) {
+  return useQuery({
     queryKey: ["home", "continue", student?.id ?? null],
     queryFn: () => getContinueActivity(),
     enabled: !!student,
     staleTime: 30_000,
     retry: 1,
   });
+}
+
+function ContinueSection({ student }: { student?: ActingStudent | undefined }) {
+  const query = useContinueActivity(student);
   const view = continueView(
     query.isError
       ? { status: "error" }
@@ -165,13 +177,15 @@ export function ContinueSection({ student }: { student?: ActingStudent | undefin
   );
 
   return (
-    <section aria-labelledby="continue-heading" aria-busy={view === "loading"}>
-      <SectionTitle id="continue-heading">Pick up where you left off</SectionTitle>
+    <section
+      aria-labelledby="continue-heading"
+      aria-busy={view === "loading"}
+      className="clay-card flex h-full flex-col gap-4 bg-card p-4 md:p-5"
+    >
+      <SectionTitle id="continue-heading">Continue learning</SectionTitle>
       {view === "loading" && (
-        <div className="space-y-3" aria-label="Loading your recent activity">
-          {[0, 1].map((i) => (
-            <div key={i} className="clay-card h-[84px] animate-pulse bg-card" />
-          ))}
+        <div aria-label="Loading your recent activity">
+          <div className="h-[84px] animate-pulse rounded-[22px] bg-muted/60 md:h-24" />
         </div>
       )}
       {view === "error" && (
@@ -209,13 +223,13 @@ export function ContinueSection({ student }: { student?: ActingStudent | undefin
       )}
       {view === "items" && query.data && (
         <>
-          <ul className="space-y-3">
+          <ul className="space-y-2.5">
             {query.data.items.map((item) => (
               <ContinueCard key={item.key} item={item} />
             ))}
           </ul>
           {query.data.unavailable.length > 0 && (
-            <p className="mt-2 text-xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Some activity couldn't be loaded ({query.data.unavailable.join(", ")}).
             </p>
           )}
@@ -225,35 +239,73 @@ export function ContinueSection({ student }: { student?: ActingStudent | undefin
   );
 }
 
-const QUICK_ACCESS = [
-  { label: "Clinical Cases", icon: HeartPulse, tint: "bg-lavender-soft", link: { to: "/cases" } },
+const STUDY_TOOLS = [
+  ...(EXAM_GENERATOR_ENABLED
+    ? [
+        {
+          label: "Exam Generator",
+          icon: FileText,
+          tile: "bg-lavender-soft",
+          ink: "text-violet-700",
+          link: { to: "/exams" },
+        } as const,
+      ]
+    : []),
   {
-    label: "My Flashcards",
+    label: "Cases",
+    icon: HeartPulse,
+    tile: "bg-mint-soft",
+    ink: "text-emerald-700",
+    link: { to: "/cases" },
+  },
+  {
+    label: "OSCE",
+    icon: Stethoscope,
+    tile: "bg-pink-soft",
+    ink: "text-rose-700",
+    link: { to: "/osce" },
+  },
+  {
+    label: "Flashcards",
     icon: Layers3,
-    tint: "bg-yellow-soft",
+    tile: "bg-yellow-soft",
+    ink: "text-amber-700",
     link: { to: "/flashcards", search: { tab: "mine" } },
   },
-  { label: "OSCEs", icon: Stethoscope, tint: "bg-pink-soft", link: { to: "/osce" } },
-  { label: "Labs", icon: FlaskConical, tint: "bg-mint-soft", link: { to: "/labs" } },
+  {
+    label: "Labs",
+    icon: FlaskConical,
+    tile: "bg-blue-soft",
+    ink: "text-sky-700",
+    link: { to: "/labs" },
+  },
+  {
+    label: "USMLE Prep",
+    icon: GraduationCap,
+    tile: "bg-peach/45",
+    ink: "text-orange-700",
+    link: { to: "/usmle" },
+  },
 ] as const;
 
-export function QuickAccess() {
+function StudyTools() {
   return (
-    <section aria-labelledby="quick-access-heading">
-      <SectionTitle id="quick-access-heading">Quick access</SectionTitle>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {QUICK_ACCESS.map(({ label, icon: Icon, tint, link }) => (
+    <section aria-labelledby="study-tools-heading" className="clay-card bg-card p-4 md:p-5">
+      <SectionTitle id="study-tools-heading">Study tools</SectionTitle>
+      <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-6 md:gap-3">
+        {STUDY_TOOLS.map(({ label, icon: Icon, tile, ink, link }) => (
           <li key={label} className="flex">
             <Link
               {...link}
-              className={`clay-card flex w-full flex-col justify-between gap-4 ${tint} p-4 md:p-5`}
+              className={`group flex w-full flex-col items-center justify-center gap-2 rounded-[22px] ${tile} px-2 py-4 text-center shadow-[inset_0_2px_1px_var(--card)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 md:py-5`}
             >
-              <span className="flex size-10 items-center justify-center rounded-2xl bg-card/80 shadow-[inset_0_2px_1px_var(--card)]">
-                <Icon size={19} strokeWidth={2.2} aria-hidden />
+              <span
+                className={`flex size-11 items-center justify-center rounded-2xl bg-card/70 ${ink} transition-transform group-hover:scale-105 md:size-12`}
+              >
+                <Icon className="size-6 md:size-7" strokeWidth={2.1} aria-hidden />
               </span>
-              <span className="flex items-end justify-between gap-2 font-display text-sm font-black leading-tight md:text-base">
+              <span className="font-display text-xs font-black leading-tight sm:text-[13px] md:text-sm">
                 {label}
-                <ChevronRight size={16} className="shrink-0" aria-hidden />
               </span>
             </Link>
           </li>
@@ -263,57 +315,175 @@ export function QuickAccess() {
   );
 }
 
-/** Level, XP and streak from the student's profile (kept fresh by the app shell). */
-export function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
-  if (!student) return <div className="clay-card h-[188px] animate-pulse bg-lavender-soft" />;
-  const p = levelProgress(student.xp, student.level);
+/**
+ * Streak, best streak and the Mon–Sun strip, ticked on days the student earned
+ * XP (the days that count toward the streak). Grows to fill the progress card.
+ */
+function StreakPanel({ student }: { student: ActingStudent }) {
+  const query = useQuery({
+    // XP in the key: a new XP event can tick today, so refetch when it changes.
+    queryKey: ["home", "week-activity", student.id, student.xp],
+    queryFn: () => getWeekActivity(),
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const days = weekStrip(query.data ?? [], new Date());
+  const studiedToday = days.some((day) => day.isToday && day.active);
+  const activeCount = days.filter((day) => day.active).length;
+  const streak = student.streak_days;
+  const nudge = studiedToday
+    ? "You've studied today. Streak safe!"
+    : streak > 0
+      ? "Study today to keep your streak going."
+      : "Earn XP today to start a streak.";
+
   return (
-    <section aria-labelledby="progress-heading" className="clay-card bg-lavender-soft p-5">
-      <h2 id="progress-heading" className="sr-only">
-        Your progress
-      </h2>
-      <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-lavender font-display text-xl font-black text-white shadow-md">
-          {student.level}
-        </span>
-        <div className="min-w-0">
-          <p className="text-[11px] font-black uppercase tracking-widest text-ink-soft">
-            Level {student.level}
+    <div className="flex flex-1 flex-col justify-center gap-4 rounded-[22px] bg-muted/50 p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-card text-orange-500 shadow-[inset_0_2px_1px_var(--card)]">
+            <Flame className="size-7" strokeWidth={2.1} aria-hidden />
+          </span>
+          <p className="leading-tight">
+            <span className="block font-display text-3xl font-black">{streak}</span>
+            <span className="text-xs font-extrabold text-ink-soft">
+              day{streak === 1 ? "" : "s"} streak
+            </span>
           </p>
-          <p className="font-display text-lg font-black">{student.xp.toLocaleString()} XP</p>
+        </div>
+        <p className="flex items-center gap-1.5 rounded-xl bg-card px-2.5 py-1.5 text-xs font-extrabold">
+          <Trophy className="size-4 shrink-0 text-amber-500" aria-hidden />
+          Best {student.longest_streak} {student.longest_streak === 1 ? "day" : "days"}
+        </p>
+      </div>
+
+      <ol className="grid grid-cols-7 gap-1.5" aria-label="Days studied this week">
+        {days.map((day) => (
+          <li key={day.date} className="flex flex-col items-center gap-1.5">
+            <span
+              className={`text-[11px] font-black ${day.isToday ? "text-foreground" : "text-muted-foreground"}`}
+              aria-hidden
+            >
+              {day.label}
+            </span>
+            <span
+              className={`flex h-8 w-full max-w-10 items-center justify-center rounded-full ${
+                day.active
+                  ? "bg-primary text-primary-foreground shadow-sm"
+                  : day.isFuture
+                    ? "bg-card/60"
+                    : "bg-card"
+              } ${day.isToday && !day.active ? "ring-2 ring-primary/35" : ""}`}
+            >
+              {day.active && <Check className="size-4" strokeWidth={3} aria-hidden />}
+              <span className="sr-only">
+                {day.name}
+                {day.isToday ? " (today)" : ""}: {day.active ? "studied" : "not studied"}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+
+      {query.isSuccess && (
+        <p className="text-center text-xs font-bold text-ink-soft">
+          {activeCount} of 7 days this week · {nudge}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Level, XP, streak and this week's active days (profile kept fresh by the app shell). */
+function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
+  if (!student) return <div className="clay-card h-full min-h-[320px] animate-pulse bg-card" />;
+  const p = levelProgress(student.xp, student.level);
+  const toNext = Math.max(0, p.needed - p.current);
+  return (
+    <section
+      aria-labelledby="progress-heading"
+      className="clay-card flex h-full flex-col gap-5 bg-card p-4 md:p-5"
+    >
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <SectionTitle id="progress-heading">Your progress</SectionTitle>
+          <Link
+            to="/profile"
+            className="group inline-flex items-center gap-1 text-sm font-extrabold text-primary hover:underline"
+          >
+            Achievements
+            <ArrowRight
+              className="size-4 transition-transform group-hover:translate-x-0.5"
+              aria-hidden
+            />
+          </Link>
+        </div>
+        <div className="mt-4 flex items-center gap-3.5">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-[20px] bg-lavender-soft text-violet-700 shadow-[inset_0_2px_1px_var(--card)]">
+            <Award className="size-7" strokeWidth={2.1} aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-display text-lg font-black leading-tight">
+                  Level {student.level}
+                </p>
+                <p className="text-xs font-bold text-muted-foreground">
+                  {p.current.toLocaleString()} / {p.needed.toLocaleString()} XP
+                </p>
+              </div>
+              <span className="shrink-0 rounded-xl bg-muted px-2.5 py-1 text-center text-[11px] font-black leading-tight text-ink-soft">
+                {toNext.toLocaleString()} XP
+                <span className="block font-bold">to level {student.level + 1}</span>
+              </span>
+            </div>
+            <div
+              className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted soft-inset"
+              role="progressbar"
+              aria-label={`Progress to level ${student.level + 1}`}
+              aria-valuemin={0}
+              aria-valuemax={p.needed}
+              aria-valuenow={p.current}
+            >
+              <div
+                className="h-full rounded-full progress-gradient transition-[width] duration-700"
+                style={{ width: `${p.percent}%` }}
+              />
+            </div>
+          </div>
         </div>
       </div>
-      <div
-        className="mt-4 h-2.5 overflow-hidden rounded-full bg-card/70 soft-inset"
-        role="progressbar"
-        aria-label={`Progress to level ${student.level + 1}`}
-        aria-valuemin={0}
-        aria-valuemax={p.needed}
-        aria-valuenow={p.current}
-      >
-        <div
-          className="h-full rounded-full progress-gradient transition-[width] duration-700"
-          style={{ width: `${p.percent}%` }}
-        />
-      </div>
-      <p className="mt-2 text-xs font-bold text-ink-soft">
-        {Math.max(0, p.needed - p.current).toLocaleString()} XP to level {student.level + 1}
-      </p>
-      <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-card/70 px-4 py-3">
-        <span className="flex items-center gap-2 text-sm font-extrabold">
-          <Flame size={18} className="text-pink" aria-hidden />
-          {student.streak_days}-day streak
-        </span>
-        <span className="text-xs font-bold text-muted-foreground">
-          Best {student.longest_streak}
-        </span>
-      </div>
-      <Link
-        to="/profile"
-        className="mt-4 inline-flex items-center gap-1 text-sm font-extrabold hover:underline"
-      >
-        Badges and stats <ChevronRight size={16} aria-hidden />
-      </Link>
+
+      <StreakPanel student={student} />
     </section>
+  );
+}
+
+/**
+ * The home grid. Phones read: continue, progress, study tools, weekly case.
+ * On wide screens progress sits beside Continue learning; with a single item to
+ * resume it also spans the study-tools row (the two left cards together match
+ * its height), and with more items study tools runs full width instead, so the
+ * progress card never has to stretch far or leave a gap beneath it. The weekly
+ * case runs full width at the bottom.
+ */
+export function HomeDashboard({ student }: { student?: ActingStudent | undefined }) {
+  const { data } = useContinueActivity(student);
+  const tall = (data?.items.length ?? 0) > 1;
+  return (
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] lg:gap-6">
+      <div className="lg:col-start-1 lg:row-start-1">
+        <ContinueSection student={student} />
+      </div>
+      <aside className={`lg:col-start-2 lg:row-start-1 ${tall ? "" : "lg:row-span-2"}`}>
+        <ProgressSummary student={student} />
+      </aside>
+      <div className={tall ? "lg:col-span-2" : "lg:col-start-1 lg:row-start-2"}>
+        <StudyTools />
+      </div>
+      <div className="lg:col-span-2">
+        <FeaturedCaseCard />
+      </div>
+    </div>
   );
 }

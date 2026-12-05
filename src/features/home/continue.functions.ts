@@ -16,6 +16,7 @@ import {
   type ContinueActivity,
   type ContinueItem,
 } from "./continue-activity";
+import { weekStartUtc } from "./week-activity";
 
 // Enough recent rows per source to fill the list after invalid ones are dropped.
 const ROWS_PER_SOURCE = 10;
@@ -180,4 +181,23 @@ export const getContinueActivity = createServerFn({ method: "GET" })
       results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),
     );
     return { items, hasHistory: hasHistory || items.length > 0, unavailable };
+  });
+
+/** UTC dates this week (Mon–Sun) on which the student earned XP. */
+export const getWeekActivity = createServerFn({ method: "GET" })
+  .middleware([requireAuth])
+  .handler(async ({ context }): Promise<string[]> => {
+    if (context.role !== "student" || !context.profileId) return [];
+    const db = await adminDb();
+    const rows: { created_at: string }[] =
+      must(
+        await db
+          .from("xp_events")
+          .select("created_at")
+          .eq("student_id", context.profileId)
+          .gte("created_at", weekStartUtc(new Date()).toISOString())
+          .limit(1000),
+      ) ?? [];
+    // Normalised to UTC, the calendar the streak is counted in.
+    return [...new Set(rows.map((row) => new Date(row.created_at).toISOString().slice(0, 10)))];
   });

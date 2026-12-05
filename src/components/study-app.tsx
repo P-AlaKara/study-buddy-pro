@@ -23,10 +23,9 @@ import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/features/auth/auth-context";
 import type { CoachProfile } from "@/features/usmle/usmle.functions";
 import { CelebrationLayer, ProgressDashboard, StudentUtilities } from "@/components/gamification";
-import { FeaturedCaseCard } from "@/features/case-challenge/components/featured-case-card";
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
-import { ContinueSection, ProgressSummary, QuickAccess } from "@/features/home/home-dashboard";
+import { HomeDashboard } from "@/features/home/home-dashboard";
 
 type Student = Pick<
   Database["public"]["Tables"]["students"]["Row"],
@@ -252,21 +251,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
             <h1 className="mb-6 font-display text-3xl font-black leading-tight md:mb-8 md:text-5xl">
               Good to see you, {firstName(student?.name)}
             </h1>
-            {/* One flat grid so phones read: continue, progress, featured case, shortcuts. */}
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] lg:gap-x-8">
-              <div className="lg:col-start-1">
-                <ContinueSection student={student} />
-              </div>
-              <aside className="lg:sticky lg:top-28 lg:col-start-2 lg:row-span-3 lg:row-start-1">
-                <ProgressSummary student={student} />
-              </aside>
-              <div className="lg:col-start-1">
-                <FeaturedCaseCard />
-              </div>
-              <div className="lg:col-start-1">
-                <QuickAccess />
-              </div>
-            </div>
+            <HomeDashboard student={student} />
           </>
         )}
         {/* Every other view is a routed page rendered through <Outlet />. */}

@@ -26,6 +26,7 @@ import {
   type ContinueItem,
   type ExamAttemptRow,
 } from "../src/features/home/continue-activity";
+import { weekStartUtc, weekStrip } from "../src/features/home/week-activity";
 
 type Test = { name: string; run: () => void };
 const tests: Test[] = [];
@@ -302,6 +303,36 @@ test("last activity reads naturally", () => {
   assert.equal(lastActiveLabel("2026-12-03T10:00:00Z", now), "Yesterday");
   assert.equal(lastActiveLabel("2026-12-01T12:00:00Z", now), "3 days ago");
   assert.equal(lastActiveLabel("garbage", now), "");
+});
+
+test("week strip runs Monday to Sunday in UTC and marks today, past and future", () => {
+  // Saturday 2026-12-05, late evening UTC.
+  const now = new Date("2026-12-05T22:30:00Z");
+  assert.equal(weekStartUtc(now).toISOString(), "2026-11-30T00:00:00.000Z");
+  const days = weekStrip(["2026-12-02", "2026-12-03", "2026-12-05", "2026-11-29"], now);
+  assert.deepEqual(
+    days.map((d) => d.label),
+    ["M", "T", "W", "T", "F", "S", "S"],
+  );
+  assert.deepEqual(
+    days.map((d) => d.active),
+    [false, false, true, true, false, true, false],
+  );
+  assert.equal(days.find((d) => d.isToday)?.date, "2026-12-05");
+  assert.deepEqual(
+    days.filter((d) => d.isFuture).map((d) => d.date),
+    ["2026-12-06"],
+  );
+  // On a Sunday the week still started the previous Monday.
+  assert.equal(
+    weekStartUtc(new Date("2026-12-06T08:00:00Z")).toISOString(),
+    "2026-11-30T00:00:00.000Z",
+  );
+  // Monday starts its own week.
+  assert.equal(
+    weekStartUtc(new Date("2026-12-07T00:00:00Z")).toISOString(),
+    "2026-12-07T00:00:00.000Z",
+  );
 });
 
 let passed = 0;
