@@ -279,15 +279,6 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
           targets: ["hub-types"],
         },
         {
-          id: "osce-specialties",
-          title: "Filter by specialty",
-          body: [
-            "Use the specialty tabs to narrow the scenario list. Combine them with the **station type** and **difficulty** filters beside the results count.",
-          ],
-          targets: ["osce-specialties"],
-          interactive: true,
-        },
-        {
           id: "hub-sequence",
           title: "Every station follows the same sequence",
           body: [
@@ -299,9 +290,9 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
           id: "hub-choose",
           title: "Choose what to practise",
           body: [
-            "Open a scenario or choose a station type to narrow the list. The tour continues when you leave this page.",
+            "Pick a station type to browse its scenarios. The tour continues on the next page.",
           ],
-          targets: ["hub-types", "library-list"],
+          targets: ["hub-types"],
           interactive: true,
         },
       ];

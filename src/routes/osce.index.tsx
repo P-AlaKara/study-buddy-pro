@@ -6,23 +6,13 @@ import {
   ClipboardCheck,
   DoorOpen,
   MessageSquareQuote,
-  Mic,
-  Timer,
 } from "lucide-react";
-import { SpecialtyTabs } from "@/components/specialty-tabs";
 import { DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
-import { OSCE_SCENARIOS, scenariosOfType } from "@/features/osce/catalog";
-import { OsceScenarioResults } from "@/features/osce/components/scenario-results";
-import { OsceStationTypeFilter } from "@/features/osce/components/station-type-filter";
+import { scenariosOfType } from "@/features/osce/catalog";
 import {
   STATION_TYPE_META,
   STATION_TYPE_ORDER,
 } from "@/features/osce/components/station-type-meta";
-import {
-  OSCE_SPECIALTY_ACCENT,
-  OSCE_SPECIALTY_OPTIONS,
-  osceScenariosBySpecialty,
-} from "@/features/osce/study-specialties";
 import { OsceTourButton, useOsceTourPage } from "@/features/osce/tour/osce-tour";
 import { useLocalOsceProgress, useOsceAttemptSummaries } from "@/features/osce/use-osce-data";
 
@@ -52,49 +42,11 @@ function OsceHub() {
   return (
     <main className="osce-hub mx-auto max-w-6xl space-y-8 pb-8">
       <OsceOverview />
-      <ScenarioBrowser />
       <OsceSequence />
       <p className="text-center text-xs font-bold text-muted-foreground">
         Educational use only, not medical advice
       </p>
     </main>
-  );
-}
-
-function ScenarioBrowser() {
-  const { specialty, difficulty } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const scenarios = osceScenariosBySpecialty(specialty);
-
-  return (
-    <OsceScenarioResults
-      id="scenarios"
-      eyebrow="Scenario library"
-      title="Browse scenarios"
-      specialty={specialty}
-      tabs={
-        <div data-osce-tour="osce-specialties">
-          <SpecialtyTabs
-            options={OSCE_SPECIALTY_OPTIONS}
-            value={specialty}
-            onChange={(value) =>
-              void navigate({
-                search: { specialty: value, difficulty: undefined },
-                resetScroll: false,
-              })
-            }
-            accent={OSCE_SPECIALTY_ACCENT}
-          />
-        </div>
-      }
-      filters={<OsceStationTypeFilter scenarios={scenarios} />}
-      scenarios={scenarios}
-      difficulty={difficulty}
-      onDifficultyChange={(value) =>
-        void navigate({ search: { specialty, difficulty: value }, resetScroll: false })
-      }
-      showStationType
-    />
   );
 }
 
@@ -105,72 +57,46 @@ function OsceOverview() {
     ...Object.keys(local.stations),
     ...(summaries.data ?? []).map((summary) => summary.stationId),
   ]);
-  const completedCount = OSCE_SCENARIOS.filter((station) => attempted.has(station.id)).length;
 
   return (
     <>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <section
-          className="clay-card relative overflow-hidden bg-gradient-to-br from-pink-soft via-lavender-soft to-blue-soft p-6 md:p-8"
-          aria-labelledby="osce-title"
-        >
-          {/* Right padding keeps the copy clear of Dr. Ambrose where he's shown. */}
-          <div className="relative z-10 max-w-xl sm:pr-32 md:pr-40 xl:pr-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
-              OSCE · Clinical skills lab
-            </p>
-            <h1 id="osce-title" className="mt-2 text-3xl font-black leading-tight md:text-4xl">
-              Develop clinical confidence through structured OSCE practice.
-            </h1>
-            <p className="mt-3 text-sm font-semibold leading-relaxed text-foreground/75">
-              Five station types with realistic door notes, timed tasks, an examiner viva and
-              rubric-based marksheets — built for clinical students preparing for OSCEs.
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <a
-                href="#station-types"
-                className="clay-button inline-flex items-center gap-2 bg-foreground px-5 py-3 text-sm font-black text-background"
-              >
-                Explore stations <ArrowDown className="size-4" aria-hidden="true" />
-              </a>
-              <OsceTourButton variant="hero" />
-              <BrowseCasesLink />
-            </div>
-          </div>
-          <div
-            className="pointer-events-none absolute -bottom-4 right-3 hidden w-36 sm:block md:w-44"
-            aria-hidden="true"
-          >
-            <DrAmbrose expression="encouraging" />
-          </div>
-        </section>
-
-        <aside className="clay-card flex flex-col justify-between bg-mint-soft p-5">
-          <div>
-            <span className="inline-flex rounded-full bg-card px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-800">
-              Practice-ready
-            </span>
-            <p className="mt-3 text-3xl font-black">{OSCE_SCENARIOS.length} scenarios</p>
-            <p className="text-sm font-bold text-muted-foreground">Across 5 station types</p>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-black">
-            <span className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1">
-              <Timer className="size-3.5" aria-hidden="true" /> Timed stations
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1">
-              <Mic className="size-3.5" aria-hidden="true" /> Voice role-play
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1">
-              <MessageSquareQuote className="size-3.5" aria-hidden="true" /> Examiner viva
-            </span>
-          </div>
-          <p className="mt-4 text-xs font-black text-emerald-800">
-            {completedCount
-              ? `${completedCount} of ${OSCE_SCENARIOS.length} scenarios attempted`
-              : "Pick a station type to begin"}
+      <section
+        className="clay-card relative overflow-hidden bg-gradient-to-br from-pink-soft via-lavender-soft to-blue-soft p-6 md:p-8"
+        aria-labelledby="osce-title"
+      >
+        {/* Right padding keeps the copy clear of Dr. Ambrose where he's shown. */}
+        <div className="relative z-10 sm:pr-40 md:pr-52">
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
+            OSCE · Clinical skills lab
           </p>
-        </aside>
-      </div>
+          <h1
+            id="osce-title"
+            className="mt-2 max-w-3xl text-3xl font-black leading-tight md:text-4xl"
+          >
+            Develop clinical confidence through structured OSCE practice.
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-foreground/75">
+            Five station types with realistic door notes, timed tasks, an examiner viva and
+            rubric-based marksheets — built for clinical students preparing for OSCEs.
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <a
+              href="#station-types"
+              className="clay-button inline-flex items-center gap-2 bg-foreground px-5 py-3 text-sm font-black text-background"
+            >
+              Explore stations <ArrowDown className="size-4" aria-hidden="true" />
+            </a>
+            <OsceTourButton variant="hero" />
+            <BrowseCasesLink />
+          </div>
+        </div>
+        <div
+          className="pointer-events-none absolute -bottom-4 right-3 hidden w-36 sm:block md:w-44"
+          aria-hidden="true"
+        >
+          <DrAmbrose expression="encouraging" />
+        </div>
+      </section>
 
       <section id="station-types" aria-labelledby="station-types-title" className="scroll-mt-24">
         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
