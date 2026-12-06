@@ -7,8 +7,7 @@ export const FEATURED_CASE_ID = "case_001";
 
 export const CASE_LIBRARY_INSTRUCTIONS = {
   title: "How cases work",
-  intro:
-    "Welcome to the hot seat. Good medicine is curious, careful, and a little allergic to guesswork.",
+  intro: "You're the doctor. Work out what's wrong and decide what to do.",
   steps: [
     "You're the doctor: ask questions, examine, order tests and treat.",
     "Every action costs time, and some cost money or carry risk, so don't order everything.",

@@ -29,9 +29,7 @@ export function PathwayDetails({ pathway: p }: { pathway: PathwayDef }) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-black uppercase tracking-wider text-ink-soft">
-              Pathway · {p.regionLabel}
-            </span>
+            <span className="text-sm font-extrabold text-ink-soft">{p.regionLabel}</span>
             <PublicationPill status={p.status} />
           </div>
           <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">{p.title}</h1>

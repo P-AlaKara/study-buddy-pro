@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { Heart, Layers3, Plus, ShieldCheck } from "lucide-react";
+import { Heart, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState, PageHeader, SectionHeader } from "@/components/page-header";
 import { useActingStudent } from "@/components/study-app";
 import { SuggestionPrompt } from "@/components/suggestion-prompt";
 import { fetchDecks, type Deck } from "@/lib/flashcards";
@@ -133,33 +134,10 @@ function DeckBrowser() {
 
   return (
     <div className="space-y-6">
-      {/* Hero */}
-      <div className="clay-card overflow-hidden bg-gradient-to-br from-yellow-soft to-peach/50 p-6 md:p-8">
-        <div className="flex items-center justify-between gap-6">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-yellow">
-              <Layers3 className="h-4 w-4" /> FLASHCARDS
-            </p>
-            <h1 className="mt-2 font-display text-3xl font-black md:text-5xl">Your deck library</h1>
-            <p className="mt-3 max-w-xl text-sm text-ink-soft md:text-base">
-              Review, build and organise your knowledge. All your active recall, in one place.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button variant="yellow" asChild>
-                <Link to="/flashcards/review" search={{}}>
-                  <Layers3 /> Review now
-                </Link>
-              </Button>
-              <Button variant="lavender" onClick={() => setTab("official")}>
-                Browse official decks
-              </Button>
-            </div>
-          </div>
-          <span className="hidden size-28 shrink-0 place-items-center rounded-[28px] bg-card/70 text-6xl shadow-[inset_0_2px_1px_var(--card)] md:grid">
-            🧠
-          </span>
-        </div>
-      </div>
+      <PageHeader
+        title="Flashcards"
+        description="Study official decks, make your own, and review cards when they're due."
+      />
 
       {due > 0 && (
         <div className="clay-card flex flex-wrap items-center justify-between gap-4 bg-yellow-soft p-5">
@@ -168,15 +146,17 @@ function DeckBrowser() {
               ⏰
             </span>
             <div>
-              <p className="font-display text-xl font-black">{due} cards due for review</p>
+              <p className="font-display text-xl font-black">
+                {due} {due === 1 ? "card" : "cards"} due for review
+              </p>
               <p className="text-sm text-ink-soft">
-                Keep your recall fresh · about {Math.max(2, Math.ceil((due + 10) * 0.25))} min
+                About {Math.max(2, Math.ceil((due + 10) * 0.25))} min
               </p>
             </div>
           </div>
           <Button variant="yellow" size="lg" asChild>
             <Link to="/flashcards/review" search={{}}>
-              Start review →
+              Start review
             </Link>
           </Button>
         </div>
@@ -184,15 +164,10 @@ function DeckBrowser() {
 
       {sugg.length > 0 && student && (
         <section className="space-y-3">
-          <h2 className="flex items-center gap-2.5 font-display text-xl font-black md:text-2xl">
-            <span className="flex size-10 items-center justify-center rounded-2xl bg-yellow-soft text-xl shadow-[inset_0_2px_1px_var(--card)]">
-              ✨
-            </span>
-            Suggested for you
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Built from your saved review material and quiz practice.
-          </p>
+          <SectionHeader
+            title="Suggested cards"
+            description="Cards suggested from questions you answered incorrectly. Add the ones you want."
+          />
           <div className="grid gap-3 md:grid-cols-2">
             {sugg.map((s) => (
               <SuggestionPrompt key={s.id} studentId={student.id} s={s} />
@@ -202,11 +177,23 @@ function DeckBrowser() {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {(["official", "mine", "saved"] as Tab[]).map((t) => (
-          <Button key={t} variant={tab === t ? "yellow" : "secondary"} onClick={() => setTab(t)}>
-            {t === "official" ? "Official decks" : t === "mine" ? "My decks" : "Saved decks"}
-          </Button>
-        ))}
+        <div
+          className="flex flex-wrap gap-1 rounded-full bg-muted p-1"
+          role="group"
+          aria-label="Decks"
+        >
+          {(["official", "mine", "saved"] as Tab[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={tab === t}
+              onClick={() => setTab(t)}
+              className={`min-h-9 rounded-full px-4 text-sm font-extrabold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 ${tab === t ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {t === "official" ? "Official" : t === "mine" ? "My decks" : "Saved"}
+            </button>
+          ))}
+        </div>
         <Button variant="yellow" className="ml-auto" onClick={() => setCreating(!creating)}>
           <Plus /> New deck
         </Button>
@@ -217,6 +204,7 @@ function DeckBrowser() {
           <input
             className="w-full rounded-full bg-muted px-4 py-3 soft-inset"
             placeholder="Deck title"
+            aria-label="Deck title"
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
             maxLength={80}
@@ -224,6 +212,7 @@ function DeckBrowser() {
           <input
             className="w-full rounded-full bg-muted px-4 py-3 soft-inset"
             placeholder="Subject (e.g. Pharmacology)"
+            aria-label="Subject"
             value={form.subject}
             onChange={(e) => setForm({ ...form, subject: e.target.value })}
             maxLength={40}
@@ -231,6 +220,7 @@ function DeckBrowser() {
           <textarea
             className="w-full rounded-2xl bg-muted px-4 py-3 soft-inset"
             placeholder="Short description"
+            aria-label="Description"
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             maxLength={300}
@@ -265,7 +255,7 @@ function DeckBrowser() {
                 </Link>
                 <div className="mt-1 flex items-center gap-3 text-xs font-bold text-ink-soft">
                   <span>{counts[d.id] ?? 0} cards</span>
-                  {d.is_official && (
+                  {d.is_official && tab !== "official" && (
                     <span className="inline-flex items-center gap-1">
                       <ShieldCheck className="h-3.5 w-3.5" /> Official
                     </span>
@@ -306,8 +296,8 @@ function EmptyLibrary({
     tab === "mine"
       ? {
           icon: "🗂️",
-          title: "No personal decks yet",
-          body: "Create a deck to organise your own flashcards, or save questions from the Exam Generator.",
+          title: "No decks yet",
+          body: "Create a deck, or save questions to one from the Exam Generator.",
           action: (
             <Button variant="yellow" onClick={onCreate}>
               <Plus /> New deck
@@ -318,27 +308,20 @@ function EmptyLibrary({
         ? {
             icon: "🔖",
             title: "No saved decks yet",
-            body: "Explore official decks and tap the heart to save the ones you want to revisit later.",
+            body: "Tap the heart on an official deck to save it here.",
             action: (
               <Button variant="yellow" onClick={onBrowse}>
-                Browse official decks →
+                Browse official decks
               </Button>
             ),
           }
         : {
             icon: "📚",
             title: "No official decks yet",
-            body: "Official decks will appear here as they're published.",
+            body: "Official decks will appear here when they're published.",
             action: null,
           };
   return (
-    <div className="clay-card grid place-items-center bg-card px-6 py-14 text-center">
-      <span className="flex size-20 items-center justify-center rounded-3xl bg-yellow-soft text-4xl shadow-[inset_0_2px_1px_var(--card)]">
-        {copy.icon}
-      </span>
-      <h3 className="mt-5 font-display text-2xl font-black">{copy.title}</h3>
-      <p className="mt-2 max-w-sm text-sm text-muted-foreground">{copy.body}</p>
-      {copy.action && <div className="mt-5">{copy.action}</div>}
-    </div>
+    <EmptyState icon={copy.icon} title={copy.title} description={copy.body} action={copy.action} />
   );
 }

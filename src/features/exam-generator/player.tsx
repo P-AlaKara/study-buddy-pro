@@ -230,7 +230,7 @@ export function ExamPlayer({ examId, onSubmitted }: { examId: string; onSubmitte
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <Chip tone="blue">
-            {current.topic.toUpperCase()} · {TYPE_LABEL[current.type]}
+            {current.topic} · {TYPE_LABEL[current.type]}
           </Chip>
           <h2 className="mt-2 font-display text-2xl font-black">
             Question {index + 1}{" "}
@@ -466,10 +466,7 @@ function FlashcardSaveSheet({
       >
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-black uppercase tracking-widest text-[color:var(--case-yellow-ink)]">
-              Study this again later
-            </p>
-            <h2 className="mt-1 font-display text-xl font-black">
+            <h2 className="font-display text-xl font-black">
               {mode === "create" ? "Create a deck" : "Save to flashcards"}
             </h2>
           </div>

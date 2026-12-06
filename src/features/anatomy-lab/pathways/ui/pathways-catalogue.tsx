@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { PATHWAYS, isPathwayAvailable } from "../content/catalogue";
 import { useProgress } from "../progress/use-progress";
 import type { Difficulty } from "../schema";
 import { PathwayCard } from "./pathway-card";
+import { BackLink, PageHeader } from "@/components/page-header";
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
 
@@ -50,19 +50,11 @@ export function PathwaysCatalogue() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <Link
-          to="/labs/anatomy"
-          className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline"
-        >
-          <ArrowLeft size={15} /> Anatomy Lab
-        </Link>
-        <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Pathways</h1>
-        <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-          Curated sequences of modules by body region. Choose any pathway — there are no
-          prerequisites, and you can open any available module or stage directly.
-        </p>
-      </header>
+      <PageHeader
+        back={<BackLink to="/labs/anatomy">Anatomy Lab</BackLink>}
+        title="Pathways"
+        description="Modules grouped by body region. There are no prerequisites: open any available module or stage."
+      />
 
       <div className="flex flex-col gap-3 rounded-[24px] bg-card p-4 shadow-[0_10px_22px_-14px_oklch(0.43_0.035_280/18%)] lg:flex-row lg:items-center">
         <label className="flex h-11 flex-1 items-center gap-2 rounded-2xl border border-border bg-background px-3 focus-within:outline-2 focus-within:outline-primary">

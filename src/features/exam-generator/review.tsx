@@ -111,10 +111,7 @@ export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () 
           <span className="text-[11px] font-bold text-[color:var(--case-mint-ink)]">answered</span>
         </div>
         <div>
-          <p className="text-xs font-black uppercase tracking-widest text-[color:var(--case-mint-ink)]">
-            You did it! 🎉
-          </p>
-          <h1 className="mt-1 font-display text-3xl font-black md:text-4xl">Exam complete</h1>
+          <h1 className="font-display text-3xl font-black md:text-4xl">Exam complete</h1>
           <p className="mt-1 max-w-md text-ink-soft">{s.message}</p>
         </div>
       </div>
@@ -375,9 +372,7 @@ function QuestionReview({
                     : "text-[color:var(--case-pink-ink)]"
                 }`}
               >
-                {grade.sufficientUnderstanding
-                  ? "Sufficient understanding"
-                  : "Not yet sufficient"}{" "}
+                {grade.sufficientUnderstanding ? "Sufficient understanding" : "Not yet sufficient"}{" "}
                 · {grade.verdict.replace("_", " ")}
               </p>
               <p className="mt-1">{grade.feedback}</p>

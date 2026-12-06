@@ -10,8 +10,7 @@ export const Route = createFileRoute("/labs/")({
       { title: "Labs | Jua" },
       {
         name: "description",
-        content:
-          "Interactive labs for medical students: explore 3D anatomy now, with pathology and pharmacology on the way.",
+        content: "Anatomy and histology labs for medical students.",
       },
     ],
   }),

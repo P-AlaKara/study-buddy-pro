@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Activity, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { CaseSummary } from "../case-summary";
 import { getFeaturedCase } from "../cases.functions";
@@ -9,7 +9,7 @@ import { logProblem } from "@/lib/log-problem";
 
 const AVATAR_SIZE = "!w-14 sm:!w-20 lg:!w-24";
 
-/** The home screen's weekly case, loaded from the published case library. */
+/** The home screen's featured case (a fixed pick from the published library). */
 export function FeaturedCaseCard() {
   const navigate = useNavigate();
   // undefined while loading; null when no case is published.
@@ -32,22 +32,10 @@ export function FeaturedCaseCard() {
   if (featured === null) return null;
 
   return (
-    <section
-      className="clay-card relative overflow-hidden bg-lavender-soft p-5 md:p-6"
-      aria-busy={!featured}
-    >
-      {/* Decorative monitor badge fills the right of the card when it runs full width. */}
-      <span
-        className="pointer-events-none absolute -right-8 top-1/2 hidden size-56 -translate-y-1/2 place-items-center rounded-full bg-card/45 text-lavender md:grid"
-        aria-hidden
-      >
-        <Activity className="size-24" strokeWidth={1.75} />
-      </span>
-      <span className="inline-flex rounded-full bg-card/75 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
-        ✦ Weekly case
-      </span>
+    <section className="clay-card bg-lavender-soft p-5 md:p-6" aria-busy={!featured}>
+      <p className="text-sm font-extrabold text-ink-soft">Featured case</p>
       {!featured ? (
-        <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
+        <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
           <span className={`${AVATAR_SIZE} aspect-square animate-pulse rounded-full bg-card/70`} />
           <span className="space-y-2">
             <span className="block h-7 w-2/3 animate-pulse rounded-xl bg-card/70" />
@@ -56,7 +44,7 @@ export function FeaturedCaseCard() {
           </span>
         </div>
       ) : (
-        <div className="relative mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5 md:pr-52">
+        <div className="mt-3 grid max-w-3xl grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">
           <PatientAvatar
             patient={featured.patient}
             expression={featured.patient.initialExpression}
@@ -75,7 +63,7 @@ export function FeaturedCaseCard() {
               <span className="rounded-full bg-card/70 px-2.5 py-1">
                 Level {featured.difficulty}
               </span>
-              {featured.specialty.map((specialty) => (
+              {featured.specialty.slice(0, 2).map((specialty) => (
                 <span key={specialty} className="rounded-full bg-card/70 px-2.5 py-1">
                   {specialty}
                 </span>

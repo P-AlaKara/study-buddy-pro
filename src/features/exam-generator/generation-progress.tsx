@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logProblem } from "@/lib/log-problem";
-import { Bar, Chip, PageEyebrow, Stepper } from "./ui";
+import { Bar, Chip, Stepper } from "./ui";
 import { advanceExamGeneration, getGenerationProgress } from "./exam-generator.functions";
 import type { GenerationProgress as Progress } from "./types";
 import { userMessage } from "@/lib/errors/classify";
@@ -85,8 +85,7 @@ export function GenerationProgress({
     <div>
       <Stepper current={2} />
       <div className="text-center">
-        <PageEyebrow>Step 02 · Source analysis</PageEyebrow>
-        <div className="mx-auto mt-4 flex size-24 rotate-[-5deg] items-center justify-center rounded-[28px] bg-blue-soft text-5xl text-blue shadow-[0_8px_0_var(--border)]">
+        <div className="mx-auto flex size-24 rotate-[-5deg] items-center justify-center rounded-[28px] bg-blue-soft text-5xl text-blue shadow-[0_8px_0_var(--border)]">
           {error ? "⚠️" : <Sparkles className="size-10 animate-pulse" />}
         </div>
         <h1 className="mt-4 font-display text-2xl font-black md:text-3xl">
@@ -94,8 +93,8 @@ export function GenerationProgress({
         </h1>
         <p className="mx-auto mt-2 max-w-md text-ink-soft">
           {error
-            ? "Your progress is saved. You can resume generation — nothing already created is lost."
-            : "Finding and assessing every testable concept across your uploaded notes."}
+            ? "Your progress is saved. Resume to continue from where it stopped."
+            : "Reading your notes and writing questions topic by topic. If you leave this page, generation continues when you come back."}
         </p>
       </div>
 
@@ -154,7 +153,7 @@ export function GenerationProgress({
           </div>
 
           <div className="clay-card mt-4 bg-card p-5">
-            <h3 className="font-display font-black">Now generating…</h3>
+            <h3 className="font-display font-black">Topics</h3>
             <div className="mt-3 flex flex-wrap gap-2">
               {chips.length ? (
                 chips.map((c) => (
@@ -169,8 +168,8 @@ export function GenerationProgress({
               )}
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
-              Questions are grounded in your sources. Any gaps or unreadable sections are flagged
-              honestly.
+              Questions are written from your notes. Sections that couldn’t be read are listed
+              below.
             </p>
             {warnings.length > 0 && (
               <ul className="mt-3 space-y-1 text-xs text-[color:var(--case-yellow-ink)]">

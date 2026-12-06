@@ -480,14 +480,14 @@ export function computeResultsSummary(
   // whole exam on the auto-graded questions alone would misrepresent it.
   const message =
     graded === 0
-      ? "Your exam is complete. Grade your written answers or review the explanations to see how you did."
+      ? "Grade your written answers or read the explanations to see how you did."
       : ungradedWritten > 0
-        ? `Your auto-graded questions are in. Grade your ${ungradedWritten} remaining written answer${ungradedWritten === 1 ? "" : "s"} below to complete the picture and sharpen your weak areas.`
+        ? `Multiple-choice questions are marked. Grade your ${ungradedWritten} remaining written answer${ungradedWritten === 1 ? "" : "s"} below to see your full result.`
         : score >= 80
-          ? "Excellent work — strong command of this material. Review the few misses and keep them sharp."
+          ? "Strong result. Review the questions you missed."
           : score >= 60
-            ? "Solid effort. Focus your revision on the lower-scoring topics below."
-            : "A good start. The topics below need the most attention — the saved flashcards will help.";
+            ? "Good result. Focus your revision on the lower-scoring topics below."
+            : "Start your revision with the lowest-scoring topics below.";
 
   return {
     total,

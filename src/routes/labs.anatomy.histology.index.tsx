@@ -13,7 +13,7 @@ export const Route = createFileRoute("/labs/anatomy/histology/")({
       {
         name: "description",
         content:
-          "A virtual microscope for normal histology: explore annotated micrographs, compare tissues and practise recognising them.",
+          "Study normal histology on a virtual microscope: labelled micrographs, tissue comparisons and identification practice.",
       },
     ],
   }),

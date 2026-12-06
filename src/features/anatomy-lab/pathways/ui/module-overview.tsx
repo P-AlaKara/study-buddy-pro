@@ -65,9 +65,6 @@ export function ModuleOverview({
 
       <header className="clay-card bg-card p-6 md:p-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-black uppercase tracking-wider text-ink-soft">
-            Module · {p.title}
-          </span>
           <PublicationPill status={m.status} />
           <StatusBadge status={status} />
         </div>

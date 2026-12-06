@@ -12,7 +12,7 @@ const STEPS: { n: StepKey; label: string }[] = [
   { n: 3, label: "Take exam" },
 ];
 
-/** The 3-step progress header from the wireframes. */
+/** The three-step progress header (upload, build, take). */
 export function Stepper({ current }: { current: StepKey }) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-2 sm:gap-3">
@@ -22,7 +22,7 @@ export function Stepper({ current }: { current: StepKey }) {
         return (
           <div key={step.n} className="flex items-center gap-2 sm:gap-3">
             <div
-              className={`flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wide sm:text-xs ${
+              className={`flex items-center gap-2 text-xs font-extrabold sm:text-sm ${
                 active ? "text-blue" : done ? "text-mint" : "text-muted-foreground"
               }`}
             >
@@ -94,7 +94,7 @@ export function StatTile({
   );
 }
 
-/** Horizontal progress bar matching the quiz feature. */
+/** Horizontal progress bar. */
 export function Bar({
   percent,
   tone = "blue",
@@ -121,8 +121,4 @@ export function Bar({
       />
     </div>
   );
-}
-
-export function PageEyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-xs font-black uppercase tracking-widest text-blue">{children}</p>;
 }

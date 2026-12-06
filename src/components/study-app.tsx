@@ -19,6 +19,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { AppNavDrawer, type AppNavItem } from "@/components/app-nav-drawer";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/page-header";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/features/auth/auth-context";
 import type { CoachProfile } from "@/features/usmle/usmle.functions";
@@ -197,10 +198,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
                   {student ? initials(student.name) : "?"}
                 </span>
                 <span className="hidden min-w-0 truncate text-left text-xs sm:block md:text-sm lg:hidden xl:block">
-                  <span className="block text-[10px] font-bold leading-none text-muted-foreground">
-                    SIGNED IN
-                  </span>
-                  {loading ? "Loading..." : firstName(student?.name)}
+                  {loading ? "Loading…" : firstName(student?.name)}
                 </span>
                 <ChevronDown size={15} className="hidden shrink-0 sm:block lg:hidden xl:block" />
               </Button>
@@ -281,7 +279,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
       <main className="app-container pt-6 md:pt-8">
         {view === "home" && (
           <>
-            <h1 className="mb-6 font-display text-3xl font-black leading-tight md:mb-8 md:text-5xl">
+            <h1 className="mb-6 font-display text-3xl font-black leading-tight md:mb-8 md:text-4xl">
               Good to see you, {firstName(student?.name)}
             </h1>
             <HomeDashboard student={student} />
@@ -293,12 +291,9 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
         )}
         {view === "profile" && isCoach && (
           <div>
-            <PageIntro
-              eyebrow="YOUR COACHING PROFILE"
+            <PageHeader
               title="Coach profile"
-              description="This is how students see you across USMLE Prep."
-              icon={GraduationCap}
-              color="mint"
+              description="This is how students see you in USMLE Prep."
             />
             <div className="mt-8 grid gap-5 md:grid-cols-2">
               <div className="clay-card bg-card p-6">
@@ -345,13 +340,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
         )}
         {view === "profile" && !isCoach && (
           <div>
-            <PageIntro
-              eyebrow="YOUR ACCOUNT"
-              title="Profile"
-              description="Your account details and learning progress."
-              icon={Activity}
-              color="blue"
-            />
+            <PageHeader title="Profile" description="Your account, level, streak and badges." />
             <div className="clay-card mt-8 bg-card p-6">
               <div className="flex items-center gap-4">
                 <span className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-mint font-display text-xl font-black">
@@ -390,30 +379,6 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
   );
 }
 
-function PageIntro({
-  eyebrow,
-  title,
-  description,
-  icon: Icon,
-  color,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-  icon: typeof Home;
-  color: string;
-}) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
-        <Icon size={17} className={`text-${color}`} />
-        {eyebrow}
-      </div>
-      <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">{title}</h1>
-      <p className="mt-3 text-base text-muted-foreground md:text-lg">{description}</p>
-    </div>
-  );
-}
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4 border-b border-border pb-3 last:border-0">

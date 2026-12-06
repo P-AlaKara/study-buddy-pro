@@ -33,8 +33,8 @@ import { utcToday, weekStrip } from "./week-activity";
 
 /*
  * The signed-in student's home page sections: Continue learning (real,
- * resumable activity), Study tools (static shortcuts) and a progress summary
- * (level, XP, streak and this week's active days).
+ * resumable activity), Study tools (static shortcuts), a progress summary
+ * (level, XP, streak and this week's active days) and the featured case.
  */
 
 const KIND_STYLE: Record<ContinueItem["kind"], { icon: LucideIcon; tint: string }> = {
@@ -112,11 +112,7 @@ function ContinueCard({ item }: { item: ContinueItem }) {
           <Icon className="size-5 md:size-6" strokeWidth={2.1} aria-hidden />
         </span>
         <div className="min-w-0">
-          <p
-            className={`inline-flex rounded-full ${tint} px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-ink-soft`}
-          >
-            {item.typeLabel}
-          </p>
+          <p className="text-xs font-extrabold text-ink-soft">{item.typeLabel}</p>
           <h3 className="mt-0.5 font-display text-base font-black leading-snug [overflow-wrap:anywhere] md:text-lg">
             {item.title}
           </h3>
@@ -209,8 +205,8 @@ function ContinueSection({ student }: { student?: ActingStudent | undefined }) {
           title={view === "first-time" ? "Nothing in progress" : "All caught up"}
           body={
             view === "first-time"
-              ? "Start a case or OSCE station to begin."
-              : "Nothing in progress. Start a case or OSCE station to keep going."
+              ? "Cases, exams and anatomy modules you start will appear here."
+              : "Start a case, exam or anatomy module to keep going."
           }
           action={
             <Button asChild className="shrink-0">
@@ -334,7 +330,7 @@ function StreakPanel({ student }: { student: ActingStudent }) {
   const activeCount = days.filter((day) => day.active).length;
   const streak = student.streak_days;
   const nudge = studiedToday
-    ? "You've studied today. Streak safe!"
+    ? "You've studied today."
     : streak > 0
       ? "Study today to keep your streak going."
       : "Complete a case, station, exam, card review or lab module to start a streak.";
@@ -412,7 +408,7 @@ function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
             to="/profile"
             className="group inline-flex items-center gap-1 text-sm font-extrabold text-primary hover:underline"
           >
-            Achievements
+            Badges
             <ArrowRight
               className="size-4 transition-transform group-hover:translate-x-0.5"
               aria-hidden
@@ -471,12 +467,12 @@ function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
 }
 
 /**
- * The home grid. Phones read: continue, progress, study tools, weekly case.
+ * The home grid. Phones read: continue, progress, study tools, featured case.
  * On wide screens progress sits beside Continue learning; with a single item to
  * resume it also spans the study-tools row (the two left cards together match
  * its height), and with more items study tools runs full width instead, so the
- * progress card never has to stretch far or leave a gap beneath it. The weekly
- * case runs full width at the bottom.
+ * progress card never has to stretch far or leave a gap beneath it. The
+ * featured case runs full width at the bottom.
  */
 export function HomeDashboard({ student }: { student?: ActingStudent | undefined }) {
   const { data } = useContinueActivity(student);

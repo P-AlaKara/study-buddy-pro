@@ -10,7 +10,7 @@ export function announceReward(reward: Reward | null | undefined): void {
   if (typeof window === "undefined" || !isNewsworthy(reward)) return;
   const badges = reward.newBadges.map((badge) => `${badge.icon} ${badge.name}`).join(", ");
   notify.success(rewardHeadline(reward), {
-    ...(badges ? { description: `Badge unlocked: ${badges}` } : {}),
+    ...(badges ? { description: `Badge earned: ${badges}` } : {}),
   });
   window.dispatchEvent(new CustomEvent(REWARD_EVENT));
 }

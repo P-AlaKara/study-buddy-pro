@@ -161,7 +161,9 @@
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
-  &:hover {
+  /* Only cards you can click lift on hover; a static card that moves reads as
+     a button. */
+  &:is(a, button, label, summary, [role="button"]):hover {
     transform: translateY(-3px);
     box-shadow:
       0 16px 26px -13px oklch(0.43 0.035 280 / 21%),
@@ -311,7 +313,7 @@
       0 10px 22px -12px oklch(0.43 0.035 280 / 18%),
       inset 0 2px 1px oklch(1 0 0 / 85%);
   }
-  .clay-card:active {
+  .clay-card:is(a, button, label, summary, [role="button"]):active {
     transform: scale(0.99);
   }
   .clay-button:hover {

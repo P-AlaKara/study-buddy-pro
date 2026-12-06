@@ -14,6 +14,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { PublicationPill } from "../../pathways/ui/shared";
+import { BackLink, PageHeader } from "@/components/page-header";
 import {
   activitiesOfTopic,
   annotationsOf,
@@ -63,29 +64,13 @@ export function HistologyLanding() {
   const plannedFundamental = fundamental.filter((g) => topicsOfGroup(g.id).length === 0);
   return (
     <div className="space-y-10">
-      <header>
-        <Link
-          to="/labs/anatomy"
-          className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline"
-        >
-          <ArrowLeft size={15} /> Anatomy Lab
-        </Link>
-        <div className="mt-4 flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
-          <Microscope size={17} className="text-pink" /> Labs · Anatomy · Histology
-        </div>
-        <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Histology Lab</h1>
-        <p className="mt-3 max-w-2xl text-base text-muted-foreground md:text-lg">
-          A virtual microscope for normal histology. Pan and zoom real, licensed micrographs,
-          explore annotated structures, compare tissues side by side and practise recognising them
-          on your own.
-        </p>
-      </header>
+      <PageHeader
+        back={<BackLink to="/labs/anatomy">Anatomy Lab</BackLink>}
+        title="Histology Lab"
+        description="Study normal histology on a virtual microscope. Pan and zoom micrographs, view labelled structures, compare tissues and practise identifying them."
+      />
 
-      <section
-        aria-labelledby="hl-search"
-        className="clay-card bg-card p-5 md:p-6"
-        style={{ transform: "none" }}
-      >
+      <section aria-labelledby="hl-search" className="clay-card bg-card p-5 md:p-6">
         <h2 id="hl-search" className="sr-only">
           Search
         </h2>
@@ -197,8 +182,8 @@ export function HistologyLanding() {
               </ul>
             ) : (
               <p className="rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-ink-soft">
-                Nothing matches yet — try a tissue name, a stain (H&amp;E, PAS, silver, elastic) or
-                a structure such as “cilia” or “osteon”.
+                No results. Try a tissue, a stain (H&amp;E, PAS, silver, elastic) or a structure
+                such as “cilia” or “osteon”.
               </p>
             )}
           </div>
@@ -236,7 +221,7 @@ export function HistologyLanding() {
       </section>
 
       <section aria-labelledby="hl-fund" className="space-y-10">
-        <p id="hl-fund" className="text-xs font-black uppercase tracking-wider text-ink-soft">
+        <p id="hl-fund" className="text-sm font-extrabold text-ink-soft">
           Fundamental tissues
         </p>
         {liveFundamental.map((g) => (
@@ -249,10 +234,7 @@ export function HistologyLanding() {
                 key={g.id}
                 className="rounded-[22px] border-2 border-dashed border-border bg-card/60 p-5"
               >
-                <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
-                  Planned
-                </p>
-                <p className="mt-1 font-display text-lg font-black text-ink-soft">{g.title}</p>
+                <p className="font-display text-lg font-black text-ink-soft">{g.title} (planned)</p>
                 <p className="mt-1 text-sm text-muted-foreground">{g.planned.join(" · ")}</p>
               </div>
             ))}
@@ -273,7 +255,7 @@ export function HistologyLanding() {
         </h2>
         {specimensByGroup().map(({ group, specimens }) => (
           <div key={group.id} className="space-y-3">
-            <h3 className="text-xs font-black uppercase tracking-wider text-ink-soft">
+            <h3 className="text-sm font-extrabold text-ink-soft">
               {group.title} · {specimens.length}
             </h3>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
