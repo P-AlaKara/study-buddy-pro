@@ -3,6 +3,8 @@ import { Loader2, MessageSquarePlus, Send, Sparkles, ThumbsDown, ThumbsUp, X } f
 import { submitFeedback } from "@/features/feedback/feedback.functions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 
 type Sentiment = "positive" | "neutral" | "negative" | null;
 type Source = "button" | "prompt";
@@ -79,8 +81,11 @@ export function FeedbackWidget() {
     };
     try {
       await submitFeedback({ data: payload });
-    } catch {
-      setError("We couldn't send your feedback just now. Please try again in a moment.");
+    } catch (e) {
+      logProblem("Feedback: submit", e);
+      setError(
+        userMessage(e, "We couldn't send your feedback just now. Please try again in a moment."),
+      );
       setSubmitting(false);
       return;
     }

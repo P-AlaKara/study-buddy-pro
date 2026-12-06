@@ -26,6 +26,8 @@ export type SaveState =
 export interface RemoteProgress {
   load(): Promise<{ pathways: Record<string, PathwayProgress> }>;
   save(pathwayId: string, progress: PathwayProgress): Promise<{ progress: PathwayProgress }>;
+  /** Told about account-sync failures (the store itself falls back to this device). */
+  onError?(operation: "load" | "save", error: unknown): void;
 }
 
 const ANON = "anon";
@@ -133,7 +135,8 @@ export class ProgressStore {
         } catch {
           /* ignore */
         }
-    } catch {
+    } catch (error) {
+      this.remote?.onError?.("load", error);
       if (owner === this.owner)
         this.status = {
           kind: "error",
@@ -211,7 +214,8 @@ export class ProgressStore {
         }
         if (owner === this.owner)
           this.status = this.dirty.size ? { kind: "pending" } : { kind: "saved", at: this.now() };
-      } catch {
+      } catch (error) {
+        this.remote?.onError?.("save", error);
         if (owner !== this.owner) return;
         for (const id of ids) this.dirty.add(id);
         this.status = {

@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import type { Question } from "./quiz";
+import { dbError } from "@/lib/errors/app-error";
 
 async function adminDb() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -15,7 +16,7 @@ export const listQuestions = createServerFn({ method: "GET" })
   .handler(async (): Promise<Question[]> => {
     const db = await adminDb();
     const { data, error } = await db.from("quiz_questions").select("*");
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return (data ?? []) as unknown as Question[];
   });
 
@@ -61,7 +62,7 @@ export const createQuizSession = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return { id: row.id as string };
   });
 
@@ -88,7 +89,7 @@ export const finishQuizSession = createServerFn({ method: "POST" })
       })
       .eq("id", data.sessionId)
       .eq("student_id", context.profileId);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 export const toggleBookmark = createServerFn({ method: "POST" })

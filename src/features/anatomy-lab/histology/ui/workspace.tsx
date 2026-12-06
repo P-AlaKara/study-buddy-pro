@@ -66,6 +66,7 @@ import { CreditsPanel, SpecimenInfo } from "./specimen-info";
 import "../../anatomy-lab.css";
 import "../../pathways/ui/pathways.css";
 import "./histology.css";
+import { AppErrorBoundary } from "@/components/errors/error-boundary";
 
 export type WorkspaceMode = "explore" | "activities" | "compare";
 
@@ -475,27 +476,33 @@ export function HistologyWorkspace(props: WorkspaceProps) {
           }
         />
       ) : (
-        <MicroscopeViewer
-          ref={viewer}
-          specimenId={specimenId}
-          derivatives={derivativesOf(specimen)}
-          alt={`Micrograph: ${specimenName}`}
-          regions={regions}
-          selectMode={selectMode}
-          pointMarker={av?.pointMarker ?? null}
-          pointTone={av?.pointTone ?? "pending"}
-          insets={insets}
-          initialViewport={viewports.current[specimenId] ?? null}
-          reducedMotion={reducedMotion}
-          onStatus={setStatus}
-          onPointSelect={(p) =>
-            live?.act({ type: "respond", response: { kind: "point", x: p.x, y: p.y } })
-          }
-          onAnnotationSelect={onAnnotationSelect}
-          onViewportChange={(info) => {
-            viewports.current[specimenId] = info.viewport;
-          }}
-        />
+        <AppErrorBoundary
+          scope="Histology: microscope viewer"
+          title="This micrograph couldn't be shown"
+          resetKeys={[specimenId]}
+        >
+          <MicroscopeViewer
+            ref={viewer}
+            specimenId={specimenId}
+            derivatives={derivativesOf(specimen)}
+            alt={`Micrograph: ${specimenName}`}
+            regions={regions}
+            selectMode={selectMode}
+            pointMarker={av?.pointMarker ?? null}
+            pointTone={av?.pointTone ?? "pending"}
+            insets={insets}
+            initialViewport={viewports.current[specimenId] ?? null}
+            reducedMotion={reducedMotion}
+            onStatus={setStatus}
+            onPointSelect={(p) =>
+              live?.act({ type: "respond", response: { kind: "point", x: p.x, y: p.y } })
+            }
+            onAnnotationSelect={onAnnotationSelect}
+            onViewportChange={(info) => {
+              viewports.current[specimenId] = info.viewport;
+            }}
+          />
+        </AppErrorBoundary>
       )}
 
       {/* ------------------------------------------------------------ header */}

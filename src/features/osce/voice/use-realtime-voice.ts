@@ -8,6 +8,7 @@
 // only what the speech service actually transcribed.
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { VoiceTranscriptTurn } from "../engine.js";
+import { userMessage } from "@/lib/errors/classify";
 
 export type VoiceStatus =
   "idle" | "connecting" | "live" | "reconnecting" | "interrupted" | "ended" | "error";
@@ -363,9 +364,7 @@ export function useRealtimeVoice({ connect, getAtSecond }: RealtimeVoiceOptions)
             ? "Microphone access was blocked. Allow microphone access in your browser settings, or continue in Guided."
             : name === "NotFoundError"
               ? "No microphone was found. Connect one, or continue in Guided."
-              : cause instanceof Error
-                ? cause.message
-                : "The voice consultation could not start.",
+              : userMessage(cause, "The voice consultation could not start."),
         );
         updateStatus("error");
       }
@@ -396,7 +395,7 @@ export function useRealtimeVoice({ connect, getAtSecond }: RealtimeVoiceOptions)
       updateStatus("live");
       setActivity("listening");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Reconnection failed.");
+      setError(userMessage(cause, "Reconnection failed."));
       updateStatus("interrupted");
     }
   }, [finalTranscript, openConnection, teardownConnection, updateStatus]);

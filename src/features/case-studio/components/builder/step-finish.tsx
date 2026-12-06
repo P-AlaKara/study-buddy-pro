@@ -32,6 +32,7 @@ import {
   TextArea,
   TextInput,
 } from "../studio-ui";
+import { userMessage } from "@/lib/errors/classify";
 
 function JsonSource({
   definition,
@@ -74,7 +75,7 @@ function JsonSource({
               onChange(parseCaseJson(text));
               setError("");
             } catch (problem) {
-              setError(problem instanceof Error ? problem.message : "Invalid JSON");
+              setError(userMessage(problem, "Invalid JSON"));
             }
           }}
         >

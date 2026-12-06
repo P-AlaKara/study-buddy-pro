@@ -3,11 +3,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle, Mail, LockKeyhole, User, GraduationCap, Stethoscope } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 import { signIn, signUp, type AccountRole } from "./auth.functions";
 
 type Mode = "signin" | "signup";
 
-export function AuthScreen({ mode }: { mode: Mode }) {
+export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
@@ -32,9 +34,18 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         await signIn({ data: { email, password } });
       }
       queryClient.clear();
-      await navigate({ to: "/" });
+      if (redirectTo) await navigate({ href: redirectTo });
+      else await navigate({ to: "/" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Try again.");
+      logProblem(isSignup ? "Auth: sign up" : "Auth: sign in", err);
+      setError(
+        userMessage(
+          err,
+          isSignup
+            ? "We couldn't create your account. Please try again."
+            : "We couldn't sign you in. Please try again.",
+        ),
+      );
     } finally {
       setBusy(false);
     }

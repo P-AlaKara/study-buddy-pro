@@ -3,6 +3,7 @@ import { loadMyCaseEncounter, saveMyCaseEncounter } from "./case-encounters.func
 import type { GameState } from "./engine.js";
 import { pickEncounter, restoreEncounter, type SavedEncounter } from "./encounter-validity.js";
 import type { MedicalCase } from "./schema.js";
+import { reportBackgroundError } from "@/lib/notify";
 
 const SAVE_DELAY_MS = 1500;
 
@@ -68,9 +69,11 @@ export function useEncounterSync({
       () => {
         remoteExists.current = true;
       },
-      () => {
-        // Offline or rejected: allow a retry on the next change.
+      (error) => {
+        // Offline or rejected: the browser copy keeps the progress and the
+        // save is retried on the next change.
         lastSent.current = previous;
+        reportBackgroundError(error, "Case: save encounter", { caseId: next.caseId });
       },
     );
   }, []);
@@ -107,8 +110,9 @@ export function useEncounterSync({
           flush();
         }
       })
-      .catch(() => {
+      .catch((error) => {
         // The browser copy still resumes the case; saving is retried on change.
+        reportBackgroundError(error, "Case: load saved encounter", { caseId });
       })
       .finally(() => {
         if (!cancelled) setCheckedFor(caseId);

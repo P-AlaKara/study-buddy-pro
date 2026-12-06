@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import type { GameState } from "./engine";
 import { isSavedGame } from "./encounter-validity";
+import { AppError } from "@/lib/errors/app-error";
 
 const MAX_GAME_CHARS = 400_000;
 const MAX_NOTES_CHARS = 20_000;
@@ -41,7 +42,7 @@ export const loadMyCaseEncounter = createServerFn({ method: "GET" })
       .eq("student_id", student)
       .eq("case_id", data.caseId)
       .maybeSingle();
-    if (error) throw new Error("Your case progress could not be loaded.");
+    if (error) throw new AppError("Your case progress could not be loaded.", "unknown");
     if (!row || !isSavedGame(row.game, data.caseId)) return null;
     return { game: row.game, notes: row.notes ?? "", updatedAt: row.updated_at };
   });
@@ -64,7 +65,7 @@ export const saveMyCaseEncounter = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<{ ok: true }> => {
     const student = studentOf(context);
-    if (!student) throw new Error("Case progress is saved for student accounts.");
+    if (!student) throw new AppError("Case progress is saved for student accounts.", "forbidden");
     const phase = (data.game as { phase: string }).phase;
     const db = await adminDb();
     const { data: existing, error: readError } = await db
@@ -73,7 +74,7 @@ export const saveMyCaseEncounter = createServerFn({ method: "POST" })
       .eq("student_id", student)
       .eq("case_id", data.caseId)
       .maybeSingle();
-    if (readError) throw new Error("Your case progress could not be saved.");
+    if (readError) throw new AppError("Your case progress could not be saved.", "unknown");
     // Count a completion once, when the encounter first reaches the debrief.
     const completions =
       (existing?.completions ?? 0) + (phase === "debrief" && existing?.phase !== "debrief" ? 1 : 0);
@@ -89,6 +90,6 @@ export const saveMyCaseEncounter = createServerFn({ method: "POST" })
       },
       { onConflict: "student_id,case_id" },
     );
-    if (error) throw new Error("Your case progress could not be saved.");
+    if (error) throw new AppError("Your case progress could not be saved.", "unknown");
     return { ok: true };
   });

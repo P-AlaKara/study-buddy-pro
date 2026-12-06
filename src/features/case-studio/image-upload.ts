@@ -1,3 +1,5 @@
+import { AppError } from "@/lib/errors/app-error";
+import { toAppError } from "@/lib/errors/classify";
 import { createCaseImageUpload } from "./studio.functions";
 
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -16,10 +18,10 @@ export interface UploadedImage {
  */
 export async function uploadCaseImage(caseId: string, file: File): Promise<UploadedImage> {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-    throw new Error("Use a JPEG, PNG, WebP or GIF image.");
+    throw new AppError("Use a JPEG, PNG, WebP or GIF image.", "validation");
   }
   if (file.size > MAX_BYTES) {
-    throw new Error("Images can be at most 10 MB.");
+    throw new AppError("Images can be at most 10 MB.", "payload_too_large");
   }
   const target = await createCaseImageUpload({
     data: { caseId, fileName: file.name, contentType: file.type, size: file.size },
@@ -28,13 +30,23 @@ export async function uploadCaseImage(caseId: string, file: File): Promise<Uploa
   const body = new FormData();
   body.append("cacheControl", "31536000");
   body.append("", file);
-  const response = await fetch(target.uploadUrl, {
-    method: "PUT",
-    body,
-    headers: { "x-upsert": "false" },
-  });
+  let response: Response;
+  try {
+    response = await fetch(target.uploadUrl, {
+      method: "PUT",
+      body,
+      headers: { "x-upsert": "false" },
+    });
+  } catch (error) {
+    // Offline → "network"; anything else → the upload message below.
+    throw toAppError(error, { code: "upload_failed" });
+  }
   if (!response.ok) {
-    throw new Error(`The upload failed (${response.status}). Check your connection and try again.`);
+    throw new AppError(
+      response.status === 413 ? "Images can be at most 10 MB." : undefined,
+      response.status === 413 ? "payload_too_large" : "upload_failed",
+      { status: response.status },
+    );
   }
   return { url: target.publicUrl, fileName: target.fileName };
 }

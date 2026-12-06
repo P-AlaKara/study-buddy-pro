@@ -28,6 +28,7 @@ import {
 import { isResolved } from "./activity-overlay";
 import { ActivityPanel, type ActivityPanelProps } from "./activity-panel";
 import { SourceCredit } from "./specimen-info";
+import { AppErrorBoundary } from "@/components/errors/error-boundary";
 
 export type CompareMode = "free" | "guided" | "independent";
 
@@ -150,22 +151,28 @@ export function CompareView(p: Props) {
         data-hidden={p.isMobile && pane !== side ? "true" : undefined}
         aria-label={`Specimen ${side.toUpperCase()}`}
       >
-        <MicroscopeViewer
-          ref={h}
-          specimenId={id}
-          derivatives={derivativesOf(s)}
-          alt={`Specimen ${side.toUpperCase()}${policy.names ? `: ${s.title}` : ""}`}
-          regions={regionsFor(id, side)}
-          selectMode="none"
-          reducedMotion={p.reducedMotion}
-          minimap={false}
-          onViewportChange={(info) => {
-            if (!sync || syncing.current) return;
-            syncing.current = true;
-            other.current?.setZoom(info.zoom);
-            requestAnimationFrame(() => (syncing.current = false));
-          }}
-        />
+        <AppErrorBoundary
+          scope="Histology: microscope viewer"
+          title="This micrograph couldn't be shown"
+          resetKeys={[id]}
+        >
+          <MicroscopeViewer
+            ref={h}
+            specimenId={id}
+            derivatives={derivativesOf(s)}
+            alt={`Specimen ${side.toUpperCase()}${policy.names ? `: ${s.title}` : ""}`}
+            regions={regionsFor(id, side)}
+            selectMode="none"
+            reducedMotion={p.reducedMotion}
+            minimap={false}
+            onViewportChange={(info) => {
+              if (!sync || syncing.current) return;
+              syncing.current = true;
+              other.current?.setZoom(info.zoom);
+              requestAnimationFrame(() => (syncing.current = false));
+            }}
+          />
+        </AppErrorBoundary>
         <div className="hl-pane-bar">
           <span className="hl-pane-tag" aria-hidden>
             {side.toUpperCase()}

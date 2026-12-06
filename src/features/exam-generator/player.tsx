@@ -27,6 +27,8 @@ import {
   type ExamDeck,
 } from "./exam-generator.functions";
 import type { AttemptPayload, TakingQuestion } from "./types";
+import { userMessage } from "@/lib/errors/classify";
+import { handleError } from "@/lib/notify";
 
 interface LocalAnswer {
   selectedOption: string | null;
@@ -84,8 +86,7 @@ export function ExamPlayer({ examId, onSubmitted }: { examId: string; onSubmitte
       })
       .catch((err) => {
         logProblem("Start/resume attempt", err);
-        if (active)
-          setLoadError(err instanceof Error ? err.message : "This exam could not be opened.");
+        if (active) setLoadError(userMessage(err, "This exam could not be opened."));
       });
     return () => {
       active = false;
@@ -112,12 +113,19 @@ export function ExamPlayer({ examId, onSubmitted }: { examId: string; onSubmitte
         await saveAnswer({ data: { examId, questionId, ...patch, index: newIndex } });
         setSaveState("saved");
       } catch (err) {
-        logProblem("Save answer", err);
         setSaveState("idle");
+        // The answer is still on screen; offer to send it again.
+        handleError(err, {
+          scope: "Exam player: save answer",
+          fallback: "Your answer wasn't saved. Please try again.",
+          retry: () => void persistRef.current?.(questionId, patch, newIndex),
+        });
       }
     },
     [examId],
   );
+  const persistRef = useRef(persist);
+  persistRef.current = persist;
 
   const chooseOption = (optionId: string) => {
     if (!current) return;
@@ -146,10 +154,18 @@ export function ExamPlayer({ examId, onSubmitted }: { examId: string; onSubmitte
     if (!current) return;
     const next = !answer(answers, current.id).flagged;
     setAnswers((cur) => ({ ...cur, [current.id]: { ...answer(cur, current.id), flagged: next } }));
+    const questionId = current.id;
     try {
-      await toggleFlag({ data: { examId, questionId: current.id, flagged: next } });
+      await toggleFlag({ data: { examId, questionId, flagged: next } });
     } catch (err) {
-      logProblem("Toggle flag", err);
+      setAnswers((cur) => ({
+        ...cur,
+        [questionId]: { ...answer(cur, questionId), flagged: !next },
+      }));
+      handleError(err, {
+        scope: "Exam player: toggle flag",
+        fallback: "We couldn't update the flag on this question.",
+      });
     }
   };
 
@@ -165,15 +181,23 @@ export function ExamPlayer({ examId, onSubmitted }: { examId: string; onSubmitte
       !window.confirm("Submit this exam? You’ll see your results and can then review every answer.")
     )
       return;
+    await sendSubmission();
+  };
+
+  // Separate from submit() so "Try again" doesn't ask for confirmation twice.
+  const sendSubmission = async () => {
     setSubmitting(true);
     try {
       if (textTimer.current) window.clearTimeout(textTimer.current);
       await submitAttempt({ data: { examId } });
       onSubmitted();
     } catch (err) {
-      logProblem("Submit attempt", err);
       setSubmitting(false);
-      window.alert(err instanceof Error ? err.message : "The exam could not be submitted.");
+      handleError(err, {
+        scope: "Exam player: submit attempt",
+        fallback: "Your exam couldn't be submitted. Your answers are saved — please try again.",
+        retry: () => void sendSubmission(),
+      });
     }
   };
 
@@ -421,7 +445,7 @@ function FlashcardSaveSheet({
       window.setTimeout(onClose, 850);
     } catch (err) {
       logProblem("Add question to deck", err);
-      setError(err instanceof Error ? err.message : "The question could not be saved.");
+      setError(userMessage(err, "The question could not be saved."));
       setBusy(false);
     }
   };

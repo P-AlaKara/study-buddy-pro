@@ -19,6 +19,8 @@ import {
   Toggle,
   useConfirm,
 } from "../studio-ui";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 
 const LICENCES = [
   "CC0 1.0 Universal",
@@ -56,9 +58,10 @@ function ImageUploader({
       onUploaded(await editor.uploadImage(file));
       setState({ kind: "idle" });
     } catch (error) {
+      logProblem("Case studio: image upload", error, { size: file.size, type: file.type });
       setState({
         kind: "error",
-        message: error instanceof Error ? error.message : "Upload failed.",
+        message: userMessage(error, "The file couldn't be uploaded. Please try again."),
       });
     }
   }

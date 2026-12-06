@@ -4,6 +4,7 @@ import type { Atlas, SupplementManifest } from "../engine/anatomy";
 import { mergeAtlas } from "../catalog/merge";
 import { buildCatalog, type Catalog } from "../catalog/catalog";
 import { registerContentReferences } from "../content/resolve";
+import { userMessage } from "@/lib/errors/classify";
 
 /**
  * Shared loader for the anatomy dataset: the BodyParts3D manifest, optional supplements and the
@@ -83,8 +84,7 @@ export function useAnatomyData() {
     loadAnatomyData()
       .then((d) => live && setData(d))
       .catch((e: unknown) => {
-        if (live)
-          setError(e instanceof Error ? e.message : "The anatomy catalogue could not be loaded.");
+        if (live) setError(userMessage(e, "The anatomy catalogue could not be loaded."));
       });
     return () => {
       live = false;

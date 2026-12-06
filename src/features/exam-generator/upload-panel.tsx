@@ -29,6 +29,7 @@ import {
   type DocumentExtraction,
 } from "./extract-text";
 import { buildUploadedContent } from "./upload-content";
+import { userMessage } from "@/lib/errors/classify";
 
 const ACCEPT =
   ".pdf,.pptx,.ppt,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -191,7 +192,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
       await navigate({ to: "/exams/$examId", params: { examId } });
     } catch (err) {
       logProblem("Create exam from uploads", err);
-      setError(err instanceof Error ? err.message : "We couldn’t start generating your exam.");
+      setError(userMessage(err, "We couldn’t generate your exam. Please try again."));
       setBusy(false);
     }
   };

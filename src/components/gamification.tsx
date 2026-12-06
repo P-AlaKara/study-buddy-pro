@@ -36,6 +36,10 @@ import type { ActingStudent } from "@/components/study-app";
 import { OSCE_SCENARIOS } from "@/features/osce/catalog";
 import { STATION_TYPE_META } from "@/features/osce/components/station-type-meta";
 import type { Json } from "@/integrations/supabase/types";
+import { InlineError } from "@/components/errors/inline-error";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
+import { handleError, reportBackgroundError } from "@/lib/notify";
 
 const LEVELS = [0, 250, 600, 1100, 1800, 2700, 3800, 5100, 6600, 8300, 10200];
 const notificationSettings = [
@@ -118,7 +122,9 @@ export function StudentUtilities({ student }: { student?: ActingStudent | undefi
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     if (!student) return;
-    getUnreadNotificationCount().then(setUnread);
+    getUnreadNotificationCount()
+      .then(setUnread)
+      .catch((error) => reportBackgroundError(error, "Notifications: unread count"));
   }, [student?.id, notificationsOpen]);
   return (
     <>
@@ -196,9 +202,11 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [groups, setGroups] = useState<SearchGroup[]>([]);
   const [loading, setLoading] = useState(false);
+  const [searchError, setSearchError] = useState("");
   useEffect(() => {
     if (query.trim().length < 2) {
       setGroups([]);
+      setSearchError("");
       return;
     }
     const timer = window.setTimeout(async () => {
@@ -214,7 +222,16 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
           station.kind === "conversation" ? station.patient.name : "",
         ].some((value) => value.toLowerCase().includes(searchText)),
       ).slice(0, 6);
-      const result = await searchLibrary({ data: { term: searchText } });
+      // Stations are searched locally; if the library search fails, still show
+      // them and say what is missing instead of spinning forever.
+      let result: Awaited<ReturnType<typeof searchLibrary>> = { cases: [], decks: [] };
+      try {
+        result = await searchLibrary({ data: { term: searchText } });
+        setSearchError("");
+      } catch (error) {
+        logProblem("Search: library", error);
+        setSearchError(userMessage(error, "Cases and decks couldn't be searched right now."));
+      }
       const cases = { data: result.cases };
       const decks = { data: result.decks };
       setGroups(
@@ -286,7 +303,12 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
               </p>
             </div>
           )}
-          {!loading && query.length >= 2 && !groups.length && (
+          {!loading && searchError && (
+            <p role="alert" className="rounded-2xl bg-pink-soft px-4 py-3 text-sm font-bold">
+              {searchError}
+            </p>
+          )}
+          {!loading && !searchError && query.length >= 2 && !groups.length && (
             <p className="py-10 text-center text-muted-foreground">
               No matches yet. Try a subject, symptom, or skill.
             </p>
@@ -348,16 +370,37 @@ function NotificationsCenter({
         : {}
     ) as Record<string, boolean>;
     setSettings(Object.fromEntries(notificationSettings.map(([key]) => [key, prefs[key] ?? true])));
-    getNotifications().then((data) => setItems(data ?? []));
+    getNotifications()
+      .then((data) => setItems(data ?? []))
+      .catch((error) =>
+        handleError(error, {
+          scope: "Notifications: load",
+          fallback: "We couldn't load your notifications.",
+        }),
+      );
   }, [student.id]);
   async function read(id: string) {
     setItems((v) => v.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
-    await markNotificationRead({ data: { id } });
+    try {
+      await markNotificationRead({ data: { id } });
+    } catch (error) {
+      // Cosmetic: it stays read here and will show unread again next visit.
+      reportBackgroundError(error, "Notifications: mark read");
+    }
   }
   async function toggle(key: string, value: boolean) {
+    const previous = settings;
     const next = { ...settings, [key]: value };
     setSettings(next);
-    await updateNotificationPrefs({ data: { prefs: next } });
+    try {
+      await updateNotificationPrefs({ data: { prefs: next } });
+    } catch (error) {
+      setSettings(previous);
+      handleError(error, {
+        scope: "Notifications: save preferences",
+        fallback: "We couldn't save that setting.",
+      });
+    }
   }
   return (
     <Modal label="Notifications" onClose={onClose}>
@@ -440,7 +483,14 @@ export function CelebrationLayer({ student }: { student?: ActingStudent | undefi
     if (!student) return;
     let first = true;
     const check = async () => {
-      const earnedResult = await getEarnedAchievements();
+      let earnedResult: Awaited<ReturnType<typeof getEarnedAchievements>>;
+      try {
+        earnedResult = await getEarnedAchievements();
+      } catch (error) {
+        // Polled: a missed check is retried on the next tick.
+        reportBackgroundError(error, "Achievements: poll");
+        return;
+      }
       const ids = earnedResult.earnedIds as string[];
       const all = earnedResult.all as Achievement[];
       const key = `jua-earned-${student.id}`;
@@ -522,15 +572,25 @@ export function SaveItemButton({
   const [saved, setSaved] = useState(false);
   useEffect(() => {
     if (!studentId) return;
-    getSavedState({ data: { contentType, contentId } }).then(setSaved);
+    getSavedState({ data: { contentType, contentId } })
+      .then(setSaved)
+      .catch((error) => reportBackgroundError(error, "Saved items: load state"));
   }, [studentId, contentType, contentId]);
   async function toggle() {
     if (!studentId) return;
     const willSave = !saved;
     setSaved(willSave);
-    await toggleSavedItem({
-      data: { contentType, contentId, title, href, save: willSave },
-    });
+    try {
+      await toggleSavedItem({
+        data: { contentType, contentId, title, href, save: willSave },
+      });
+    } catch (error) {
+      setSaved(!willSave);
+      handleError(error, {
+        scope: "Saved items: toggle",
+        fallback: willSave ? "We couldn't save this item." : "We couldn't remove this item.",
+      });
+    }
   }
   return (
     <Button variant="secondary" size="sm" onClick={toggle}>
@@ -554,12 +614,23 @@ type ProfileStats = {
  */
 export function ProgressDashboard({ student }: { student?: ActingStudent | undefined }) {
   const [data, setData] = useState<ProfileStats | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!student) return;
     let cancelled = false;
     (async () => {
-      const d = await getDashboard();
+      let d: Awaited<ReturnType<typeof getDashboard>>;
+      try {
+        d = await getDashboard();
+      } catch (error) {
+        if (cancelled) return;
+        logProblem("Profile: progress dashboard", error);
+        setLoadError(userMessage(error, "Your progress couldn't be loaded."));
+        return;
+      }
       if (cancelled) return;
+      setLoadError("");
       setData({
         cases: d.cases,
         osceAttempts: d.osceAttempts,
@@ -571,8 +642,19 @@ export function ProgressDashboard({ student }: { student?: ActingStudent | undef
     return () => {
       cancelled = true;
     };
-  }, [student?.id]);
+  }, [student?.id, attempt]);
 
+  if (loadError && !data)
+    return (
+      <InlineError
+        className="mt-8"
+        message={loadError}
+        onRetry={() => {
+          setLoadError("");
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
   if (!student || !data)
     return (
       <div className="mt-8 grid gap-4 md:grid-cols-2">

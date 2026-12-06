@@ -1,6 +1,7 @@
 // Single server-side gate for OSCE AI features. Guided practice never passes
 // through here: it is free and works without any AI provider.
 import { osceTextProvider } from "./text-model.server";
+import { AppError } from "@/lib/errors/app-error";
 
 /** Kill switches. Flip to false and redeploy to take a feature offline. */
 export const OSCE_FREE_FORM_ENABLED = true;
@@ -58,5 +59,11 @@ export function assertOsceAiAccess(
   feature: OsceAiFeature,
 ): void {
   const status = osceAiAvailability(context)[feature];
-  if (!status.available) throw new Error(status.reason ?? "This format is unavailable right now.");
+  if (!status.available) {
+    throw new AppError(
+      status.reason ?? "This format is unavailable right now.",
+      entitled(context) ? "unavailable" : "forbidden",
+      { retryable: false },
+    );
+  }
 }

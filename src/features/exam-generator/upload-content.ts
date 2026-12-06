@@ -4,6 +4,8 @@
 import { z } from "zod";
 import { MAX_FILES, type DocumentExtraction, type ExtractedUnit } from "./extract-text";
 import type { SourceDocumentMeta } from "./types";
+// Relative import: this module is compiled standalone by scripts/test-exams.ts.
+import { AppError } from "../../lib/errors/app-error";
 
 const MAX_UNITS_PER_DOCUMENT = 20_000;
 
@@ -62,7 +64,10 @@ export function parseUploadedContent(raw: unknown): {
   const parsed = uploadedContentSchema.safeParse(raw);
   if (!parsed.success) {
     const tooMany = parsed.error.issues.find((i) => i.message.startsWith("Upload at most"));
-    throw new Error(tooMany?.message ?? "Your material couldn’t be read. Please try again.");
+    throw new AppError(
+      tooMany?.message ?? "Your material couldn’t be read. Please try again.",
+      "validation",
+    );
   }
   const { documents, skipped } = parsed.data;
 
@@ -91,7 +96,10 @@ export function parseUploadedContent(raw: unknown): {
   }
 
   if (units.length === 0) {
-    throw new Error(warnings[0] ?? "None of the uploaded files contained readable text.");
+    throw new AppError(
+      warnings[0] ?? "None of the uploaded files contained readable text.",
+      "validation",
+    );
   }
   return { units, sourceDocuments, warnings };
 }

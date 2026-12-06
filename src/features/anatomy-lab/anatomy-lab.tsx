@@ -56,6 +56,8 @@ import { AnatomyCredits } from "./credits";
 import { AnatomyTour } from "./tour";
 import { hasSeenTour } from "./tour-storage";
 import "./anatomy-lab.css";
+import { AppErrorBoundary } from "@/components/errors/error-boundary";
+import { viewerCrash } from "@/features/anatomy-lab/engine/viewer-crash";
 
 // The Three.js engine (and the `three` bundle) only loads when the first scene opens; the body map
 // landing needs no geometry at all.
@@ -432,40 +434,46 @@ export function AnatomyLab() {
       }
     >
       {viewerWanted && catalog && atlas && render && !viewerError && (
-        <Suspense fallback={null}>
-          <AnatomyViewer
-            key={viewerKey}
-            ref={(h) => {
-              viewer.current = h;
-              // Dev-only handle for automated QA (stripped from production builds).
-              if (import.meta.env.DEV)
-                (window as unknown as Record<string, unknown>)["__anatomyViewer"] = h;
-              if (h && !viewerReady) setViewerReady(true);
-            }}
-            parts={catalog.parts}
-            chunks={atlas.chunks}
-            required={required}
-            render={render}
-            mode={state.mode}
-            explode={state.explode}
-            spatialGroups={spatial?.supported ? spatial.groups : null}
-            inventory={inventory}
-            inventoryRank={inventoryRank}
-            labels={labels}
-            hoverLabels={state.labels && !isMobile}
-            autoRotate={autoRotate}
-            insets={insets}
-            reducedMotion={reducedMotion}
-            nameOf={nameOf}
-            onPick={(i) => {
-              if (i === null) return;
-              const sid = catalog.partStructure[i]!;
-              dispatch({ type: "select", id: sid, pushHistory: true });
-            }}
-            onLoad={setLoad}
-            onError={(kind, message) => setViewerError({ kind, message })}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          scope="Anatomy lab: 3D viewer"
+          fallback={() => null}
+          onError={(error) => setViewerError(viewerCrash(error))}
+        >
+          <Suspense fallback={null}>
+            <AnatomyViewer
+              key={viewerKey}
+              ref={(h) => {
+                viewer.current = h;
+                // Dev-only handle for automated QA (stripped from production builds).
+                if (import.meta.env.DEV)
+                  (window as unknown as Record<string, unknown>)["__anatomyViewer"] = h;
+                if (h && !viewerReady) setViewerReady(true);
+              }}
+              parts={catalog.parts}
+              chunks={atlas.chunks}
+              required={required}
+              render={render}
+              mode={state.mode}
+              explode={state.explode}
+              spatialGroups={spatial?.supported ? spatial.groups : null}
+              inventory={inventory}
+              inventoryRank={inventoryRank}
+              labels={labels}
+              hoverLabels={state.labels && !isMobile}
+              autoRotate={autoRotate}
+              insets={insets}
+              reducedMotion={reducedMotion}
+              nameOf={nameOf}
+              onPick={(i) => {
+                if (i === null) return;
+                const sid = catalog.partStructure[i]!;
+                dispatch({ type: "select", id: sid, pushHistory: true });
+              }}
+              onLoad={setLoad}
+              onError={(kind, message) => setViewerError({ kind, message })}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
       <div className="al-vignette" aria-hidden />
 

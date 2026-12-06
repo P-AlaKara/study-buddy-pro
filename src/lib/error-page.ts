@@ -1,4 +1,7 @@
-export function renderErrorPage(): string {
+// Static fallback page for catastrophic server-side failures (the React tree
+// never rendered). The reference is a correlation id that matches a log line.
+export function renderErrorPage(reference?: string): string {
+  const safeReference = reference?.replace(/[^a-z0-9-]/gi, "").slice(0, 32);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -10,6 +13,7 @@ export function renderErrorPage(): string {
       .card { max-width: 28rem; width: 100%; text-align: center; padding: 2rem; }
       h1 { font-size: 1.25rem; margin: 0 0 0.5rem; }
       p { color: #4b5563; margin: 0 0 1.5rem; }
+      .ref { font-size: 0.8rem; color: #6b7280; margin: 1.25rem 0 0; }
       .actions { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
       a, button { padding: 0.5rem 1rem; border-radius: 0.375rem; font: inherit; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
       .primary { background: #111; color: #fff; }
@@ -17,14 +21,14 @@ export function renderErrorPage(): string {
     </style>
   </head>
   <body>
-    <div class="card">
+    <main class="card" role="alert">
       <h1>This page didn't load</h1>
       <p>Something went wrong on our end. You can try refreshing or head back home.</p>
       <div class="actions">
         <button class="primary" onclick="location.reload()">Try again</button>
         <a class="secondary" href="/">Go home</a>
-      </div>
-    </div>
+      </div>${safeReference ? `\n      <p class="ref">Reference: <code>${safeReference}</code></p>` : ""}
+    </main>
   </body>
 </html>`;
 }

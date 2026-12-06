@@ -45,6 +45,9 @@ import {
   deleteCard as deleteCardFn,
   updateDeckMeta,
 } from "@/lib/flashcards.functions";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
+import { handleError, notify } from "@/lib/notify";
 
 export const Route = createFileRoute("/flashcards/$deckId")({
   head: () => ({
@@ -109,7 +112,16 @@ function DeckPage() {
       setReviews(new Map(r.map((x) => [x.flashcard_id, x])));
       setLoadError("");
     } catch (e) {
-      setLoadError(e instanceof Error ? e.message : "Could not load this deck.");
+      if (deck) {
+        // A refresh after an edit failed: keep the deck on screen.
+        handleError(e, {
+          scope: "Flashcards: refresh deck",
+          fallback: "We couldn't refresh this deck.",
+        });
+      } else {
+        logProblem("Flashcards: load deck", e, { deckId });
+        setLoadError(userMessage(e, "We couldn't load this deck."));
+      }
     }
   }
   useEffect(() => {
@@ -205,7 +217,13 @@ function DeckPage() {
       });
     } catch (e) {
       setSaving(false);
-      return setMsg(e instanceof Error ? e.message : "Could not save the card.");
+      // Inline next to the editor (where the user is looking); logged with a reference.
+      const appError = handleError(e, {
+        scope: "Flashcards: save card",
+        fallback: "We couldn't save the card.",
+        toast: false,
+      });
+      return setMsg(userMessage(appError, "We couldn't save the card."));
     }
     setSaving(false);
     setForm(empty);
@@ -220,18 +238,36 @@ function DeckPage() {
       setEditing(null);
       setForm(empty);
     }
-    await deleteCardFn({ data: { deckId, cardId: id } });
+    try {
+      await deleteCardFn({ data: { deckId, cardId: id } });
+    } catch (e) {
+      handleError(e, {
+        scope: "Flashcards: delete card",
+        fallback: "We couldn't delete the card.",
+      });
+      return;
+    }
+    notify.success("Card deleted.");
     load();
   }
   async function saveMeta() {
     if (!meta || !deck) return;
-    await updateDeckMeta({
-      data: {
-        deckId,
-        title: meta.title.trim() || deck.title,
-        description: meta.description.trim(),
-      },
-    });
+    try {
+      await updateDeckMeta({
+        data: {
+          deckId,
+          title: meta.title.trim() || deck.title,
+          description: meta.description.trim(),
+        },
+      });
+    } catch (e) {
+      // Keep the edit form open with the user's text.
+      handleError(e, {
+        scope: "Flashcards: save deck details",
+        fallback: "We couldn't save the deck details.",
+      });
+      return;
+    }
     setMeta(null);
     load();
   }
@@ -251,10 +287,17 @@ function DeckPage() {
             🗂️
           </span>
           <h1 className="mt-5 font-display text-2xl font-black">We couldn't open this deck</h1>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">{loadError}</p>
-          <Button variant="yellow" className="mt-5" asChild>
-            <Link to="/flashcards">Back to your decks</Link>
-          </Button>
+          <p className="mt-2 max-w-sm text-sm text-muted-foreground" role="alert">
+            {loadError}
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Button variant="outline" onClick={() => void load()}>
+              Try again
+            </Button>
+            <Button variant="yellow" asChild>
+              <Link to="/flashcards">Back to your decks</Link>
+            </Button>
+          </div>
         </div>
       </div>
     );

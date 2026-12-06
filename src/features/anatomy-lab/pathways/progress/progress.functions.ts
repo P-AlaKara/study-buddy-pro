@@ -10,6 +10,7 @@ import { findPathway } from "../content/catalogue";
 import { mergePathway } from "./merge";
 import { parsePathway } from "./migrate";
 import type { PathwayProgress } from "./model";
+import { AppError } from "@/lib/errors/app-error";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const MAX_BYTES = 60_000;
@@ -27,7 +28,7 @@ export const loadPathwayProgress = createServerFn({ method: "GET" })
       .from("anatomy_pathway_progress")
       .select("pathway_id,progress")
       .eq("user_id", context.userId);
-    if (error) throw new Error("Progress could not be loaded.");
+    if (error) throw new AppError("Progress could not be loaded.", "unknown");
     const pathways: Record<string, PathwayProgress> = {};
     for (const row of data ?? []) {
       const p = parsePathway(row.pathway_id, row.progress);
@@ -48,9 +49,9 @@ export const savePathwayProgress = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }): Promise<{ progress: PathwayProgress }> => {
-    if (!findPathway(data.pathwayId)) throw new Error("Unknown pathway.");
+    if (!findPathway(data.pathwayId)) throw new AppError("Unknown pathway.", "not_found");
     const incoming = parsePathway(data.pathwayId, data.progress);
-    if (!incoming) throw new Error("Invalid progress.");
+    if (!incoming) throw new AppError("Invalid progress.", "validation");
     const db = await adminDb();
     const { data: row, error: readError } = await db
       .from("anatomy_pathway_progress")
@@ -58,7 +59,7 @@ export const savePathwayProgress = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .eq("pathway_id", data.pathwayId)
       .maybeSingle();
-    if (readError) throw new Error("Progress could not be saved.");
+    if (readError) throw new AppError("Progress could not be saved.", "unknown");
     const existing = row ? parsePathway(data.pathwayId, row.progress) : null;
     const merged = existing ? mergePathway(existing, incoming) : incoming;
     const { error } = await db.from("anatomy_pathway_progress").upsert(
@@ -71,6 +72,6 @@ export const savePathwayProgress = createServerFn({ method: "POST" })
       },
       { onConflict: "user_id,pathway_id" },
     );
-    if (error) throw new Error("Progress could not be saved.");
+    if (error) throw new AppError("Progress could not be saved.", "unknown");
     return { progress: merged };
   });

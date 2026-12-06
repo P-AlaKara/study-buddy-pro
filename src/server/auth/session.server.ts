@@ -5,6 +5,7 @@
 import { getCookie, setCookie, deleteCookie } from "@tanstack/react-start/server";
 import { getAuthConfig } from "./config.server";
 import { signSessionToken, verifySessionToken, type AccountRole } from "./jwt.server";
+import { dbError } from "@/lib/errors/app-error";
 
 export interface ActiveSession {
   userId: string;
@@ -33,7 +34,7 @@ export async function startSession(input: {
     .insert({ user_id: input.userId, expires_at: expiresAt })
     .select("id")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   await writeSessionCookie({
     userId: input.userId,

@@ -102,6 +102,8 @@ import { DiagramView } from "./diagram-view";
 import { LessonPanel } from "./lesson-panel";
 import { Outline } from "./outline";
 import { TestRecap } from "./recap";
+import { AppErrorBoundary } from "@/components/errors/error-boundary";
+import { viewerCrash } from "@/features/anatomy-lab/engine/viewer-crash";
 
 const loadViewer = () => import("../../../engine/scene");
 const AnatomyViewer = lazy(loadViewer);
@@ -863,35 +865,41 @@ export function GuidedWorkspace({
       }
     >
       {catalog && atlas && render && !viewerError && ws.scene && (
-        <Suspense fallback={null}>
-          <AnatomyViewer
-            key={viewerKey}
-            ref={(h) => {
-              viewer.current = h;
-              if (import.meta.env.DEV)
-                (window as unknown as Record<string, unknown>)["__anatomyViewer"] = h;
-              if (h && !viewerReady) setViewerReady(true);
-            }}
-            parts={catalog.parts}
-            chunks={atlas.chunks}
-            required={required}
-            render={render}
-            mode={ws.mode}
-            explode={ws.explode}
-            spatialGroups={spatial?.supported ? spatial.groups : null}
-            inventory={inventory}
-            inventoryRank={inventoryRank}
-            labels={labels}
-            hoverLabels={policy.hoverNames && !isMobile}
-            autoRotate={false}
-            insets={insets}
-            reducedMotion={reducedMotion}
-            nameOf={nameOf}
-            onPick={onPick}
-            onLoad={setLoad}
-            onError={(kind, message) => setViewerError({ kind, message })}
-          />
-        </Suspense>
+        <AppErrorBoundary
+          scope="Anatomy pathways: 3D viewer"
+          fallback={() => null}
+          onError={(error) => setViewerError(viewerCrash(error))}
+        >
+          <Suspense fallback={null}>
+            <AnatomyViewer
+              key={viewerKey}
+              ref={(h) => {
+                viewer.current = h;
+                if (import.meta.env.DEV)
+                  (window as unknown as Record<string, unknown>)["__anatomyViewer"] = h;
+                if (h && !viewerReady) setViewerReady(true);
+              }}
+              parts={catalog.parts}
+              chunks={atlas.chunks}
+              required={required}
+              render={render}
+              mode={ws.mode}
+              explode={ws.explode}
+              spatialGroups={spatial?.supported ? spatial.groups : null}
+              inventory={inventory}
+              inventoryRank={inventoryRank}
+              labels={labels}
+              hoverLabels={policy.hoverNames && !isMobile}
+              autoRotate={false}
+              insets={insets}
+              reducedMotion={reducedMotion}
+              nameOf={nameOf}
+              onPick={onPick}
+              onLoad={setLoad}
+              onError={(kind, message) => setViewerError({ kind, message })}
+            />
+          </Suspense>
+        </AppErrorBoundary>
       )}
       <div className="al-vignette" aria-hidden />
       <p className="sr-only" aria-live="polite">

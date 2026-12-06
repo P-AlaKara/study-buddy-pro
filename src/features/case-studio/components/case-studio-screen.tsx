@@ -17,6 +17,8 @@ import { useStudioCases } from "../use-studio-cases";
 import { CaseLibrary } from "./case-library";
 import { CaseWorkspace, type ResumeEdit, type StudioMode } from "./case-workspace";
 import { Button, Callout, ConfirmProvider, EmptyState, useConfirm } from "./studio-ui";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 
 /*
  * The case studio: the shared case library (Supabase) and a workspace that
@@ -91,7 +93,8 @@ function Studio({ location, onNavigate }: { location: StudioLocation; onNavigate
     try {
       return await action();
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Something went wrong.");
+      logProblem("Case studio: action", error);
+      setNotice(userMessage(error, "Something went wrong. Please try again."));
       return undefined;
     } finally {
       setBusy(false);
@@ -149,10 +152,9 @@ function Studio({ location, onNavigate }: { location: StudioLocation; onNavigate
     try {
       definition = parseCaseJson(await file.text());
     } catch (error) {
+      // parseCaseJson explains what is wrong with the file; show its first line.
       setNotice(
-        error instanceof Error
-          ? (error.message.split("\n")[0] ?? "Import failed")
-          : "Import failed",
+        userMessage(error, "That file couldn't be imported.").split("\n")[0] ?? "Import failed.",
       );
       return;
     }

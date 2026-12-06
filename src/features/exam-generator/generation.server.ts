@@ -32,6 +32,10 @@ import {
   type SourceUnit,
 } from "./pipeline";
 import type { GenerationProgress, JobStage } from "./types";
+import { AppError, dbError } from "@/lib/errors/app-error";
+import { classifyServerError, userMessage } from "@/lib/errors/classify";
+import { logError } from "@/lib/errors/log";
+import { redactText } from "@/lib/errors/redact";
 
 const STALE_LOCK_MS = 120_000;
 const MAX_ATTEMPTS = 6;
@@ -48,7 +52,7 @@ async function selectAll(builder: () => any): Promise<any[]> {
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await builder().range(from, from + pageSize - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     const rows = data ?? [];
     out.push(...rows);
     if (rows.length < pageSize) break;
@@ -94,8 +98,8 @@ export async function readGenerationProgress(
     .eq("exam_id", examId)
     .eq("student_id", studentId)
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!job) throw new Error("This exam’s generation job was not found.");
+  if (error) throw dbError(error);
+  if (!job) throw new AppError("This exam’s generation job was not found.", "not_found");
   return toProgress(job.stage as JobStage, job.progress ?? {});
 }
 
@@ -116,8 +120,8 @@ export async function advanceGeneration(
     .eq("exam_id", examId)
     .eq("student_id", studentId)
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!job) throw new Error("This exam’s generation job was not found.");
+  if (error) throw dbError(error);
+  if (!job) throw new AppError("This exam’s generation job was not found.", "not_found");
 
   const stage = job.stage as JobStage;
   const progress = (job.progress ?? {}) as any;
@@ -151,12 +155,19 @@ export async function advanceGeneration(
     return toProgress(result.stage, result.progress);
   } catch (err) {
     const attempts = (job.attempts ?? 0) + 1;
-    const reason = err instanceof Error ? err.message : String(err);
+    // Internal (scrubbed, kept on the job row for diagnosis) vs. what the
+    // student sees on the exam page.
+    const reason = redactText(err instanceof Error ? err.message : String(err), 500);
+    const shown = userMessage(
+      classifyServerError(err),
+      "We couldn't generate your exam. Please try again.",
+    );
     const retriable = err instanceof OpenAIGenerationError && err.code !== "unconfigured";
 
     if (attempts >= MAX_ATTEMPTS || !retriable) {
+      logError({ scope: "Exam generation: giving up", error: err, context: { examId, attempts } });
       // Give up: preserve whatever questions already exist (partial) or fail.
-      return await finalizeFailure(db, examId, reason, progress);
+      return await finalizeFailure(db, examId, reason, shown, progress);
     }
     await db
       .from("exam_generation_jobs")
@@ -164,7 +175,7 @@ export async function advanceGeneration(
       .eq("id", job.id);
     throw err instanceof OpenAIGenerationError
       ? err
-      : new Error("Generation step failed. It will retry.");
+      : new AppError("A generation step failed. It will retry.", "ai_unavailable", { cause: err });
   }
 }
 
@@ -242,7 +253,7 @@ async function mapStep(db: any, job: any, progress: any, units: SourceUnit[]): P
     position: o.position,
   }));
   const { error } = await db.from("exam_objectives").insert(rows);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 
   const topicChips = [...new Set(objectives.map((o) => o.topic))].slice(0, 12);
   progress.objectivesTotal = objectives.length;
@@ -375,7 +386,7 @@ async function generateBatchForObjectives(
     };
   });
   const { error } = await db.from("exam_questions").insert(rows);
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return kept.length;
 }
 
@@ -532,6 +543,7 @@ async function finalizeFailure(
   db: any,
   examId: string,
   reason: string,
+  shownReason: string,
   progress: any,
 ): Promise<GenerationProgress> {
   const countRes = await db
@@ -549,7 +561,7 @@ async function finalizeFailure(
       generation_error:
         count > 0
           ? "Generation stopped early, but your questions were saved. You can retry to add more."
-          : reason,
+          : shownReason,
       completed_at: new Date().toISOString(),
     })
     .eq("id", examId);

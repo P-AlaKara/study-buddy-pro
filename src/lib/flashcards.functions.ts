@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import type { Card, CardReviewState, Deck, Rating, Review, ReviewDeckInfo } from "./flashcards";
 import { schedule } from "./flashcards";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 async function assertDeckOwner(db: any, deckId: string, profileId: string) {
   const { data, error } = await db
@@ -11,9 +12,10 @@ async function assertDeckOwner(db: any, deckId: string, profileId: string) {
     .select("id,owner_student_id,is_official")
     .eq("id", deckId)
     .single();
-  if (error || !data) throw new Error("Deck not found.");
+  if (error) throw dbError(error, "We couldn't load this deck.");
+  if (!data) throw new AppError("Deck not found.", "not_found");
   if (data.is_official || data.owner_student_id !== profileId) {
-    throw new Error("You can only edit your own decks.");
+    throw new AppError("You can only edit your own decks.", "forbidden");
   }
 }
 
@@ -46,7 +48,7 @@ export const listDecks = createServerFn({ method: "GET" })
       .or(`is_official.eq.true,owner_student_id.eq.${context.profileId}`)
       .order("is_official", { ascending: false })
       .order("created_at");
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return (data ?? []) as unknown as Deck[];
   });
 
@@ -118,7 +120,7 @@ export const createDeck = createServerFn({ method: "POST" })
       owner_student_id: context.profileId,
       is_official: false,
     });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 // --- Deck detail -----------------------------------------------------------
@@ -145,10 +147,11 @@ export const getDeck = createServerFn({ method: "GET" })
           .select("flashcard_id,interval_days,repetitions,due_date,last_rating")
           .eq("student_id", context.profileId),
       ]);
-      if (de || !deck) throw new Error("Deck not found.");
+      if (de) throw dbError(de, "We couldn't load this deck.");
+      if (!deck) throw new AppError("Deck not found.", "not_found");
       // Personal decks are only visible to their owner.
       if (!deck.is_official && deck.owner_student_id !== context.profileId) {
-        throw new Error("Deck not found.");
+        throw new AppError("Deck not found.", "not_found");
       }
       const deckCards = (cards ?? []) as unknown as Card[];
       const ids = new Set(deckCards.map((c) => c.id));
@@ -193,14 +196,14 @@ export const upsertCard = createServerFn({ method: "POST" })
         .select("id,deck_id")
         .eq("id", data.cardId)
         .single();
-      if (!card || card.deck_id !== data.deckId) throw new Error("Card not found.");
+      if (!card || card.deck_id !== data.deckId) throw new AppError("Card not found.", "not_found");
       const { error } = await db.from("flashcards").update(payload).eq("id", data.cardId);
-      if (error) throw new Error(error.message);
+      if (error) throw dbError(error);
     } else {
       const { error } = await db
         .from("flashcards")
         .insert({ ...payload, deck_id: data.deckId, position: data.position ?? 1 });
-      if (error) throw new Error(error.message);
+      if (error) throw dbError(error);
     }
   });
 
@@ -233,7 +236,7 @@ export const updateDeckMeta = createServerFn({ method: "POST" })
       .from("flashcard_decks")
       .update({ title: data.title, description: data.description })
       .eq("id", data.deckId);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 // --- Review session --------------------------------------------------------
@@ -337,7 +340,7 @@ export const recordReview = createServerFn({ method: "POST" })
       )
       .select("*")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return (row as unknown as Review) ?? null;
   });
 
@@ -374,7 +377,7 @@ export const createSuggestionFn = createServerFn({ method: "POST" })
       })
       .select("id,front,back,status")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return row;
   });
 
@@ -398,7 +401,7 @@ export const acceptSuggestionFn = createServerFn({ method: "POST" })
       .eq("id", data.suggestionId)
       .eq("student_id", context.profileId)
       .maybeSingle();
-    if (!suggestion) throw new Error("Suggestion not found.");
+    if (!suggestion) throw new AppError("Suggestion not found.", "not_found");
 
     let { data: deck } = await db
       .from("flashcard_decks")
@@ -419,7 +422,7 @@ export const acceptSuggestionFn = createServerFn({ method: "POST" })
         })
         .select("id")
         .single();
-      if (created.error) throw new Error(created.error.message);
+      if (created.error) throw dbError(created.error);
       deck = created.data;
     }
 
@@ -428,7 +431,7 @@ export const acceptSuggestionFn = createServerFn({ method: "POST" })
       .insert({ deck_id: deck.id, type: "basic", front: data.front, back: data.back })
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
 
     await db
       .from("suggested_flashcards")

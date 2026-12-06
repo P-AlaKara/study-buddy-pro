@@ -4,16 +4,20 @@ import {
   Link,
   createRootRouteWithContext,
   redirect,
-  useRouter,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { FeedbackWidget } from "../components/feedback-widget";
+import { AppToaster } from "@/components/app-toaster";
+import { AppErrorBoundary, RootErrorFallback } from "@/components/errors/error-boundary";
 import { AuthProvider } from "@/features/auth/auth-context";
 import { getSession } from "@/features/auth/auth.functions";
+import { configureErrorLogging, logError } from "@/lib/errors/log";
+import { installGlobalErrorHandlers } from "@/lib/global-error-handlers";
+import { onSessionExpired } from "@/lib/notify";
 import { migrateLegacyStorageKeys } from "@/lib/storage-migration";
 
 // Before anything renders: carry browser storage over from the app's former name.
@@ -45,41 +49,6 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: import("@tanstack/react-router").ErrorComponentProps) {
-  console.error(error);
-  const router = useRouter();
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   // Single gate for the whole app: sign in once, access everything. The public
   // landing page and the auth routes (login/register) are reachable while signed
@@ -91,11 +60,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     let user: Awaited<ReturnType<typeof getSession>> = null;
     try {
       user = await getSession();
-    } catch {
+    } catch (error) {
+      // Treat an unreachable session check as signed out, but record why:
+      // repeated sign-outs with a healthy session usually start here.
+      logError({ scope: "Root: session check", error });
       user = null;
     }
     if (!user && !isAuthPage && !isLanding) {
-      throw redirect({ to: "/login" });
+      // Remember where the user was going so sign-in can bring them back.
+      const target = `${location.pathname}${location.searchStr ?? ""}`;
+      throw redirect({ to: "/login", search: { redirect: target } });
     }
     if (user && isAuthPage) {
       throw redirect({ to: "/" });
@@ -141,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
+  errorComponent: RootErrorFallback,
 });
 
 function RootShell({ children }: { children: ReactNode }) {
@@ -161,13 +135,30 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  useEffect(() => {
+    configureErrorLogging({ verbose: import.meta.env.DEV });
+    const uninstall = installGlobalErrorHandlers();
+    // A server call reported an expired session: drop the cached identity so
+    // the shell stops acting signed-in (the toast offers "Sign in").
+    const unsubscribe = onSessionExpired(() => {
+      void queryClient.invalidateQueries({ queryKey: ["auth"] });
+    });
+    return () => {
+      uninstall();
+      unsubscribe();
+    };
+  }, [queryClient]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
         <Outlet />
-        <FeedbackWidget />
+        <AppErrorBoundary scope="Feedback widget" fallback={() => null}>
+          <FeedbackWidget />
+        </AppErrorBoundary>
       </AuthProvider>
+      <AppToaster />
     </QueryClientProvider>
   );
 }

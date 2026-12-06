@@ -23,6 +23,8 @@ import {
   type ExamReview as ExamReviewData,
 } from "./exam-generator.functions";
 import type { ExamAnswer, ExamQuestion } from "./types";
+import { userMessage } from "@/lib/errors/classify";
+import { handleError } from "@/lib/notify";
 
 export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () => void }) {
   const navigate = useNavigate();
@@ -35,7 +37,7 @@ export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () 
       setData(await getExamReview({ data: { examId } }));
     } catch (err) {
       logProblem("Exam review", err);
-      setError(err instanceof Error ? err.message : "Your results could not be loaded.");
+      setError(userMessage(err, "Your results could not be loaded."));
     }
   }, [examId]);
 
@@ -57,7 +59,10 @@ export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () 
       await resetAttempt({ data: { examId } });
       onRetake();
     } catch (err) {
-      logProblem("Reset attempt", err);
+      handleError(err, {
+        scope: "Exam review: reset attempt",
+        fallback: "We couldn't start a retake. Please try again.",
+      });
     }
   };
 
@@ -246,7 +251,7 @@ function QuestionReview({
       onGraded();
     } catch (err) {
       logProblem("Grade written answer", err);
-      setGradeError(err instanceof Error ? err.message : "Grading failed.");
+      setGradeError(userMessage(err, "Grading failed."));
     } finally {
       setGrading(false);
     }

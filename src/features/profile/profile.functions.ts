@@ -2,6 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
+import { dbError } from "@/lib/errors/app-error";
 
 // Columns the app shell and profile UI consume. xp/level/streak are
 // system-managed and never writable through the profile editor.
@@ -24,7 +25,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       .select(PROFILE_COLUMNS)
       .eq("user_id", context.userId)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return data;
   });
 
@@ -60,6 +61,6 @@ export const updateMyProfile = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .select(PROFILE_COLUMNS)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return row;
   });

@@ -5,6 +5,7 @@ import {
   type MedicalCase,
 } from "@/features/case-challenge/schema";
 import { validateCase, type CaseValidationIssue } from "@/features/case-challenge/validator";
+import { AppError } from "@/lib/errors/app-error";
 
 /*
  * Case helpers shared by the case studio and the case store on the server.
@@ -383,11 +384,18 @@ export function parseCaseJson(text: string): MedicalCase {
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    throw new Error(`Not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
+    // The creator's own pasted text: the parser's position hint helps them fix it.
+    throw new AppError(
+      `Not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+      "validation",
+    );
   }
   const shape = checkCaseShape(parsed);
   if (shape.length) {
-    throw new Error(shape.map((issue) => `${issue.path}: ${issue.message}`).join("\n"));
+    throw new AppError(
+      shape.map((issue) => `${issue.path}: ${issue.message}`).join("\n"),
+      "validation",
+    );
   }
   return parsed as MedicalCase;
 }

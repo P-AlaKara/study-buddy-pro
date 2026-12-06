@@ -8,6 +8,7 @@ import { OSCE_MODES, type OsceStation } from "../schema";
 import { OSCE_STATIONS } from "../stations";
 import { OSCE_TASK_STATIONS } from "../stations/tasks";
 import type { OsceTaskStation } from "../task-schema";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 export const SESSION_CALL_LIMIT = 50;
 export const USER_HOURLY_CALL_LIMIT = 120;
@@ -21,13 +22,13 @@ export async function adminDb() {
 
 export function stationForId(stationId: string): OsceStation {
   const station = OSCE_STATIONS.find((candidate) => candidate.id === stationId);
-  if (!station) throw new Error("OSCE station not found.");
+  if (!station) throw new AppError("OSCE station not found.", "not_found");
   return station;
 }
 
 export function taskStationForId(stationId: string): OsceTaskStation {
   const station = OSCE_TASK_STATIONS.find((candidate) => candidate.id === stationId);
-  if (!station) throw new Error("OSCE station not found.");
+  if (!station) throw new AppError("OSCE station not found.", "not_found");
   return station;
 }
 
@@ -64,13 +65,17 @@ export async function ownedSession(db: any, sessionId: string, userId: string) {
     .eq("id", sessionId)
     .eq("user_id", userId)
     .single();
-  if (error || !data) throw new Error("OSCE AI session not found.");
+  if (error) throw dbError(error, "This practice session couldn't be loaded.");
+  if (!data) throw new AppError("This practice session was not found.", "not_found");
   return data as any;
 }
 
 export function assertRevision(session: any, expectedRevision: number) {
   if (session.revision !== expectedRevision) {
-    throw new Error("This consultation changed in another request. Refresh and try again.");
+    throw new AppError(
+      "This consultation changed in another request. Refresh and try again.",
+      "conflict",
+    );
   }
 }
 
@@ -104,18 +109,24 @@ export async function reserveLlmCall(db: any, session: any, userId: string, kind
   if (error) {
     const message = String(error.message);
     if (message.includes("session_call_limit")) {
-      throw new Error(
+      throw new AppError(
         `This attempt has reached its limit of ${SESSION_CALL_LIMIT} responses. You can continue with Guided prompts.`,
+        "rate_limited",
+        { retryable: false },
       );
     }
     if (message.includes("hourly_call_limit")) {
-      throw new Error(
+      throw new AppError(
         `You've reached the hourly practice limit (${USER_HOURLY_CALL_LIMIT} responses). Please try again later.`,
+        "rate_limited",
+        { retryable: false },
       );
     }
     if (message.includes("voice_hourly_limit") || message.includes("voice_daily_limit")) {
-      throw new Error(
+      throw new AppError(
         "You've reached the Voice limit for now. Guided and Free-form practice are still available.",
+        "rate_limited",
+        { retryable: false },
       );
     }
     console.error("[OSCE] reserve_osce_ai_call RPC failed", {
@@ -124,7 +135,7 @@ export async function reserveLlmCall(db: any, session: any, userId: string, kind
       code: error.code,
       message: error.message,
     });
-    throw new Error("Your practice limit could not be checked. Please try again.");
+    throw dbError(error, "Your practice limit could not be checked. Please try again.");
   }
   session.llm_call_count = data;
 }
@@ -139,7 +150,7 @@ export async function acquireRequestLock(
   if (session.inflight_request_id && session.inflight_request_id !== requestId) {
     const lockAge = Date.now() - new Date(session.updated_at).getTime();
     if (lockAge < 45_000) {
-      throw new Error("The station is already processing another request.");
+      throw new AppError("The station is already processing another request.", "conflict");
     }
   }
   const { data, error } = await db.rpc("acquire_osce_ai_request", {
@@ -155,7 +166,10 @@ export async function acquireRequestLock(
         code: error.code,
         message: error.message,
       });
-    throw new Error("The station changed or another request is already being saved.");
+    throw new AppError(
+      "The station changed or another request is already being saved.",
+      "conflict",
+    );
   }
 }
 
@@ -253,7 +267,7 @@ export async function commitState(
         code: error.code,
         message: error.message,
       });
-    throw new Error("The consultation changed before it could be saved.");
+    throw new AppError("The consultation changed before it could be saved.", "conflict");
   }
   return data;
 }
@@ -284,7 +298,7 @@ export async function storeAiResult(
   );
   if (error) {
     console.error("[OSCE] storing AI result failed", { kind: input.kind, message: error.message });
-    throw new Error("The marking result could not be saved. Please try again.");
+    throw new AppError("The marking result could not be saved. Please try again.", "unknown");
   }
 }
 
@@ -301,6 +315,6 @@ export async function loadAiResults(
     .eq("user_id", userId);
   if (kind) query = query.eq("kind", kind);
   const { data, error } = await query;
-  if (error) throw new Error("Stored marking results could not be loaded.");
+  if (error) throw dbError(error, "Stored marking results could not be loaded.");
   return (data ?? []) as Array<{ kind: OsceAiResultKind; ref: string; output: any }>;
 }

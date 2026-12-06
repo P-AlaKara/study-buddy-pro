@@ -1,5 +1,6 @@
 import {
   applyAction,
+  CaseEngineError,
   applyVitalsDelta,
   beginCase,
   createInitialState,
@@ -25,6 +26,7 @@ import {
   VITAL_ORDER,
   type BuildStep,
 } from "./vocabulary";
+import { userMessage } from "@/lib/errors/classify";
 
 /*
  * Read-only analysis of a case for the studio.
@@ -417,7 +419,11 @@ export function simulateSequence(
             ? applyAction(state, definition, step.id)
             : elapseTime(state, definition, step.minutes, "Waiting");
       } catch (problem) {
-        error = problem instanceof Error ? problem.message : "This step could not be applied.";
+        // Engine rule messages tell the case author exactly what went wrong.
+        error =
+          problem instanceof CaseEngineError
+            ? problem.message
+            : userMessage(problem, "This step could not be applied.");
       }
     }
     frames.push({

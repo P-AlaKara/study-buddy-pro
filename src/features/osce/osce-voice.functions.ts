@@ -34,6 +34,7 @@ import {
 import { generateOsceJson } from "./ai/text-model.server";
 import { validateVoiceEvaluation, voiceEvaluationOutputSchema } from "./ai/validation";
 import { applyVoiceEvaluation, requestContextualNudge, type VoiceTranscriptTurn } from "./engine";
+import { AppError } from "@/lib/errors/app-error";
 
 const transcriptSchema = z
   .array(
@@ -83,11 +84,11 @@ export const createOsceVoiceCall = createServerFn({ method: "POST" })
     const db = await adminDb();
     const session = await ownedSession(db, data.sessionId, context.userId);
     if (session.interaction_format !== "voice")
-      throw new Error("This station is not a voice station.");
+      throw new AppError("This station is not a voice station.", "validation");
     const station = stationForId(session.station_id);
     const state = parseState(session.engine_state, station);
     if (state.phase !== "room" || state.status !== "active") {
-      throw new Error("The consultation has already ended.");
+      throw new AppError("The consultation has already ended.", "conflict");
     }
     await reserveLlmCall(db, session, context.userId, "voice");
     await hangupOtherCalls(db, context.userId, null);
@@ -148,7 +149,7 @@ export const requestOsceVoiceHint = createServerFn({ method: "POST" })
     const db = await adminDb();
     const session = await ownedSession(db, data.sessionId, context.userId);
     if (session.interaction_format !== "voice")
-      throw new Error("This station is not a voice station.");
+      throw new AppError("This station is not a voice station.", "validation");
     const station = stationForId(session.station_id);
     const duplicate = await existingInteraction(db, session.id, data.clientRequestId);
     if (duplicate?.status === "complete") {
@@ -168,10 +169,12 @@ export const requestOsceVoiceHint = createServerFn({ method: "POST" })
     );
     try {
       const current = parseState(session.engine_state, station);
-      if (current.mode === "exam") throw new Error("Hints are not available in Exam mode.");
-      if (current.phase !== "room") throw new Error("The consultation has already ended.");
+      if (current.mode === "exam")
+        throw new AppError("Hints are not available in Exam mode.", "validation");
+      if (current.phase !== "room")
+        throw new AppError("The consultation has already ended.", "conflict");
       if (!station.nudges[current.nudgesUsed.length]) {
-        throw new Error("No hints remaining for this attempt.");
+        throw new AppError("No hints remaining for this attempt.", "conflict");
       }
       // Nothing is scored until the consultation ends, so every item is open;
       // follow the model consultation order so the model sees a sensible sequence.

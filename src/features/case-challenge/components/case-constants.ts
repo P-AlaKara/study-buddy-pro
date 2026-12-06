@@ -9,6 +9,8 @@ import {
   Syringe,
 } from "lucide-react";
 import type { ActionCategory } from "../schema.js";
+import { CaseEngineError } from "../engine.js";
+import { userMessage } from "@/lib/errors/classify";
 
 export type RightTab = "chart" | "notes" | "differential";
 export type AvatarReaction = ActionCategory | null;
@@ -104,8 +106,10 @@ export const categoryMeta: Record<
   },
 };
 
+/** Case rules ("That diagnosis is already on the board") are written for players. */
 export function engineMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "That move could not be completed.";
+  if (error instanceof CaseEngineError) return error.message;
+  return userMessage(error, "That move could not be completed.");
 }
 
 export function typingDelay(content: string): number {

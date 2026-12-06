@@ -1,3 +1,4 @@
+import { dbError } from "@/lib/errors/app-error";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // Server-only repository for application-owned accounts (app_users) and their
 // linked student profile. All access uses the service-role client; callers are
@@ -42,7 +43,7 @@ export async function findUserByEmail(email: string): Promise<AppUser | null> {
     .select("id,email,password_hash,status,role,created_at")
     .eq("email", normalizeEmail(email))
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return (data as AppUser) ?? null;
 }
 
@@ -53,7 +54,7 @@ export async function getUserById(id: string): Promise<AppUser | null> {
     .select("id,email,password_hash,status,role,created_at")
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return (data as AppUser) ?? null;
 }
 
@@ -69,7 +70,7 @@ export async function getProfileIdForUser(
   const client = await db();
   const table = role === "coach" ? "coaches" : "students";
   const { data, error } = await client.from(table).select("id").eq("user_id", userId).maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
   return (data?.id as string) ?? null;
 }
 
@@ -100,7 +101,7 @@ export async function createUserWithProfile(input: {
   if (userError) {
     // 23505 = unique_violation
     if (userError.code === "23505") throw new EmailAlreadyRegisteredError();
-    throw new Error(userError.message);
+    throw dbError(userError);
   }
 
   const userId = user.id as string;
@@ -114,7 +115,7 @@ export async function createUserWithProfile(input: {
 
   if (profileError) {
     await client.from("app_users").delete().eq("id", userId);
-    throw new Error(profileError.message);
+    throw dbError(profileError);
   }
 
   return { userId, profileId: profile.id as string, role };

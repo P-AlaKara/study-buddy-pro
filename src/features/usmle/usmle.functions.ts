@@ -7,6 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 async function adminDb() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -67,18 +68,18 @@ const USMLE_STEPS = ["Step 1", "Step 2 CK", "Step 3"] as const;
 
 /** Resolve the caller's coach profile, or throw if they are not a coach. */
 async function requireCoach(db: any, context: any): Promise<string> {
-  if (context.role !== "coach") throw new Error("Only coaches can do that.");
+  if (context.role !== "coach") throw new AppError("Only coaches can do that.", "forbidden");
   const { data } = await db
     .from("coaches")
     .select("id")
     .eq("user_id", context.userId)
     .maybeSingle();
-  if (!data) throw new Error("Your coach profile is missing. Contact support.");
+  if (!data) throw new AppError("Your coach profile is missing. Contact support.", "not_found");
   return data.id as string;
 }
 
 function requireStudent(context: any) {
-  if (context.role !== "student") throw new Error("Only students can do that.");
+  if (context.role !== "student") throw new AppError("Only students can do that.", "forbidden");
 }
 
 /** True when the student is enrolled in at least one of the coach's classes. */
@@ -114,13 +115,13 @@ export const getMyCoachProfile = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }): Promise<CoachProfile> => {
     const db = await adminDb();
-    if (context.role !== "coach") throw new Error("Not a coach account.");
+    if (context.role !== "coach") throw new AppError("Not a coach account.", "forbidden");
     const { data, error } = await db
       .from("coaches")
       .select("id,user_id,name,email,headline,bio,qualifications,expertise,availability,created_at")
       .eq("user_id", context.userId)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return data as CoachProfile;
   });
 
@@ -145,7 +146,7 @@ export const updateCoachProfile = createServerFn({ method: "POST" })
       .eq("user_id", context.userId)
       .select("id,user_id,name,email,headline,bio,qualifications,expertise,availability,created_at")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return row as CoachProfile;
   });
 
@@ -250,7 +251,7 @@ export const createClass = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return { id: row.id as string };
   });
 
@@ -266,7 +267,7 @@ export const updateClass = createServerFn({ method: "POST" })
       .update(fields)
       .eq("id", classId)
       .eq("coach_id", coachId);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 export const deleteClass = createServerFn({ method: "POST" })
@@ -280,7 +281,7 @@ export const deleteClass = createServerFn({ method: "POST" })
       .delete()
       .eq("id", data.classId)
       .eq("coach_id", coachId);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 export const sendAnnouncement = createServerFn({ method: "POST" })
@@ -298,11 +299,11 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
       .eq("id", data.classId)
       .eq("coach_id", coachId)
       .maybeSingle();
-    if (!cls) throw new Error("Class not found.");
+    if (!cls) throw new AppError("Class not found.", "not_found");
     const { error } = await db
       .from("class_announcements")
       .insert({ class_id: data.classId, coach_id: coachId, body: data.body });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 // ===========================================================================
@@ -334,7 +335,8 @@ export const sendCoachMessage = createServerFn({ method: "POST" })
     const db = await adminDb();
     const coachId = await requireCoach(db, context);
     const enrolled = await studentSharesEnrollment(db, coachId, data.studentId);
-    if (!enrolled) throw new Error("You can only message students enrolled in your classes.");
+    if (!enrolled)
+      throw new AppError("You can only message students enrolled in your classes.", "forbidden");
     const { data: row, error } = await db
       .from("usmle_messages")
       .insert({
@@ -345,7 +347,7 @@ export const sendCoachMessage = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return (row as UsmleMessage) ?? null;
   });
 
@@ -374,7 +376,8 @@ export const sendStudentMessage = createServerFn({ method: "POST" })
     const db = await adminDb();
     requireStudent(context);
     const enrolled = await studentSharesEnrollment(db, data.coachId, context.profileId);
-    if (!enrolled) throw new Error("Enroll in one of this coach's classes to message them.");
+    if (!enrolled)
+      throw new AppError("Enroll in one of this coach's classes to message them.", "forbidden");
     const { data: row, error } = await db
       .from("usmle_messages")
       .insert({
@@ -385,7 +388,7 @@ export const sendStudentMessage = createServerFn({ method: "POST" })
       })
       .select("*")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return (row as UsmleMessage) ?? null;
   });
 
@@ -465,7 +468,8 @@ export const getCoachPublic = createServerFn({ method: "GET" })
         .eq("coach_id", data.coachId)
         .order("created_at", { ascending: false }),
     ]);
-    if (error || !coach) throw new Error("Coach not found.");
+    if (error) throw dbError(error, "We couldn't load this coach.");
+    if (!coach) throw new AppError("Coach not found.", "not_found");
 
     const classIds = (classes ?? []).map((c: any) => c.id as string);
     const counts: Record<string, number> = {};
@@ -516,14 +520,14 @@ export const enrollInClass = createServerFn({ method: "POST" })
       .select("id,is_open,capacity")
       .eq("id", data.classId)
       .maybeSingle();
-    if (!cls) throw new Error("Class not found.");
-    if (!cls.is_open) throw new Error("This class is not accepting new students.");
+    if (!cls) throw new AppError("Class not found.", "not_found");
+    if (!cls.is_open) throw new AppError("This class is not accepting new students.", "conflict");
     if (cls.capacity != null) {
       const { count } = await db
         .from("class_enrollments")
         .select("id", { count: "exact", head: true })
         .eq("class_id", data.classId);
-      if ((count ?? 0) >= cls.capacity) throw new Error("This class is full.");
+      if ((count ?? 0) >= cls.capacity) throw new AppError("This class is full.", "conflict");
     }
     const { error } = await db
       .from("class_enrollments")
@@ -531,7 +535,7 @@ export const enrollInClass = createServerFn({ method: "POST" })
         { class_id: data.classId, student_id: context.profileId },
         { onConflict: "class_id,student_id", ignoreDuplicates: true },
       );
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 export const unenroll = createServerFn({ method: "POST" })
@@ -563,7 +567,8 @@ export const leaveReview = createServerFn({ method: "POST" })
     requireStudent(context);
     // Students may only review a coach they have studied with.
     const enrolled = await studentSharesEnrollment(db, data.coachId, context.profileId);
-    if (!enrolled) throw new Error("Enroll in one of this coach's classes to leave a review.");
+    if (!enrolled)
+      throw new AppError("Enroll in one of this coach's classes to leave a review.", "forbidden");
     const { error } = await db.from("coach_reviews").upsert(
       {
         coach_id: data.coachId,
@@ -573,7 +578,7 @@ export const leaveReview = createServerFn({ method: "POST" })
       },
       { onConflict: "coach_id,student_id" },
     );
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });
 
 export type MyEnrollment = {
@@ -664,13 +669,13 @@ export const getClassDetail = createServerFn({ method: "GET" })
       .select("id,title,description,usmle_step,schedule,capacity,is_open,coach_id,coaches(name)")
       .eq("id", data.classId)
       .maybeSingle();
-    if (!cls) throw new Error("Class not found.");
+    if (!cls) throw new AppError("Class not found.", "not_found");
 
     // Authorization: the owning coach, or a student enrolled in this class.
     let isOwner = false;
     if (context.role === "coach") {
       const coachId = await requireCoach(db, context);
-      if (cls.coach_id !== coachId) throw new Error("This class isn't yours.");
+      if (cls.coach_id !== coachId) throw new AppError("This class isn't yours.", "forbidden");
       isOwner = true;
     } else if (context.role === "student") {
       const { data: mine } = await db
@@ -679,9 +684,9 @@ export const getClassDetail = createServerFn({ method: "GET" })
         .eq("class_id", data.classId)
         .eq("student_id", context.profileId)
         .maybeSingle();
-      if (!mine) throw new Error("Enroll in this class to view it.");
+      if (!mine) throw new AppError("Enroll in this class to view it.", "forbidden");
     } else {
-      throw new Error("You don't have access to this class.");
+      throw new AppError("You don't have access to this class.", "forbidden");
     }
 
     const [{ data: enr }, { data: ann }] = await Promise.all([

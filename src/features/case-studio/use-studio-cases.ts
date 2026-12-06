@@ -10,6 +10,8 @@ import {
   saveStudioDraft,
   type StudioCase,
 } from "./studio.functions";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 
 /*
  * The shared case library as the studio sees it, with autosave.
@@ -35,8 +37,10 @@ export type PublishOutcome =
 const SAVE_DELAY_MS = 700;
 const RETRY_DELAY_MS = 5000;
 
+/** Log a studio failure and return the sentence to show the author. */
 function message(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
+  logProblem("Case studio", error);
+  return userMessage(error, "Something went wrong. Please try again.");
 }
 
 export function useStudioCases() {

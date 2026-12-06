@@ -21,6 +21,7 @@ import { OSCE_RATING_LABELS } from "./progress";
 import { replayConversationAttempt, replayTaskAttempt } from "./replay";
 import { OSCE_INTERACTION_FORMATS, OSCE_MODES } from "./schema";
 import { evaluateTaskAttempt, type TaskAiEvaluation } from "./task-engine";
+import { AppError } from "@/lib/errors/app-error";
 
 export const getOsceAiAvailability = createServerFn({ method: "GET" })
   .middleware([requireAuth])
@@ -48,7 +49,7 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
   .handler(
     async ({ data, context }): Promise<{ attemptId: string; evaluation: StationEvaluation }> => {
       const station = findOsceStation(data.stationId);
-      if (!station) throw new Error("OSCE station not found.");
+      if (!station) throw new AppError("OSCE station not found.", "not_found");
       const db = await adminDb();
 
       const { data: existing } = await db
@@ -66,10 +67,10 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
           const session = await ownedSession(db, data.aiSessionId, context.userId);
           const sessionStation = stationForId(session.station_id);
           if (sessionStation.id !== station.id)
-            throw new Error("Session and station do not match.");
+            throw new AppError("Session and station do not match.", "validation");
           const state = parseState(session.engine_state, sessionStation);
           if (state.status !== "complete")
-            throw new Error("Complete the station before saving it.");
+            throw new AppError("Complete the station before saving it.", "validation");
           evaluation = evaluateConversationAttempt(state, sessionStation, ratingLabel(state));
           verification = "server_session";
         } else {
@@ -84,7 +85,7 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
         if (data.aiSessionId) {
           const session = await ownedSession(db, data.aiSessionId, context.userId);
           if (session.station_id !== station.id)
-            throw new Error("Session and station do not match.");
+            throw new AppError("Session and station do not match.", "validation");
           for (const result of await loadAiResults(db, session.id, context.userId)) {
             if (result.kind === "task_evaluation") aiEvaluation = result.output as TaskAiEvaluation;
             if (result.kind === "viva_grade")
@@ -127,7 +128,7 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
         .single();
       if (error || !inserted) {
         console.error("[OSCE] attempt insert failed", { message: error?.message });
-        throw new Error("Your attempt could not be saved to your account.");
+        throw new AppError("Your attempt could not be saved to your account.", "unknown");
       }
       return { attemptId: inserted.id as string, evaluation };
     },
@@ -152,7 +153,7 @@ export const listMyOsceAttempts = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .order("completed_at", { ascending: false })
       .limit(500);
-    if (error) throw new Error("Your OSCE history could not be loaded.");
+    if (error) throw new AppError("Your OSCE history could not be loaded.", "unknown");
     const summaries = new Map<string, OsceAttemptSummary>();
     for (const row of (data ?? []) as any[]) {
       const current = summaries.get(row.station_id);

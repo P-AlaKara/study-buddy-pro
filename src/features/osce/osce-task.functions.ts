@@ -22,6 +22,7 @@ import { gradeVivaWithAi } from "./ai/viva.server";
 import type { ExaminerTextGrade } from "./engine";
 import { OSCE_MODES } from "./schema";
 import { MAX_SECTION_TEXT, type TaskAiEvaluation } from "./task-engine";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 export const startOsceTaskSession = createServerFn({ method: "POST" })
   .middleware([requireAuth])
@@ -45,7 +46,7 @@ export const startOsceTaskSession = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (error || !inserted) throw new Error("The AI marking session could not start.");
+    if (error || !inserted) throw dbError(error, "The AI marking session could not start.");
     return { sessionId: inserted.id as string };
   });
 
@@ -63,7 +64,8 @@ export const evaluateOsceTaskAnswers = createServerFn({ method: "POST" })
     assertOsceAiAccess(context, "free_form");
     const db = await adminDb();
     const session = await ownedSession(db, data.sessionId, context.userId);
-    if (session.station_kind !== "task") throw new Error("This is not a task-station session.");
+    if (session.station_kind !== "task")
+      throw new AppError("This is not a task-station session.", "validation");
     const station = taskStationForId(session.station_id);
     const stored = await loadAiResults(db, session.id, context.userId, "task_evaluation");
     if (stored[0]) return stored[0].output as TaskAiEvaluation;
@@ -125,10 +127,11 @@ export const gradeOsceTaskViva = createServerFn({ method: "POST" })
     await assertAcceptableStudentInput([data.answer, data.followUpAnswer ?? ""].filter(Boolean));
     const db = await adminDb();
     const session = await ownedSession(db, data.sessionId, context.userId);
-    if (session.station_kind !== "task") throw new Error("This is not a task-station session.");
+    if (session.station_kind !== "task")
+      throw new AppError("This is not a task-station session.", "validation");
     const station = taskStationForId(session.station_id);
     const question = station.examinerQuestions.find((entry) => entry.id === data.questionId);
-    if (!question) throw new Error("Unknown examiner question.");
+    if (!question) throw new AppError("Unknown examiner question.", "not_found");
     const existing = (await loadAiResults(db, session.id, context.userId, "viva_grade")).find(
       (entry) => entry.ref === question.id,
     );

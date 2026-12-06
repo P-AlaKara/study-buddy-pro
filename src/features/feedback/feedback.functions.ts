@@ -2,6 +2,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { optionalAuth } from "@/features/auth/middleware";
+import { dbError } from "@/lib/errors/app-error";
 
 const feedbackSchema = z.object({
   sentiment: z.string().max(40).nullable().optional(),
@@ -23,5 +24,5 @@ export const submitFeedback = createServerFn({ method: "POST" })
     const { error } = await (supabaseAdmin as any)
       .from("feedback")
       .insert({ ...data, student_id: context.profileId ?? null });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
   });

@@ -18,6 +18,7 @@ import type {
   SourceDocumentMeta,
   TakingQuestion,
 } from "./types";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 async function adminDb() {
   requireExamGeneratorEnabled();
@@ -28,7 +29,7 @@ async function adminDb() {
 /** Exams belong to students; a student's profileId is a students.id. */
 function studentId(context: { profileId: string | null; role: string | null }): string {
   if (context.role !== "student" || !context.profileId) {
-    throw new Error("The Exam Generator is available to student accounts.");
+    throw new AppError("The Exam Generator is available to student accounts.", "forbidden");
   }
   return context.profileId;
 }
@@ -40,8 +41,8 @@ async function ownedExam(db: any, examId: string, student: string, columns = "*"
     .eq("id", examId)
     .eq("student_id", student)
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("Exam not found.");
+  if (error) throw dbError(error);
+  if (!data) throw new AppError("Exam not found.", "not_found");
   return data;
 }
 
@@ -50,7 +51,7 @@ async function selectAll(builder: () => any): Promise<any[]> {
   const pageSize = 1000;
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await builder().range(from, from + pageSize - 1);
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     const rows = data ?? [];
     out.push(...rows);
     if (rows.length < pageSize) break;
@@ -224,18 +225,19 @@ export const createExamFromUploads = createServerFn({ method: "POST" })
     // here, as one JSON blob. The original files never reach the server.
     const content = data.get("content");
     if (!(content instanceof Blob) || content.size === 0) {
-      throw new Error("Add at least one PDF or PowerPoint file.");
+      throw new AppError("Add at least one PDF or PowerPoint file.", "validation");
     }
     if (content.size > MAX_CONTENT_BYTES) {
-      throw new Error(
+      throw new AppError(
         "Your files contain more text than one exam can cover. Remove a file or two and try again.",
+        "payload_too_large",
       );
     }
     let raw: unknown;
     try {
       raw = JSON.parse(await content.text());
     } catch {
-      throw new Error("Your material couldn’t be read. Please try again.");
+      throw new AppError("Your material couldn’t be read. Please try again.", "validation");
     }
     const { units, sourceDocuments, warnings } = parseUploadedContent(raw);
 
@@ -255,7 +257,7 @@ export const createExamFromUploads = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (examError || !exam) throw new Error(examError?.message ?? "The exam could not be created.");
+    if (examError || !exam) throw dbError(examError, "The exam could not be created.");
 
     const { error: jobError } = await db.from("exam_generation_jobs").insert({
       exam_id: exam.id,
@@ -276,7 +278,7 @@ export const createExamFromUploads = createServerFn({ method: "POST" })
     });
     if (jobError) {
       await db.from("exams").delete().eq("id", exam.id);
-      throw new Error(jobError.message);
+      throw dbError(jobError);
     }
     return { examId: exam.id };
   });
@@ -314,10 +316,15 @@ export const retryExam = createServerFn({ method: "POST" })
       .eq("exam_id", data.examId)
       .eq("student_id", student)
       .maybeSingle();
-    if (!job) throw new Error("This exam can’t be retried — please upload your notes again.");
+    if (!job)
+      throw new AppError(
+        "This exam can’t be retried — please upload your notes again.",
+        "conflict",
+      );
     if (!job.extracted_content) {
-      throw new Error(
+      throw new AppError(
         "The source text was already cleared. Please upload your notes again to regenerate.",
+        "conflict",
       );
     }
     const { count } = await db
@@ -380,7 +387,7 @@ async function getOrCreateAttempt(db: any, examId: string, student: string) {
     .insert({ exam_id: examId, student_id: student })
     .select("id,status,current_index")
     .single();
-  if (error || !created) throw new Error(error?.message ?? "The attempt could not be started.");
+  if (error || !created) throw dbError(error, "The attempt could not be started.");
   return created;
 }
 
@@ -391,8 +398,9 @@ export const startOrResumeAttempt = createServerFn({ method: "POST" })
     const db = await adminDb();
     const student = studentId(context);
     const exam = await ownedExam(db, data.examId, student, "id,title,status,question_count");
-    if (exam.status === "generating") throw new Error("This exam is still being generated.");
-    if (exam.status === "failed") throw new Error("This exam failed to generate.");
+    if (exam.status === "generating")
+      throw new AppError("This exam is still being generated.", "conflict");
+    if (exam.status === "failed") throw new AppError("This exam failed to generate.", "conflict");
 
     const attempt = await getOrCreateAttempt(db, data.examId, student);
     const questionRows = await selectAll(() =>
@@ -449,8 +457,8 @@ async function loadAttempt(db: any, examId: string, student: string) {
     .eq("exam_id", examId)
     .eq("student_id", student)
     .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) throw new Error("No attempt in progress for this exam.");
+  if (error) throw dbError(error);
+  if (!data) throw new AppError("No attempt in progress for this exam.", "not_found");
   return data;
 }
 
@@ -487,7 +495,7 @@ async function upsertAnswer(
   const { error } = await db
     .from("exam_answers")
     .upsert(row, { onConflict: "attempt_id,question_id" });
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 }
 
 export const saveAnswer = createServerFn({ method: "POST" })
@@ -508,7 +516,8 @@ export const saveAnswer = createServerFn({ method: "POST" })
     const student = studentId(context);
     await ownedExam(db, data.examId, student, "id");
     const attempt = await loadAttempt(db, data.examId, student);
-    if (attempt.status === "submitted") throw new Error("This exam has already been submitted.");
+    if (attempt.status === "submitted")
+      throw new AppError("This exam has already been submitted.", "conflict");
 
     const { data: question } = await db
       .from("exam_questions")
@@ -516,7 +525,7 @@ export const saveAnswer = createServerFn({ method: "POST" })
       .eq("id", data.questionId)
       .eq("exam_id", data.examId)
       .maybeSingle();
-    if (!question) throw new Error("Question not found.");
+    if (!question) throw new AppError("Question not found.", "not_found");
 
     const patch: any = {};
     if (data.selectedOption !== undefined) {
@@ -726,7 +735,8 @@ export const getExamReview = createServerFn({ method: "GET" })
       "id,title,status,question_count,source_documents,coverage_summary,focus_areas,generation_error,created_at,completed_at",
     );
     const attempt = await loadAttempt(db, data.examId, student);
-    if (attempt.status !== "submitted") throw new Error("Submit the exam to see your review.");
+    if (attempt.status !== "submitted")
+      throw new AppError("Submit the exam to see your review.", "conflict");
 
     const questionRows = await selectAll(() =>
       db.from("exam_questions").select("*").eq("exam_id", data.examId).order("position"),
@@ -797,7 +807,7 @@ export const gradeWrittenAnswer = createServerFn({ method: "POST" })
       await ownedExam(db, data.examId, student, "id");
       const attempt = await loadAttempt(db, data.examId, student);
       if (attempt.status !== "submitted")
-        throw new Error("Grading is available after you submit the exam.");
+        throw new AppError("Grading is available after you submit the exam.", "conflict");
 
       const { data: question } = await db
         .from("exam_questions")
@@ -806,8 +816,9 @@ export const gradeWrittenAnswer = createServerFn({ method: "POST" })
         .eq("exam_id", data.examId)
         .maybeSingle();
       if (!question || question.type === "mcq")
-        throw new Error("This question can’t be AI-graded.");
-      if (!question.model_answer) throw new Error("No model answer is available for grading.");
+        throw new AppError("This question can’t be AI-graded.", "validation");
+      if (!question.model_answer)
+        throw new AppError("No model answer is available for grading.", "validation");
 
       const { data: answer } = await db
         .from("exam_answers")
@@ -815,7 +826,8 @@ export const gradeWrittenAnswer = createServerFn({ method: "POST" })
         .eq("attempt_id", attempt.id)
         .eq("question_id", data.questionId)
         .maybeSingle();
-      if (!answer?.response_text?.trim()) throw new Error("There’s no written answer to grade.");
+      if (!answer?.response_text?.trim())
+        throw new AppError("There’s no written answer to grade.", "validation");
 
       const { generateOpenAIJson } = await import("@/lib/openai.server");
       const { buildGradingPrompt, writtenGradeSchema, EXAM_SYSTEM_PROMPT } =
@@ -928,7 +940,7 @@ export const addExamQuestionToDeck = createServerFn({ method: "POST" })
         .eq("id", data.questionId)
         .eq("exam_id", data.examId)
         .maybeSingle();
-      if (!question) throw new Error("Question not found.");
+      if (!question) throw new AppError("Question not found.", "not_found");
 
       // Resolve (or create) a student-owned deck.
       let deckId: string;
@@ -940,7 +952,7 @@ export const addExamQuestionToDeck = createServerFn({ method: "POST" })
           .eq("id", data.deckId)
           .maybeSingle();
         if (!deck || deck.is_official || deck.owner_student_id !== student) {
-          throw new Error("You can only add cards to your own decks.");
+          throw new AppError("You can only add cards to your own decks.", "forbidden");
         }
         deckId = deck.id;
         deckTitle = deck.title;
@@ -957,7 +969,7 @@ export const addExamQuestionToDeck = createServerFn({ method: "POST" })
           })
           .select("id,title")
           .single();
-        if (error || !deck) throw new Error(error?.message ?? "The deck could not be created.");
+        if (error || !deck) throw dbError(error, "The deck could not be created.");
         deckId = deck.id;
         deckTitle = deck.title;
       }
@@ -1002,7 +1014,7 @@ export const addExamQuestionToDeck = createServerFn({ method: "POST" })
           .insert({ deck_id: deckId, type: "basic", front, back, position: (count ?? 0) + 1 })
           .select("id")
           .single();
-        if (error || !card) throw new Error(error?.message ?? "The flashcard could not be saved.");
+        if (error || !card) throw dbError(error, "The flashcard could not be saved.");
         flashcardId = card.id;
       }
 
@@ -1012,7 +1024,7 @@ export const addExamQuestionToDeck = createServerFn({ method: "POST" })
         deck_id: deckId,
         flashcard_id: flashcardId,
       });
-      if (linkError && !linkError.message.includes("duplicate")) throw new Error(linkError.message);
+      if (linkError && !linkError.message.includes("duplicate")) throw dbError(linkError);
 
       return { deckId, deckTitle, alreadySaved: false, flashcardId };
     },

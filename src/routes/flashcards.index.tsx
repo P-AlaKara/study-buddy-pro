@@ -12,6 +12,10 @@ import {
   saveDeck as saveDeckFn,
   createDeck as createDeckFn,
 } from "@/lib/flashcards.functions";
+import { InlineError } from "@/components/errors/inline-error";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
+import { handleError, notify } from "@/lib/notify";
 
 export const Route = createFileRoute("/flashcards/")({
   // `?tab=mine` opens straight onto the student's own decks (home page shortcut).
@@ -50,16 +54,23 @@ function DeckBrowser() {
   const [tab, setTab] = useState<Tab>(search.tab ?? "official");
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ title: "", subject: "", description: "" });
+  const [loadError, setLoadError] = useState("");
 
   async function load() {
-    const d = await fetchDecks();
-    setDecks(d);
-    if (!student) return;
-    const { counts, saved: savedIds, due: dueCount, suggestions } = await getFlashcardsIndex();
-    setCounts(counts);
-    setSaved(new Set(savedIds));
-    setDue(dueCount);
-    setSugg(suggestions);
+    try {
+      const d = await fetchDecks();
+      setDecks(d);
+      setLoadError("");
+      if (!student) return;
+      const { counts, saved: savedIds, due: dueCount, suggestions } = await getFlashcardsIndex();
+      setCounts(counts);
+      setSaved(new Set(savedIds));
+      setDue(dueCount);
+      setSugg(suggestions);
+    } catch (e) {
+      logProblem("Flashcards: load decks", e);
+      setLoadError(userMessage(e, "We couldn't load your decks."));
+    }
   }
   useEffect(() => {
     load();
@@ -72,17 +83,40 @@ function DeckBrowser() {
     if (willSave) s.add(id);
     else s.delete(id);
     setSaved(s);
-    await saveDeckFn({ data: { deckId: id, save: willSave } });
+    try {
+      await saveDeckFn({ data: { deckId: id, save: willSave } });
+    } catch (e) {
+      // Undo the optimistic change so the heart reflects what was saved.
+      setSaved((current) => {
+        const next = new Set(current);
+        if (willSave) next.delete(id);
+        else next.add(id);
+        return next;
+      });
+      handleError(e, {
+        scope: "Flashcards: save deck",
+        fallback: willSave ? "We couldn't save this deck." : "We couldn't remove this deck.",
+      });
+    }
   }
   async function create() {
     if (!student || form.title.trim().length < 2) return;
-    await createDeckFn({
-      data: {
-        title: form.title.trim(),
-        subject: form.subject.trim() || undefined,
-        description: form.description.trim() || undefined,
-      },
-    });
+    try {
+      await createDeckFn({
+        data: {
+          title: form.title.trim(),
+          subject: form.subject.trim() || undefined,
+          description: form.description.trim() || undefined,
+        },
+      });
+    } catch (e) {
+      handleError(e, {
+        scope: "Flashcards: create deck",
+        fallback: "We couldn't create the deck.",
+      });
+      return;
+    }
+    notify.success("Deck created.");
     setForm({ title: "", subject: "", description: "" });
     setCreating(false);
     setTab("mine");
@@ -207,7 +241,9 @@ function DeckBrowser() {
         </div>
       )}
 
-      {shown.length ? (
+      {loadError && !decks.length ? (
+        <InlineError message={loadError} onRetry={() => void load()} />
+      ) : shown.length ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((d) => (
             <div key={d.id} className="clay-card flex items-center gap-4 bg-card p-4 pr-5">

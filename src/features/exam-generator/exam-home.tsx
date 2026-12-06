@@ -17,6 +17,8 @@ import { logProblem } from "@/lib/log-problem";
 import { Chip, PageEyebrow } from "./ui";
 import { deleteExam, listExams } from "./exam-generator.functions";
 import type { ExamListItem } from "./types";
+import { userMessage } from "@/lib/errors/classify";
+import { handleError } from "@/lib/notify";
 
 const STEP_CARDS = [
   {
@@ -51,7 +53,7 @@ export function ExamHome() {
       setError("");
     } catch (err) {
       logProblem("Exam Generator library", err);
-      setError(err instanceof Error ? err.message : "Your exams could not be loaded.");
+      setError(userMessage(err, "Your exams could not be loaded."));
     } finally {
       setLoading(false);
     }
@@ -91,7 +93,10 @@ export function ExamHome() {
     try {
       await deleteExam({ data: { examId: exam.id } });
     } catch (err) {
-      logProblem("Delete exam", err);
+      handleError(err, {
+        scope: "Exam library: delete exam",
+        fallback: "We couldn't delete that exam.",
+      });
       void load();
     }
   };

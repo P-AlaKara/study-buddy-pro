@@ -8,6 +8,7 @@
 // based on, so two editors cannot silently overwrite each other.
 import type { MedicalCase } from "@/features/case-challenge/schema";
 import { checkCaseShape, inspectCase, nextSlug } from "@/features/case-studio/drafts";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 export const CASE_IMAGES_BUCKET = "case-images";
 export const CASE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
@@ -37,7 +38,7 @@ async function db(): Promise<UntypedClient> {
 }
 
 function fail(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+  if (error) throw dbError(error);
 }
 
 /* ---- Students ------------------------------------------------------------ */
@@ -99,8 +100,10 @@ export function normalizeDefinition(
 ): MedicalCase {
   const problems = checkCaseShape(value);
   if (problems.length) {
-    throw new Error(
+    // Shown to content creators in the studio: the path points at the field to fix.
+    throw new AppError(
       `The case is not in the expected format: ${problems[0]!.path} ${problems[0]!.message}`,
+      "validation",
     );
   }
   const definition = structuredClone(value) as MedicalCase & { actions: Record<string, unknown>[] };
@@ -108,7 +111,7 @@ export function normalizeDefinition(
   definition.slug = row.slug;
   for (const action of definition.actions) delete action["isCritical"];
   if (JSON.stringify(definition).length > 2_000_000) {
-    throw new Error("The case is too large to save.");
+    throw new AppError("The case is too large to save.", "payload_too_large");
   }
   return definition;
 }

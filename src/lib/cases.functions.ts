@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import { CASE_COLUMNS, type CaseRow } from "./cases";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 // Cases are shared content, but all DB access is backend-mediated: the browser
 // can no longer read tables directly. Auth is required (the whole app is gated).
@@ -13,7 +14,7 @@ export const listCases = createServerFn({ method: "GET" })
       .from("cases")
       .select(CASE_COLUMNS)
       .order("is_weekly_challenge", { ascending: false });
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return (data ?? []) as unknown as CaseRow[];
   });
 
@@ -27,7 +28,7 @@ export const getCase = createServerFn({ method: "GET" })
       .select(CASE_COLUMNS)
       .eq("id", data.id)
       .single();
-    if (error) throw new Error(error.message);
+    if (error) throw dbError(error);
     return row as unknown as CaseRow;
   });
 
@@ -52,13 +53,15 @@ export const completeAttempt = createServerFn({ method: "POST" })
       .select("*")
       .eq("id", data.attemptId)
       .single();
-    if (error || !attempt) throw new Error("Attempt not found");
+    if (error) throw dbError(error, "We couldn't load this attempt.");
+    if (!attempt) throw new AppError("Attempt not found.", "not_found");
     const { data: c, error: ce } = await supabaseAdmin
       .from("cases")
       .select("*")
       .eq("id", attempt.case_id)
       .single();
-    if (ce || !c) throw new Error("Case not found");
+    if (ce) throw dbError(ce, "We couldn't load this case.");
+    if (!c) throw new AppError("Case not found.", "not_found");
     const key = c.answer_key as unknown as Key;
     const outcomes = c.outcomes as Record<string, string>;
 
@@ -126,7 +129,7 @@ export const completeAttempt = createServerFn({ method: "POST" })
           completed_at: new Date().toISOString(),
         })
         .eq("id", attempt.id);
-      if (ue) throw new Error(ue.message);
+      if (ue) throw dbError(ue);
 
       const { data: student } = await supabaseAdmin
         .from("students")

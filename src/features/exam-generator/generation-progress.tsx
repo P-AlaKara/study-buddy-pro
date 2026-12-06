@@ -8,6 +8,7 @@ import { logProblem } from "@/lib/log-problem";
 import { Bar, Chip, PageEyebrow, Stepper } from "./ui";
 import { advanceExamGeneration, getGenerationProgress } from "./exam-generator.functions";
 import type { GenerationProgress as Progress } from "./types";
+import { userMessage } from "@/lib/errors/classify";
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
@@ -55,9 +56,7 @@ export function GenerationProgress({
           consecutiveErrors += 1;
           logProblem("Advance exam generation", err);
           if (consecutiveErrors >= 4) {
-            setError(
-              err instanceof Error ? err.message : "Generation hit a snag. You can retry below.",
-            );
+            setError(userMessage(err, "Generation hit a snag. You can retry below."));
             return;
           }
           await delay(1200 * consecutiveErrors);

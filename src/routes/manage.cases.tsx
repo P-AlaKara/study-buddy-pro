@@ -4,6 +4,7 @@ import { z } from "zod";
 import { StudyApp } from "@/components/study-app";
 import { CaseStudioScreen } from "@/features/case-studio/components/case-studio-screen";
 import { getCaseStudioAccess } from "@/features/case-studio/access.functions";
+import { logError } from "@/lib/errors/log";
 
 /**
  * Content-creator workspace for the clinical case bank. The root route already
@@ -26,7 +27,8 @@ export const Route = createFileRoute("/manage/cases")({
     let canManageCases = false;
     try {
       canManageCases = (await getCaseStudioAccess()).allowed;
-    } catch {
+    } catch (error) {
+      logError({ scope: "Case studio: access check", error });
       canManageCases = false;
     }
     return { canManageCases };

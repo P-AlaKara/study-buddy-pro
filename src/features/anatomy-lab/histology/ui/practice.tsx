@@ -32,6 +32,7 @@ import { Brand, useAttempts, useIsMobile, useReducedMotion } from "./workspace";
 import "../../anatomy-lab.css";
 import "../../pathways/ui/pathways.css";
 import "./histology.css";
+import { AppErrorBoundary } from "@/components/errors/error-boundary";
 
 type Template = MicroscopyActivityDef["template"];
 
@@ -413,30 +414,36 @@ function PracticeItem(p: {
       }
     >
       {specimen ? (
-        <MicroscopeViewer
-          ref={viewer}
-          specimenId={specimen.id}
-          derivatives={derivativesOf(specimen)}
-          alt={policy.names ? `Micrograph: ${specimen.title}` : "Unlabelled micrograph"}
-          regions={av?.regions ?? []}
-          selectMode={av?.selectMode ?? "none"}
-          pointMarker={av?.pointMarker ?? null}
-          pointTone={av?.pointTone ?? "pending"}
-          insets={insets}
-          reducedMotion={p.reducedMotion}
-          onPointSelect={(pt) =>
-            act({ type: "respond", response: { kind: "point", x: pt.x, y: pt.y } })
-          }
-          onAnnotationSelect={(id) => {
-            if (!id) return;
-            if (def.template === "label_micrograph" && pendingTerm) {
-              placePendingTerm(def, attempt, act, id, pendingTerm);
-              setPendingTerm(null);
-            } else if (def.template === "spot_the_error") toggleClaim(def, attempt, act, id);
-            else if (def.template === "identify_image_region")
-              act({ type: "respond", response: { kind: "region", id } });
-          }}
-        />
+        <AppErrorBoundary
+          scope="Histology: microscope viewer"
+          title="This micrograph couldn't be shown"
+          resetKeys={[specimen.id]}
+        >
+          <MicroscopeViewer
+            ref={viewer}
+            specimenId={specimen.id}
+            derivatives={derivativesOf(specimen)}
+            alt={policy.names ? `Micrograph: ${specimen.title}` : "Unlabelled micrograph"}
+            regions={av?.regions ?? []}
+            selectMode={av?.selectMode ?? "none"}
+            pointMarker={av?.pointMarker ?? null}
+            pointTone={av?.pointTone ?? "pending"}
+            insets={insets}
+            reducedMotion={p.reducedMotion}
+            onPointSelect={(pt) =>
+              act({ type: "respond", response: { kind: "point", x: pt.x, y: pt.y } })
+            }
+            onAnnotationSelect={(id) => {
+              if (!id) return;
+              if (def.template === "label_micrograph" && pendingTerm) {
+                placePendingTerm(def, attempt, act, id, pendingTerm);
+                setPendingTerm(null);
+              } else if (def.template === "spot_the_error") toggleClaim(def, attempt, act, id);
+              else if (def.template === "identify_image_region")
+                act({ type: "respond", response: { kind: "region", id } });
+            }}
+          />
+        </AppErrorBoundary>
       ) : (
         <div className="hl-center" style={{ paddingRight: insets.right }}>
           <p className="hl-text" style={{ marginTop: 80 }}>

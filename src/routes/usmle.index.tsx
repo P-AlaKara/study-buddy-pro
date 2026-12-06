@@ -32,6 +32,10 @@ import {
   type ClassAnnouncement,
   type UsmleMessage,
 } from "@/features/usmle/usmle.functions";
+import { InlineError } from "@/components/errors/inline-error";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
+import { handleError } from "@/lib/notify";
 
 export const Route = createFileRoute("/usmle/")({
   head: () => ({
@@ -79,16 +83,26 @@ function StudentDiscovery() {
   const [announcements, setAnnouncements] = useState<ClassAnnouncement[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoading(true);
+    setLoadError("");
     Promise.all([listCoaches(), getStudentHome()])
       .then(([cs, home]) => {
         setCoaches(cs);
         setEnrollments(home.enrollments);
         setAnnouncements(home.announcements);
       })
+      .catch((e) => {
+        logProblem("USMLE: load coaches", e);
+        setLoadError(userMessage(e, "We couldn't load coaches right now."));
+      })
       .finally(() => setLoading(false));
   }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const term = query.trim().toLowerCase();
   const filtered = term
@@ -211,6 +225,8 @@ function StudentDiscovery() {
         </div>
         {loading ? (
           <div className="mt-4 clay-card h-40 w-full animate-pulse bg-mint-soft" />
+        ) : loadError ? (
+          <InlineError className="mt-4" message={loadError} onRetry={load} />
         ) : filtered.length ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((c) => (
@@ -302,12 +318,46 @@ type CoachTab = "classes" | "messages" | "profile";
 function CoachDashboardView() {
   const [data, setData] = useState<CoachDashboard | null>(null);
   const [tab, setTab] = useState<CoachTab>("classes");
+  const [loadError, setLoadError] = useState("");
+  const hasData = useRef(false);
 
-  const load = useCallback(() => getCoachDashboard().then(setData), []);
+  const load = useCallback(
+    () =>
+      getCoachDashboard()
+        .then((dashboard) => {
+          hasData.current = true;
+          setData(dashboard);
+          setLoadError("");
+        })
+        .catch((e) => {
+          // After a failed refresh keep the last good dashboard and toast;
+          // with nothing on screen yet, show the inline error instead.
+          if (hasData.current) {
+            handleError(e, {
+              scope: "USMLE: refresh coach dashboard",
+              fallback: "We couldn't refresh your dashboard.",
+            });
+          } else {
+            logProblem("USMLE: load coach dashboard", e);
+            setLoadError(userMessage(e, "We couldn't load your dashboard."));
+          }
+        }),
+    [],
+  );
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
+  if (!data && loadError)
+    return (
+      <InlineError
+        message={loadError}
+        onRetry={() => {
+          setLoadError("");
+          void load();
+        }}
+      />
+    );
   if (!data) return <div className="clay-card h-48 w-full animate-pulse bg-mint-soft" />;
 
   const totalStudents = new Set(data.classes.flatMap((c) => c.enrollments.map((e) => e.student_id)))
@@ -389,23 +439,42 @@ function CoachClasses({ data, reload }: { data: CoachDashboard; reload: () => Pr
       setCreating(false);
       await reload();
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Could not create class.");
+      handleError(e, { scope: "USMLE: create class", fallback: "We couldn't create the class." });
     }
   }
   async function remove(classId: string) {
-    await deleteClass({ data: { classId } });
-    await reload();
+    try {
+      await deleteClass({ data: { classId } });
+      await reload();
+    } catch (e) {
+      handleError(e, { scope: "USMLE: delete class", fallback: "We couldn't delete the class." });
+    }
   }
   async function toggleOpen(classId: string, isOpen: boolean) {
-    await updateClass({ data: { classId, is_open: !isOpen } });
-    await reload();
+    try {
+      await updateClass({ data: { classId, is_open: !isOpen } });
+      await reload();
+    } catch (e) {
+      handleError(e, {
+        scope: "USMLE: toggle enrollment",
+        fallback: "We couldn't update the class.",
+        retry: () => void toggleOpen(classId, isOpen),
+      });
+    }
   }
   async function broadcast(classId: string) {
     const body = (announce[classId] ?? "").trim();
     if (!body) return;
-    await sendAnnouncement({ data: { classId, body } });
-    setAnnounce((p) => ({ ...p, [classId]: "" }));
-    setMsg("Announcement sent to all enrolled students.");
+    try {
+      await sendAnnouncement({ data: { classId, body } });
+      setAnnounce((p) => ({ ...p, [classId]: "" }));
+      setMsg("Announcement sent to all enrolled students.");
+    } catch (e) {
+      handleError(e, {
+        scope: "USMLE: send announcement",
+        fallback: "Your announcement wasn't sent. Please try again.",
+      });
+    }
   }
 
   return (
@@ -612,10 +681,23 @@ function dedupeStudents(data: CoachDashboard): { student_id: string; name: strin
 function CoachThread({ studentId, studentName }: { studentId: string; studentName: string }) {
   const [msgs, setMsgs] = useState<UsmleMessage[]>([]);
   const [text, setText] = useState("");
+  const [stale, setStale] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
+  // Polled every 5s: a failure is logged once and shown as a quiet hint,
+  // never a toast per attempt.
   const load = useCallback(() => {
-    getCoachThread({ data: { studentId } }).then(setMsgs);
+    getCoachThread({ data: { studentId } })
+      .then((rows) => {
+        setMsgs(rows);
+        setStale(false);
+      })
+      .catch((e) => {
+        setStale((was) => {
+          if (!was) logProblem("USMLE: refresh coach thread", e);
+          return true;
+        });
+      });
   }, [studentId]);
   useEffect(() => {
     load();
@@ -628,14 +710,28 @@ function CoachThread({ studentId, studentName }: { studentId: string; studentNam
 
   async function send() {
     if (!text.trim()) return;
-    const row = await sendCoachMessage({ data: { studentId, body: text.trim() } });
-    if (row) setMsgs((p) => (p.some((x) => x.id === row.id) ? p : [...p, row]));
-    setText("");
+    try {
+      const row = await sendCoachMessage({ data: { studentId, body: text.trim() } });
+      if (row) setMsgs((p) => (p.some((x) => x.id === row.id) ? p : [...p, row]));
+      setText("");
+    } catch (e) {
+      // The draft is kept so nothing typed is lost.
+      handleError(e, {
+        scope: "USMLE: send coach message",
+        fallback: "Your message wasn't sent. Please try again.",
+        retry: () => void send(),
+      });
+    }
   }
 
   return (
     <div className="clay-card flex flex-col bg-card p-4">
       <p className="font-display text-lg font-black">{studentName}</p>
+      {stale && (
+        <p role="status" className="mt-1 text-xs font-bold text-muted-foreground">
+          Messages couldn't refresh. We'll keep trying.
+        </p>
+      )}
       <MessageList msgs={msgs} mine="coach" endRef={endRef} />
       <MessageComposer text={text} setText={setText} onSend={send} />
     </div>
@@ -660,6 +756,20 @@ function CoachProfileEditor({
   const [saved, setSaved] = useState(false);
 
   async function save() {
+    try {
+      await saveProfile();
+      setSaved(true);
+      await reload();
+      window.setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      handleError(e, {
+        scope: "USMLE: save coach profile",
+        fallback: "We couldn't save your profile.",
+      });
+    }
+  }
+
+  async function saveProfile() {
     await updateCoachProfile({
       data: {
         name: form.name.trim(),
@@ -674,9 +784,6 @@ function CoachProfileEditor({
           .slice(0, 30),
       },
     });
-    setSaved(true);
-    await reload();
-    window.setTimeout(() => setSaved(false), 2000);
   }
 
   return (

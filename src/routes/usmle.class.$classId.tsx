@@ -10,6 +10,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getClassDetail, type ClassDetail } from "@/features/usmle/usmle.functions";
+import { InlineError } from "@/components/errors/inline-error";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 
 export const Route = createFileRoute("/usmle/class/$classId")({
   head: () => ({
@@ -38,7 +41,10 @@ function ClassDetailPage() {
   const load = useCallback(() => {
     getClassDetail({ data: { classId } })
       .then(setData)
-      .catch((e) => setErr(e instanceof Error ? e.message : "Could not load this class."));
+      .catch((e) => {
+        logProblem("USMLE: load class", e, { classId });
+        setErr(userMessage(e, "We couldn't load this class."));
+      });
   }, [classId]);
   useEffect(() => {
     load();
@@ -48,7 +54,13 @@ function ClassDetailPage() {
     return (
       <div className="space-y-4">
         <BackLink />
-        <p className="clay-card bg-card p-6 text-sm font-bold">{err}</p>
+        <InlineError
+          message={err}
+          onRetry={() => {
+            setErr("");
+            load();
+          }}
+        />
       </div>
     );
   if (!data) return <div className="clay-card h-48 w-full animate-pulse bg-mint-soft" />;

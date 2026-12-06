@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
+import { AppError } from "@/lib/errors/app-error";
 
 // Minimal signup surface (data minimization): email + password only, with an
 // optional display name. The account role (student or coach) is chosen at
@@ -56,7 +57,7 @@ export const signUp = createServerFn({ method: "POST" })
       return { id: userId, email, profileId, role };
     } catch (error) {
       if (error instanceof EmailAlreadyRegisteredError) {
-        throw new Error("That email is already registered. Try signing in instead.");
+        throw new AppError("That email is already registered. Try signing in instead.", "conflict");
       }
       throw error;
     }
@@ -82,11 +83,12 @@ export const signIn = createServerFn({ method: "POST" })
         );
 
     if (!user || !ok) {
-      throw new Error("Incorrect email or password.");
+      throw new AppError("Incorrect email or password.", "validation", { status: 401 });
     }
 
     const profileId = await getProfileIdForUser(user.id, user.role);
-    if (!profileId) throw new Error("Your account has no profile. Contact support.");
+    if (!profileId)
+      throw new AppError("Your account has no profile. Contact support.", "not_found");
 
     await startSession({ userId: user.id, profileId, role: user.role });
     return { id: user.id, email: user.email, profileId, role: user.role };
@@ -105,7 +107,7 @@ export const getCurrentUser = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<CurrentUserPayload> => {
     const { getUserById } = await import("@/server/auth/users.server");
     const user = await getUserById(context.userId);
-    if (!user) throw new Error("Account not found.");
+    if (!user) throw new AppError("Account not found.", "unauthenticated");
     return { id: user.id, email: user.email, profileId: context.profileId, role: user.role };
   });
 

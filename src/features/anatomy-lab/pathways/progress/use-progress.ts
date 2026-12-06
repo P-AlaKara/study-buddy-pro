@@ -3,6 +3,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { loadPathwayProgress, savePathwayProgress } from "./progress.functions";
 import type { PathwayProgress } from "./model";
 import { ProgressStore } from "./store";
+import { reportBackgroundError } from "@/lib/notify";
 
 let store: ProgressStore | null = null;
 
@@ -15,6 +16,10 @@ export function getProgressStore(): ProgressStore {
         savePathwayProgress({ data: { pathwayId, progress } }) as Promise<{
           progress: PathwayProgress;
         }>,
+      // The store shows its own "saved on this device" status; this logs why
+      // and surfaces a session expiry.
+      onError: (operation, error) =>
+        reportBackgroundError(error, `Anatomy pathways: ${operation} progress`),
     });
   return store;
 }

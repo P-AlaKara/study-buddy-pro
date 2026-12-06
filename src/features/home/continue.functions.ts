@@ -17,6 +17,7 @@ import {
   type ContinueItem,
 } from "./continue-activity";
 import { weekStartUtc } from "./week-activity";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 // Enough recent rows per source to fill the list after invalid ones are dropped.
 const ROWS_PER_SOURCE = 10;
@@ -27,7 +28,7 @@ async function adminDb() {
 }
 
 function must<T>(result: { data: T; error: unknown }): T {
-  if (result.error) throw new Error("query failed");
+  if (result.error) throw dbError(result.error);
   return result.data;
 }
 
@@ -175,7 +176,7 @@ export const getContinueActivity = createServerFn({ method: "GET" })
       .filter((_, i) => results[i]!.status === "rejected")
       .map((s) => s.label);
     if (unavailable.length === sources.length) {
-      throw new Error("Your recent activity could not be loaded.");
+      throw new AppError("Your recent activity could not be loaded.", "unknown");
     }
     const items = selectContinueItems(
       results.flatMap((r) => (r.status === "fulfilled" ? r.value : [])),

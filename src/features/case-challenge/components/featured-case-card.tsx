@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { CaseSummary } from "../case-summary";
 import { getFeaturedCase } from "../cases.functions";
 import { PatientAvatar } from "./patient-avatar";
+import { logProblem } from "@/lib/log-problem";
 
 const AVATAR_SIZE = "!w-14 sm:!w-20 lg:!w-24";
 
@@ -18,7 +19,11 @@ export function FeaturedCaseCard() {
     let cancelled = false;
     getFeaturedCase()
       .then((summary) => !cancelled && setFeatured(summary))
-      .catch(() => !cancelled && setFeatured(null));
+      .catch((error) => {
+        // The card is optional: hide it rather than show an error on the home page.
+        logProblem("Home: featured case", error);
+        if (!cancelled) setFeatured(null);
+      });
     return () => {
       cancelled = true;
     };

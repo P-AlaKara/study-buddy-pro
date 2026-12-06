@@ -22,6 +22,10 @@ import {
   type CoachPublic,
   type UsmleMessage,
 } from "@/features/usmle/usmle.functions";
+import { InlineError } from "@/components/errors/inline-error";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
+import { handleError, notify } from "@/lib/notify";
 
 export const Route = createFileRoute("/usmle/$coachId")({
   head: () => ({
@@ -54,13 +58,25 @@ function CoachProfilePage() {
   const load = useCallback(() => {
     getCoachPublic({ data: { coachId } })
       .then(setData)
-      .catch((e) => setErr(e instanceof Error ? e.message : "Could not load coach."));
+      .catch((e) => {
+        logProblem("USMLE: load coach", e, { coachId });
+        setErr(userMessage(e, "We couldn't load this coach."));
+      });
   }, [coachId]);
   useEffect(() => {
     load();
   }, [load]);
 
-  if (err) return <p className="clay-card bg-card p-6 text-sm font-bold">{err}</p>;
+  if (err)
+    return (
+      <InlineError
+        message={err}
+        onRetry={() => {
+          setErr("");
+          load();
+        }}
+      />
+    );
   if (!data) return <div className="clay-card h-48 w-full animate-pulse bg-mint-soft" />;
 
   const { coach, rating, reviews, classes, myReview, canMessage } = data;
@@ -70,9 +86,15 @@ function CoachProfilePage() {
     try {
       if (enrolled) await unenroll({ data: { classId } });
       else await enrollInClass({ data: { classId } });
+      notify.success(enrolled ? "You've left the class." : "You're enrolled.");
       load();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not update enrollment.");
+      // A toast, not the page error state: the profile should stay visible.
+      handleError(e, {
+        scope: "USMLE: update enrollment",
+        fallback: "We couldn't update your enrollment.",
+        retry: () => void toggleEnroll(classId, enrolled),
+      });
     }
   }
 
@@ -276,7 +298,10 @@ function ReviewForm({
     setBusy(true);
     try {
       await leaveReview({ data: { coachId, rating, comment: comment.trim() || undefined } });
+      notify.success("Review saved.");
       onSaved();
+    } catch (e) {
+      handleError(e, { scope: "USMLE: leave review", fallback: "We couldn't save your review." });
     } finally {
       setBusy(false);
     }
@@ -317,10 +342,23 @@ function ReviewForm({
 function StudentThread({ coachId, coachName }: { coachId: string; coachName: string }) {
   const [msgs, setMsgs] = useState<UsmleMessage[]>([]);
   const [text, setText] = useState("");
+  const [stale, setStale] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
+  // Polled every 5s: a failure is logged once and shown as a quiet hint,
+  // never a toast per attempt.
   const load = useCallback(() => {
-    getStudentThread({ data: { coachId } }).then(setMsgs);
+    getStudentThread({ data: { coachId } })
+      .then((rows) => {
+        setMsgs(rows);
+        setStale(false);
+      })
+      .catch((e) => {
+        setStale((was) => {
+          if (!was) logProblem("USMLE: refresh student thread", e);
+          return true;
+        });
+      });
   }, [coachId]);
   useEffect(() => {
     load();
@@ -333,9 +371,18 @@ function StudentThread({ coachId, coachName }: { coachId: string; coachName: str
 
   async function send() {
     if (!text.trim()) return;
-    const row = await sendStudentMessage({ data: { coachId, body: text.trim() } });
-    if (row) setMsgs((p) => (p.some((x) => x.id === row.id) ? p : [...p, row]));
-    setText("");
+    try {
+      const row = await sendStudentMessage({ data: { coachId, body: text.trim() } });
+      if (row) setMsgs((p) => (p.some((x) => x.id === row.id) ? p : [...p, row]));
+      setText("");
+    } catch (e) {
+      // The draft is kept so nothing typed is lost.
+      handleError(e, {
+        scope: "USMLE: send message",
+        fallback: "Your message wasn't sent. Please try again.",
+        retry: () => void send(),
+      });
+    }
   }
 
   return (
@@ -343,6 +390,11 @@ function StudentThread({ coachId, coachName }: { coachId: string; coachName: str
       <p className="flex items-center gap-2 font-display text-lg font-black">
         <GraduationCap className="h-5 w-5" /> {coachName}
       </p>
+      {stale && (
+        <p role="status" className="mt-1 text-xs font-bold text-muted-foreground">
+          Messages couldn't refresh. We'll keep trying.
+        </p>
+      )}
       <MessageList msgs={msgs} mine="student" endRef={endRef} />
       <MessageComposer text={text} setText={setText} onSend={send} />
     </div>

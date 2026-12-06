@@ -39,6 +39,10 @@ import {
   type QuizMode,
   type Region,
 } from "@/lib/quiz";
+import { InlineError } from "@/components/errors/inline-error";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
+import { handleError, notify, reportBackgroundError } from "@/lib/notify";
 
 const search = z.object({
   mode: z.enum(["quick", "topic", "adaptive", "timed", "mistakes", "bookmarked"]).catch("quick"),
@@ -80,13 +84,26 @@ function Runner() {
   const [left, setLeft] = useState(0);
   const [sugg, setSugg] = useState<Record<string, Sugg>>({});
   const started = useRef(false);
+  const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     if (!student || started.current) return;
     started.current = true;
     (async () => {
-      const all = await fetchQuestions();
-      const { history, bookmarkedIds } = await getQuizHistory();
+      let all: Awaited<ReturnType<typeof fetchQuestions>>;
+      let history: Awaited<ReturnType<typeof getQuizHistory>>["history"];
+      let bookmarkedIds: string[];
+      try {
+        all = await fetchQuestions();
+        ({ history, bookmarkedIds } = await getQuizHistory());
+      } catch (error) {
+        logProblem("Quiz: load questions", error, { mode });
+        setLoadError(userMessage(error, "We couldn't load your quiz."));
+        started.current = false;
+        return;
+      }
+      setLoadError("");
       const bm = new Set(bookmarkedIds);
       setBookmarks(bm);
       let picked: Question[];
@@ -104,15 +121,21 @@ function Runner() {
       else picked = shuffle(all).slice(0, 10);
       setQuestions(picked);
       if (mode === "timed") setLeft(picked.length * 60);
-      const data = await createQuizSession({
-        data: {
-          mode,
-          questionIds: picked.map((q) => q.id),
-        },
-      });
-      if (data) setSessionId(data.id);
+      try {
+        const data = await createQuizSession({
+          data: {
+            mode,
+            questionIds: picked.map((q) => q.id),
+          },
+        });
+        if (data) setSessionId(data.id);
+      } catch (error) {
+        // The quiz still works; only the score won't be recorded.
+        reportBackgroundError(error, "Quiz: create session", { mode });
+        notify.warning("You can play, but this quiz's score won't be saved.");
+      }
     })();
-  }, [student, mode, subject]);
+  }, [student, mode, subject, loadAttempt]);
 
   useEffect(() => {
     if (mode !== "timed" || done || !questions) return;
@@ -139,7 +162,11 @@ function Runner() {
         q.id,
         `${q.topic}: ${q.question_text.length > 110 ? q.question_text.slice(0, 107) + "…" : q.question_text}`,
         `${q.key_concept} ${q.clinical_pearl}`,
-      );
+      ).catch((error) => {
+        // Optional extra: the answer is already recorded on screen.
+        reportBackgroundError(error, "Quiz: flashcard suggestion");
+        return null;
+      });
       if (s && s.status === "pending") setSugg((p) => ({ ...p, [q.id]: s as Sugg }));
     }
   }
@@ -149,10 +176,21 @@ function Runner() {
     const score = Math.round(
       (Object.values(recs).filter((r) => r.correct).length / Math.max(1, questions.length)) * 100,
     );
-    if (sessionId)
-      await finishQuizSession({
-        data: { sessionId, answers: recs, score },
-      });
+    if (!sessionId) return;
+    const save = async () => {
+      try {
+        await finishQuizSession({
+          data: { sessionId, answers: recs, score },
+        });
+      } catch (error) {
+        handleError(error, {
+          scope: "Quiz: save result",
+          fallback: "Your score couldn't be saved.",
+          retry: () => void save(),
+        });
+      }
+    };
+    await save();
   }
   function next() {
     if (!questions) return;
@@ -171,7 +209,21 @@ function Runner() {
     if (willBookmark) s.add(q.id);
     else s.delete(q.id);
     setBookmarks(s);
-    await toggleBookmarkFn({ data: { questionId: q.id, bookmark: willBookmark } });
+    const questionId = q.id;
+    try {
+      await toggleBookmarkFn({ data: { questionId, bookmark: willBookmark } });
+    } catch (error) {
+      setBookmarks((current) => {
+        const reverted = new Set(current);
+        if (willBookmark) reverted.delete(questionId);
+        else reverted.add(questionId);
+        return reverted;
+      });
+      handleError(error, {
+        scope: "Quiz: bookmark",
+        fallback: "We couldn't update that bookmark.",
+      });
+    }
   }
 
   const back = (
@@ -183,6 +235,19 @@ function Runner() {
     </Link>
   );
 
+  if (!questions && loadError)
+    return (
+      <div className="max-w-3xl space-y-4">
+        {back}
+        <InlineError
+          message={loadError}
+          onRetry={() => {
+            setLoadError("");
+            setLoadAttempt((n) => n + 1);
+          }}
+        />
+      </div>
+    );
   if (!questions)
     return (
       <div className="max-w-3xl space-y-4">

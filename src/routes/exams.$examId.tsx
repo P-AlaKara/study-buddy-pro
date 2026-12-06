@@ -13,6 +13,8 @@ import {
   deleteExam,
 } from "@/features/exam-generator/exam-generator.functions";
 import type { ExamOverview } from "@/features/exam-generator/types";
+import { userMessage } from "@/lib/errors/classify";
+import { handleError } from "@/lib/notify";
 
 const search = z.object({
   mode: z.enum(["take", "review"]).optional().catch(undefined),
@@ -38,7 +40,7 @@ function ExamDetailPage() {
       setError("");
     } catch (err) {
       logProblem("Exam overview", err);
-      setError(err instanceof Error ? err.message : "This exam could not be loaded.");
+      setError(userMessage(err, "This exam could not be loaded."));
     } finally {
       setLoading(false);
     }
@@ -56,7 +58,10 @@ function ExamDetailPage() {
       await retryExam({ data: { examId } });
       await refetch();
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "This exam can’t be retried.");
+      handleError(err, {
+        scope: "Exam: retry generation",
+        fallback: "This exam can’t be retried right now.",
+      });
     }
   };
   const remove = async () => {
@@ -65,7 +70,7 @@ function ExamDetailPage() {
       await deleteExam({ data: { examId } });
       await navigate({ to: "/exams" });
     } catch (err) {
-      logProblem("Delete exam", err);
+      handleError(err, { scope: "Exam: delete", fallback: "We couldn't delete this exam." });
     }
   };
 

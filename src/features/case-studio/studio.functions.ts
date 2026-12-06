@@ -3,6 +3,7 @@ import { setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import type { MedicalCase } from "@/features/case-challenge/schema";
+import { AppError } from "@/lib/errors/app-error";
 
 /*
  * Case studio operations on the shared case bank. Every call re-checks, on
@@ -27,7 +28,7 @@ async function requireContentCreator(userId: string): Promise<void> {
   const user = await getUserById(userId);
   if (!user || user.status !== "active" || !isContentCreator(user.email)) {
     setResponseStatus(403);
-    throw new Error("Only content creators can change cases.");
+    throw new AppError("Only content creators can change cases.", "forbidden");
   }
 }
 
@@ -94,12 +95,12 @@ export const reviseStudioCase = createServerFn({ method: "POST" })
     await requireContentCreator(context.userId);
     const store = await import("@/server/cases/case-store.server");
     const row = await store.getCaseRow(data.id);
-    if (!row) throw new Error("This case no longer exists.");
+    if (!row) throw new AppError("This case no longer exists.", "not_found");
     if (row.draft || !row.published) return toStudioCase(row);
     const result = await store.writeDraft(row.id, row.published, row.version, context.userId);
     if (result.status === "saved") return toStudioCase(result.row);
     const latest = result.row ?? (await store.getCaseRow(data.id));
-    if (!latest) throw new Error("This case no longer exists.");
+    if (!latest) throw new AppError("This case no longer exists.", "not_found");
     return toStudioCase(latest);
   });
 
@@ -185,12 +186,12 @@ export const createCaseImageUpload = createServerFn({ method: "POST" })
     await requireContentCreator(context.userId);
     const store = await import("@/server/cases/case-store.server");
     if (!(store.CASE_IMAGE_TYPES as readonly string[]).includes(data.contentType)) {
-      throw new Error("Use a JPEG, PNG, WebP or GIF image.");
+      throw new AppError("Use a JPEG, PNG, WebP or GIF image.", "validation");
     }
     if (data.size > store.CASE_IMAGE_MAX_BYTES) {
-      throw new Error("Images can be at most 10 MB.");
+      throw new AppError("Images can be at most 10 MB.", "payload_too_large");
     }
     if (!(await store.getCaseRow(data.caseId)))
-      throw new Error("Save the case before adding images.");
+      throw new AppError("Save the case before adding images.", "validation");
     return store.createImageUpload(data.caseId, data.fileName);
   });

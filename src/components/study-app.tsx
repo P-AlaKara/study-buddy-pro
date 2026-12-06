@@ -26,6 +26,7 @@ import { CelebrationLayer, ProgressDashboard, StudentUtilities } from "@/compone
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
 import { HomeDashboard } from "@/features/home/home-dashboard";
+import { handleError } from "@/lib/notify";
 
 type Student = Pick<
   Database["public"]["Tables"]["students"]["Row"],
@@ -116,7 +117,17 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
 
   const handleSignOut = async () => {
     setMenuOpen(false);
-    await signOut();
+    try {
+      await signOut();
+    } catch (error) {
+      // The session cookie is still set, so going to /login would bounce back.
+      handleError(error, {
+        scope: "Auth: sign out",
+        fallback: "We couldn't sign you out. Please try again.",
+        retry: () => void handleSignOut(),
+      });
+      return;
+    }
     await navigate({ to: "/login" });
   };
   return (

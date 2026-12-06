@@ -48,6 +48,7 @@ import {
   type OsceStation,
   type PatientExpression,
 } from "./schema";
+import { AppError, dbError } from "@/lib/errors/app-error";
 
 export type { OsceAiMutationResult } from "./ai/session-store.server";
 
@@ -112,7 +113,7 @@ const sessionMutationSchema = z.object({
 function replayImportedGuidedState(value: unknown, station: OsceStation): OsceState {
   const imported = parseState(value, station);
   if (imported.phase !== "room" || imported.status !== "active") {
-    throw new Error("Free-form can only start during an active consultation.");
+    throw new AppError("Free-form can only start during an active consultation.", "conflict");
   }
   let replayed = enterRoom(
     createInitialOsceState(
@@ -147,7 +148,7 @@ function replayImportedGuidedState(value: unknown, station: OsceStation): OsceSt
     station.clockSeconds - imported.remainingSeconds,
   );
   if (replayed.phase !== "room") {
-    throw new Error("The consultation ended before Free-form could start.");
+    throw new AppError("The consultation ended before Free-form could start.", "conflict");
   }
   return replayed;
 }
@@ -239,7 +240,7 @@ function interactionPrompt(station: OsceStation, context: unknown, studentInput:
 function interactionRowFromState(state: OsceState, interactionId: string) {
   const interaction = state.interactions.find((entry) => entry.id === interactionId);
   if (!interaction || interaction.source !== "free_form") {
-    throw new Error("The completed Free-form interaction could not be found.");
+    throw new AppError("The completed Free-form interaction could not be found.", "not_found");
   }
   return interaction;
 }
@@ -351,7 +352,7 @@ export const createOsceAiSession = createServerFn({ method: "POST" })
       })
       .select("id,revision")
       .single();
-    if (error || !inserted) throw new Error(error?.message ?? "The AI session could not start.");
+    if (error || !inserted) throw dbError(error, "The AI session could not start.");
 
     try {
       let sequence = 0;
@@ -402,7 +403,7 @@ export const createOsceAiSession = createServerFn({ method: "POST" })
         .delete()
         .eq("id", inserted.id)
         .eq("user_id", context.userId);
-      throw new Error("The Guided consultation history could not be imported.");
+      throw new AppError("The Guided consultation history could not be imported.", "unknown");
     }
     return { sessionId: inserted.id, revision: inserted.revision, state };
   });
@@ -510,7 +511,7 @@ export const submitOsceFreeFormInteraction = createServerFn({ method: "POST" })
           .from("osce_ai_interactions")
           .update({ status: "pending", error_code: null, student_text: data.studentInput })
           .eq("id", prior.id);
-        if (error) throw new Error("The Free-form input could not be queued.");
+        if (error) throw dbError(error, "The Free-form input could not be queued.");
       } else {
         const { error } = await db.from("osce_ai_interactions").insert({
           session_id: session.id,
@@ -522,7 +523,7 @@ export const submitOsceFreeFormInteraction = createServerFn({ method: "POST" })
           elapsed_second: data.elapsedSecond,
           status: "pending",
         });
-        if (error) throw new Error("The Free-form input could not be queued.");
+        if (error) throw dbError(error, "The Free-form input could not be queued.");
       }
       await reserveLlmCall(db, session, context.userId, "interaction");
       const consultation = await consultationContext(db, session.id, current);
@@ -644,7 +645,7 @@ export const requestOsceAiNudge = createServerFn({ method: "POST" })
         data.elapsedSecond,
       );
       if (!station.nudges[current.nudgesUsed.length]) {
-        throw new Error("No hints remaining for this attempt.");
+        throw new AppError("No hints remaining for this attempt.", "conflict");
       }
       // A grounded hint from the station content is both the model's focus and
       // the fallback; with nothing grounded and no model output, nothing is used.
@@ -654,8 +655,9 @@ export const requestOsceAiNudge = createServerFn({ method: "POST" })
         .sort((left, right) => right.weight - left.weight)
         .map((item) => item.label);
       if (!grounded && !openItems.length) {
-        throw new Error(
+        throw new AppError(
           "You've covered the key areas this station looks for. Consider summarising and closing.",
+          "conflict",
         );
       }
       let text = grounded?.text ?? null;
@@ -679,7 +681,7 @@ export const requestOsceAiNudge = createServerFn({ method: "POST" })
       } catch (error) {
         if (!text) throw error;
       }
-      if (!text) throw new Error("A hint isn't available right now.");
+      if (!text) throw new AppError("A hint isn't available right now.", "ai_unavailable");
       const state = requestContextualNudge(current, station, text, {
         cardId: grounded?.cardId ?? null,
       });
@@ -843,7 +845,7 @@ export const generateOsceAiFeedback = createServerFn({ method: "POST" })
     const station = stationForId(session.station_id);
     const state = parseState(session.engine_state, station);
     if (state.status !== "complete" || !state.finalResult) {
-      throw new Error("Complete the station before requesting final feedback.");
+      throw new AppError("Complete the station before requesting final feedback.", "conflict");
     }
     await acquireRequestLock(db, session, context.userId, data.clientRequestId, session.revision);
     await db
@@ -953,8 +955,9 @@ export const answerOsceAiExaminerFreeText = createServerFn({ method: "POST" })
     const station = stationForId(session.station_id);
     const current = parseState(session.engine_state, station);
     const question = station.examinerQuestions.find((item) => item.id === data.questionId);
-    if (!question) throw new Error("Unknown examiner question.");
-    if (current.phase !== "examiner_questions") throw new Error("The viva is not active.");
+    if (!question) throw new AppError("Unknown examiner question.", "not_found");
+    if (current.phase !== "examiner_questions")
+      throw new AppError("The viva is not active.", "conflict");
     await reserveLlmCall(db, session, context.userId, "viva");
     const grade = await gradeVivaWithAi({
       stationTitle: station.title,

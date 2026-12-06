@@ -26,6 +26,7 @@ import {
   type QuizMode,
 } from "@/lib/quiz";
 import { getQuizHistory } from "@/lib/quiz.functions";
+import { handleError, reportBackgroundError } from "@/lib/notify";
 
 export const Route = createFileRoute("/quiz/")({
   head: () => ({
@@ -73,19 +74,29 @@ function QuizHome() {
   const [subject, setSubject] = useState("");
 
   useEffect(() => {
-    fetchQuestions().then(setQs);
+    fetchQuestions()
+      .then(setQs)
+      .catch((error) =>
+        handleError(error, {
+          scope: "Quiz: load questions",
+          fallback: "We couldn't load the question bank.",
+        }),
+      );
   }, []);
   useEffect(() => {
     if (!student || !qs.length) return;
-    getQuizHistory().then(({ history: hist, bookmarkedIds }) => {
-      setAcc(topicAccuracy(qs, hist));
-      const wrong = new Set<string>();
-      const right = new Set<string>();
-      hist.forEach((h) =>
-        Object.entries(h.answers ?? {}).forEach(([id, r]) => (r.correct ? right : wrong).add(id)),
-      );
-      setCounts({ mistakes: wrong.size, bookmarked: bookmarkedIds.length });
-    });
+    getQuizHistory()
+      .then(({ history: hist, bookmarkedIds }) => {
+        setAcc(topicAccuracy(qs, hist));
+        const wrong = new Set<string>();
+        const right = new Set<string>();
+        hist.forEach((h) =>
+          Object.entries(h.answers ?? {}).forEach(([id, r]) => (r.correct ? right : wrong).add(id)),
+        );
+        setCounts({ mistakes: wrong.size, bookmarked: bookmarkedIds.length });
+      })
+      // Accuracy badges are extras; the quiz modes work without them.
+      .catch((error) => reportBackgroundError(error, "Quiz: load history"));
   }, [student, qs]);
 
   const start = (mode: QuizMode, subj?: string) =>

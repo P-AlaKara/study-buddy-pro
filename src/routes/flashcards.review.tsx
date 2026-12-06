@@ -25,6 +25,8 @@ import {
 } from "@/lib/flashcards";
 import { getReviewQueue, recordReview } from "@/lib/flashcards.functions";
 import { DEFAULT_DECK_COLOR, deckColorVars, getDeckColor } from "@/lib/deck-colors";
+import { userMessage } from "@/lib/errors/classify";
+import { logProblem } from "@/lib/log-problem";
 
 export const Route = createFileRoute("/flashcards/review")({
   validateSearch: z.object({ deck: z.string().optional() }),
@@ -95,8 +97,9 @@ function ReviewSession() {
       try {
         const items = await getReviewQueue({ data: { deck: deck ?? undefined } });
         setQueue(items as Item[]);
-      } catch {
-        setError("Couldn't load your review queue. Refresh to try again.");
+      } catch (e) {
+        logProblem("Flashcards: load review queue", e);
+        setError(userMessage(e, "Couldn't load your review queue. Refresh to try again."));
         setQueue([]);
       }
     })();
@@ -168,8 +171,9 @@ function ReviewSession() {
       // "Again" puts the card back near the end of this session.
       setQueue(r === "again" ? [...rest, { ...cur, review: data ?? cur.review }] : rest);
       go("next", false);
-    } catch {
-      setError("Couldn't save that rating. Check your connection and try again.");
+    } catch (e) {
+      logProblem("Flashcards: record review", e);
+      setError(userMessage(e, "Couldn't save that rating. Please try again."));
     } finally {
       setBusy(false);
     }

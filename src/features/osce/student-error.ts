@@ -1,14 +1,17 @@
-// Error text that is safe to show students. Server messages are mostly written
-// for students already, but internal ones (model validation, provider
-// failures) describe the technology behind the station; those become a plain
-// retry message. The original error is still logged by the caller.
+// Error text that is safe to show students. Built on the app-wide rule
+// (only AppError messages, which were written for users, are ever shown; see
+// src/lib/errors/), plus an OSCE-specific filter: messages that describe the
+// technology behind the station ("The AI took too long…") become the station's
+// own retry wording. The original error is still logged by the caller.
+import { userMessage } from "@/lib/errors/classify";
+
 const TECHNICAL = /\bAI\b|OpenAI|Gemini|\bLLM\b/;
 
 export function studentErrorMessage(
   error: unknown,
   fallback = "Something went wrong. Please try again.",
 ): string {
-  const message = error instanceof Error ? error.message.trim() : "";
+  const message = userMessage(error, fallback).trim();
   if (!message || TECHNICAL.test(message)) return fallback;
   return message;
 }
