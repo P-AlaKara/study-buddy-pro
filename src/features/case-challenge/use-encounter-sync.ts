@@ -4,6 +4,7 @@ import type { GameState } from "./engine.js";
 import { pickEncounter, restoreEncounter, type SavedEncounter } from "./encounter-validity.js";
 import type { MedicalCase } from "./schema.js";
 import { reportBackgroundError } from "@/lib/notify";
+import { announceReward } from "@/features/gamification/announce";
 
 const SAVE_DELAY_MS = 1500;
 
@@ -66,8 +67,10 @@ export function useEncounterSync({
       return;
     lastSent.current = sent;
     saveMyCaseEncounter({ data: next }).then(
-      () => {
+      (result) => {
         remoteExists.current = true;
+        // The save that reaches the debrief carries the case's XP, if any.
+        announceReward(result.reward);
       },
       (error) => {
         // Offline or rejected: the browser copy keeps the progress and the

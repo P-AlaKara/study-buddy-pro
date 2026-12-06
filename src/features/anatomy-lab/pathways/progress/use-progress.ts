@@ -4,6 +4,7 @@ import { loadPathwayProgress, savePathwayProgress } from "./progress.functions";
 import type { PathwayProgress } from "./model";
 import { ProgressStore } from "./store";
 import { reportBackgroundError } from "@/lib/notify";
+import { announceReward } from "@/features/gamification/announce";
 
 let store: ProgressStore | null = null;
 
@@ -12,10 +13,12 @@ export function getProgressStore(): ProgressStore {
   if (!store)
     store = new ProgressStore({
       load: () => loadPathwayProgress() as Promise<{ pathways: Record<string, PathwayProgress> }>,
-      save: (pathwayId, progress) =>
-        savePathwayProgress({ data: { pathwayId, progress } }) as Promise<{
-          progress: PathwayProgress;
-        }>,
+      save: async (pathwayId, progress) => {
+        const result = await savePathwayProgress({ data: { pathwayId, progress } });
+        // A save that completes a module carries its XP.
+        announceReward(result.reward);
+        return { progress: result.progress as PathwayProgress };
+      },
       // The store shows its own "saved on this device" status; this logs why
       // and surfaces a session expiry.
       onError: (operation, error) =>

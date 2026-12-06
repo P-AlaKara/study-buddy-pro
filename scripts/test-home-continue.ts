@@ -26,7 +26,7 @@ import {
   type ContinueItem,
   type ExamAttemptRow,
 } from "../src/features/home/continue-activity";
-import { weekStartUtc, weekStrip } from "../src/features/home/week-activity";
+import { utcToday, weekStart, weekStrip } from "../src/features/home/week-activity";
 
 type Test = { name: string; run: () => void };
 const tests: Test[] = [];
@@ -305,11 +305,10 @@ test("last activity reads naturally", () => {
   assert.equal(lastActiveLabel("garbage", now), "");
 });
 
-test("week strip runs Monday to Sunday in UTC and marks today, past and future", () => {
-  // Saturday 2026-12-05, late evening UTC.
-  const now = new Date("2026-12-05T22:30:00Z");
-  assert.equal(weekStartUtc(now).toISOString(), "2026-11-30T00:00:00.000Z");
-  const days = weekStrip(["2026-12-02", "2026-12-03", "2026-12-05", "2026-11-29"], now);
+test("week strip runs Monday to Sunday in the student's calendar", () => {
+  // Saturday 2026-12-05 in the student's calendar.
+  assert.equal(weekStart("2026-12-05"), "2026-11-30");
+  const days = weekStrip(["2026-12-02", "2026-12-03", "2026-12-05", "2026-11-29"], "2026-12-05");
   assert.deepEqual(
     days.map((d) => d.label),
     ["M", "T", "W", "T", "F", "S", "S"],
@@ -323,16 +322,12 @@ test("week strip runs Monday to Sunday in UTC and marks today, past and future",
     days.filter((d) => d.isFuture).map((d) => d.date),
     ["2026-12-06"],
   );
-  // On a Sunday the week still started the previous Monday.
-  assert.equal(
-    weekStartUtc(new Date("2026-12-06T08:00:00Z")).toISOString(),
-    "2026-11-30T00:00:00.000Z",
-  );
-  // Monday starts its own week.
-  assert.equal(
-    weekStartUtc(new Date("2026-12-07T00:00:00Z")).toISOString(),
-    "2026-12-07T00:00:00.000Z",
-  );
+  // On a Sunday the week still started the previous Monday; Monday starts its own.
+  assert.equal(weekStart("2026-12-06"), "2026-11-30");
+  assert.equal(weekStart("2026-12-07"), "2026-12-07");
+  // Across a month and year boundary.
+  assert.equal(weekStart("2027-01-01"), "2026-12-28");
+  assert.equal(utcToday(new Date("2026-12-05T23:59:59Z")), "2026-12-05");
 });
 
 let passed = 0;

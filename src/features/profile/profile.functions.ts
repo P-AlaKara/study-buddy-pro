@@ -3,6 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import { dbError } from "@/lib/errors/app-error";
+import { logError } from "@/lib/errors/log";
+import { parseSummary, type GamificationSummary } from "@/features/gamification/reward";
 
 // Columns the app shell and profile UI consume. xp/level/streak are
 // system-managed and never writable through the profile editor.
@@ -16,6 +18,33 @@ async function adminDb() {
   return supabaseAdmin as any;
 }
 
+/**
+ * The stored XP/level/streak columns, made current: level from lifetime XP and
+ * the streak as of today in the student's calendar (a stored streak stops
+ * counting once a full day passes without study). `gamification` carries the
+ * level bounds and timezone; it is null if the summary could not be read, in
+ * which case the stored values are shown as they are.
+ */
+async function withGamification<T extends { id: string }>(db: any, row: T) {
+  let gamification: GamificationSummary | null = null;
+  try {
+    const { data, error } = await db.rpc("gamification_summary", { p_student: row.id });
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
+    gamification = parseSummary(data);
+  } catch (error) {
+    logError({ scope: "Profile: gamification summary", error, level: "warn" });
+  }
+  if (!gamification) return { ...row, gamification };
+  return {
+    ...row,
+    xp: gamification.xp,
+    level: gamification.level,
+    streak_days: gamification.currentStreak,
+    longest_streak: gamification.longestStreak,
+    gamification,
+  };
+}
+
 export const getMyProfile = createServerFn({ method: "GET" })
   .middleware([requireAuth])
   .handler(async ({ context }) => {
@@ -26,7 +55,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
       .eq("user_id", context.userId)
       .single();
     if (error) throw dbError(error);
-    return data;
+    return withGamification(db, data);
   });
 
 const updateSchema = z.object({
@@ -62,5 +91,5 @@ export const updateMyProfile = createServerFn({ method: "POST" })
       .select(PROFILE_COLUMNS)
       .single();
     if (error) throw dbError(error);
-    return row;
+    return withGamification(db, row);
   });

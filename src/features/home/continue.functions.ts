@@ -16,7 +16,7 @@ import {
   type ContinueActivity,
   type ContinueItem,
 } from "./continue-activity";
-import { weekStartUtc } from "./week-activity";
+import { utcToday } from "./week-activity";
 import { AppError, dbError } from "@/lib/errors/app-error";
 
 // Enough recent rows per source to fill the list after invalid ones are dropped.
@@ -184,21 +184,29 @@ export const getContinueActivity = createServerFn({ method: "GET" })
     return { items, hasHistory: hasHistory || items.length > 0, unavailable };
   });
 
-/** UTC dates this week (Mon–Sun) on which the student earned XP. */
+export interface WeekActivity {
+  /** Today in the student's calendar (YYYY-MM-DD). */
+  today: string;
+  /** Study days of the current Mon–Sun week (YYYY-MM-DD). */
+  days: string[];
+}
+
+/** This week's study days, in the student's calendar (the streak's calendar). */
 export const getWeekActivity = createServerFn({ method: "GET" })
   .middleware([requireAuth])
-  .handler(async ({ context }): Promise<string[]> => {
-    if (context.role !== "student" || !context.profileId) return [];
+  .handler(async ({ context }): Promise<WeekActivity> => {
+    if (context.role !== "student" || !context.profileId) {
+      return { today: utcToday(), days: [] };
+    }
     const db = await adminDb();
-    const rows: { created_at: string }[] =
-      must(
-        await db
-          .from("xp_events")
-          .select("created_at")
-          .eq("student_id", context.profileId)
-          .gte("created_at", weekStartUtc(new Date()).toISOString())
-          .limit(1000),
-      ) ?? [];
-    // Normalised to UTC, the calendar the streak is counted in.
-    return [...new Set(rows.map((row) => new Date(row.created_at).toISOString().slice(0, 10)))];
+    const week = must(await db.rpc("gamification_week", { p_student: context.profileId })) as {
+      today?: unknown;
+      days?: unknown;
+    } | null;
+    return {
+      today: typeof week?.today === "string" ? week.today : utcToday(),
+      days: Array.isArray(week?.days)
+        ? week.days.filter((day): day is string => typeof day === "string")
+        : [],
+    };
   });

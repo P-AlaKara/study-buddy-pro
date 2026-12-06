@@ -40,8 +40,8 @@ import { InlineError } from "@/components/errors/inline-error";
 import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
 import { handleError, reportBackgroundError } from "@/lib/notify";
+import { levelProgress, type LevelProgress } from "@/features/gamification/reward";
 
-const LEVELS = [0, 250, 600, 1100, 1800, 2700, 3800, 5100, 6600, 8300, 10200];
 const notificationSettings = [
   ["weekly_case_released", "Weekly case released"],
   ["weekly_case_ending", "Weekly case ending"],
@@ -59,19 +59,31 @@ type SearchGroup = {
   color: string;
   items: SearchItem[];
 };
-type Achievement = { id: string; name: string; description: string; icon: string; criteria: Json };
+type Achievement = {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  criteria: Json;
+  is_active?: boolean;
+  sort_order?: number;
+};
 type Earned = { achievement_id: string; earned_at: string };
 
-export function levelProgress(xp: number, level: number) {
-  const start = LEVELS[Math.max(0, level - 1)] ?? 0;
-  const end = LEVELS[level] ?? start + 2000;
-  return {
-    start,
-    end,
-    current: Math.max(0, xp - start),
-    needed: end - start,
-    percent: Math.min(100, Math.max(0, ((xp - start) / Math.max(1, end - start)) * 100)),
-  };
+/**
+ * Progress through the student's level, from the bounds the server computed
+ * (levels and thresholds live in the database). Without them (summary not
+ * available) the bar is empty and no target is shown.
+ */
+export function studentLevelProgress(student: ActingStudent | undefined): LevelProgress | null {
+  const g = student?.gamification;
+  if (!g) return null;
+  return levelProgress({
+    xp: g.xp,
+    level: g.level,
+    levelMinXp: g.levelMinXp,
+    nextLevelMinXp: g.nextLevelMinXp,
+  });
 }
 
 export function XpLevelCard({
@@ -83,7 +95,7 @@ export function XpLevelCard({
 }) {
   const xp = student?.xp ?? 0;
   const level = student?.level ?? 1;
-  const p = levelProgress(xp, level);
+  const p = studentLevelProgress(student);
   return (
     <div
       className={`${compact ? "rounded-[20px] p-4" : "clay-card rounded-[28px] p-6"} overflow-hidden bg-lavender-soft`}
@@ -102,14 +114,16 @@ export function XpLevelCard({
             <p className="font-display font-black">{xp.toLocaleString()} XP</p>
           </div>
         </div>
-        <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-extrabold">
-          {p.current}/{p.needed} to level {level + 1}
-        </span>
+        {p && (
+          <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-extrabold">
+            {p.atMax ? "Top level reached" : `${p.current}/${p.needed} to level ${level + 1}`}
+          </span>
+        )}
       </div>
       <div className="mt-4 h-3 overflow-hidden rounded-full bg-card/70 soft-inset">
         <div
           className="xp-shimmer h-full rounded-full progress-gradient transition-[width] duration-700"
-          style={{ width: `${p.percent}%` }}
+          style={{ width: `${p?.percent ?? 0}%` }}
         />
       </div>
     </div>
@@ -664,13 +678,17 @@ export function ProgressDashboard({ student }: { student?: ActingStudent | undef
     );
 
   const earnedMap = new Map(data.earned.map((x) => [x.achievement_id, x.earned_at]));
-  // Earned badges first (most recent first), then the locked ones.
-  const badges = [...data.achievements].sort((a, b) => {
-    const ea = earnedMap.get(a.id);
-    const eb = earnedMap.get(b.id);
-    if (ea && eb) return eb.localeCompare(ea);
-    return ea ? -1 : eb ? 1 : 0;
-  });
+  // Badges on offer plus any retired one the student already holds. Earned
+  // first (most recent first), then the locked ones in their set order.
+  const badges = data.achievements
+    .filter((a) => a.is_active !== false || earnedMap.has(a.id))
+    .sort((a, b) => {
+      const ea = earnedMap.get(a.id);
+      const eb = earnedMap.get(b.id);
+      if (ea && eb) return eb.localeCompare(ea);
+      if (ea || eb) return ea ? -1 : 1;
+      return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+    });
   const activity: Array<[string, number, ComponentType<{ className?: string }>, string]> = [
     ["Cases completed", data.cases, HeartPulse, "bg-lavender-soft"],
     ["OSCE attempts", data.osceAttempts, Stethoscope, "bg-pink-soft"],
@@ -710,7 +728,7 @@ export function ProgressDashboard({ student }: { student?: ActingStudent | undef
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-2xl font-black">Badges</h2>
           <p className="text-sm font-bold text-muted-foreground">
-            {data.earned.length} of {data.achievements.length} earned
+            {badges.filter((a) => earnedMap.has(a.id)).length} of {badges.length} earned
           </p>
         </div>
         {badges.length ? (
@@ -738,7 +756,8 @@ export function ProgressDashboard({ student }: { student?: ActingStudent | undef
           </div>
         ) : (
           <div className="clay-card bg-card p-8 text-center text-sm text-muted-foreground">
-            No badges yet. Complete cases, OSCE stations and flashcard reviews to earn them.
+            No badges yet. Complete cases, OSCE stations, exams, flashcard reviews and lab modules
+            to earn them.
           </div>
         )}
       </section>

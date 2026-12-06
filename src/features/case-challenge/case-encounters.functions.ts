@@ -8,7 +8,10 @@ import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import type { GameState } from "./engine";
 import { isSavedGame } from "./encounter-validity";
+import { verifyCaseCompletion } from "./completion";
 import { AppError } from "@/lib/errors/app-error";
+import { logError } from "@/lib/errors/log";
+import type { Reward } from "@/features/gamification/reward";
 
 const MAX_GAME_CHARS = 400_000;
 const MAX_NOTES_CHARS = 20_000;
@@ -63,33 +66,54 @@ export const saveMyCaseEncounter = createServerFn({ method: "POST" })
       )
       .parse(input),
   )
-  .handler(async ({ data, context }): Promise<{ ok: true }> => {
+  .handler(async ({ data, context }): Promise<{ ok: true; reward: Reward | null }> => {
     const student = studentOf(context);
     if (!student) throw new AppError("Case progress is saved for student accounts.", "forbidden");
     const phase = (data.game as { phase: string }).phase;
     const db = await adminDb();
-    const { data: existing, error: readError } = await db
-      .from("case_encounters")
-      .select("phase,completions")
-      .eq("student_id", student)
-      .eq("case_id", data.caseId)
-      .maybeSingle();
-    if (readError) throw new AppError("Your case progress could not be saved.", "unknown");
-    // Count a completion once, when the encounter first reaches the debrief.
-    const completions =
-      (existing?.completions ?? 0) + (phase === "debrief" && existing?.phase !== "debrief" ? 1 : 0);
-    const { error } = await db.from("case_encounters").upsert(
-      {
-        student_id: student,
-        case_id: data.caseId,
-        phase,
-        game: data.game,
-        notes: data.notes,
-        completions,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "student_id,case_id" },
-    );
+
+    // A debrief may complete the case: check it against the published case
+    // first (the database only records a completion on the save that enters
+    // the debrief, and only when this check passed).
+    let verified = false;
+    const enteringDebrief =
+      phase === "debrief" &&
+      (
+        await db
+          .from("case_encounters")
+          .select("phase")
+          .eq("student_id", student)
+          .eq("case_id", data.caseId)
+          .maybeSingle()
+      ).data?.phase !== "debrief";
+    if (enteringDebrief) {
+      const { findPublishedCase } = await import("@/server/cases/case-store.server");
+      const definition = await findPublishedCase(data.caseId);
+      const check = definition
+        ? verifyCaseCompletion(data.game, definition)
+        : { ok: false as const, reason: "case_not_published" };
+      verified = check.ok;
+      if (!check.ok) {
+        logError({
+          scope: "Case: completion not credited",
+          error: new Error(check.reason),
+          level: "warn",
+          context: { caseId: data.caseId },
+        });
+      }
+    }
+
+    // Saves the encounter, counts a completion when it first reaches the
+    // debrief and awards its XP, all in one transaction (concurrent saves of
+    // the same debrief count once).
+    const { data: saved, error } = await db.rpc("save_case_encounter", {
+      p_student: student,
+      p_case: data.caseId,
+      p_game: data.game,
+      p_notes: data.notes,
+      p_completion_verified: verified,
+    });
     if (error) throw new AppError("Your case progress could not be saved.", "unknown");
-    return { ok: true };
+    const { rewardFromCaseSave } = await import("@/features/gamification/award.server");
+    return { ok: true, reward: rewardFromCaseSave(saved) };
   });

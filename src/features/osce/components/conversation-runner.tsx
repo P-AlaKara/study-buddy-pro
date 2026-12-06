@@ -41,6 +41,7 @@ import {
   type OsceAiNarrative,
 } from "../osce-ai.functions.js";
 import { recordOsceAttempt } from "../osce-attempts.functions.js";
+import { announceReward } from "@/features/gamification/announce";
 import {
   createOsceVoiceCall,
   endOsceVoiceCall,
@@ -966,6 +967,7 @@ export function ConversationRunner({
       .then((result) => {
         setServerEvaluation(result.evaluation);
         setSaveState("saved");
+        announceReward(result.reward);
       })
       .catch((error) => {
         logProblem("OSCE record attempt", error, { stationId: station.id });

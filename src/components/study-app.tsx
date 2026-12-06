@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
 import {
@@ -26,7 +26,10 @@ import { CelebrationLayer, ProgressDashboard, StudentUtilities } from "@/compone
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
 import { HomeDashboard } from "@/features/home/home-dashboard";
-import { handleError } from "@/lib/notify";
+import { handleError, reportBackgroundError } from "@/lib/notify";
+import type { GamificationSummary } from "@/features/gamification/reward";
+import { onReward } from "@/features/gamification/announce";
+import { setMyTimezone } from "@/features/gamification/gamification.functions";
 
 type Student = Pick<
   Database["public"]["Tables"]["students"]["Row"],
@@ -50,7 +53,10 @@ type Student = Pick<
   | "streak_days"
   | "longest_streak"
   | "created_at"
->;
+> & {
+  /** Level bounds, effective streak and timezone (null if they couldn't be read). */
+  gamification: GamificationSummary | null;
+};
 type NavKey = "home" | "exams" | "cases" | "osce" | "flashcards" | "usmle" | "labs";
 // Pages that live in the shell but aren't main-nav destinations (profile is
 // reached from the account menu, leaderboards from the header trophy button,
@@ -109,11 +115,27 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
     };
     window.addEventListener("focus", onFocus);
     const timer = window.setInterval(onFocus, 30000);
+    const stopRewards = onReward(onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
       window.clearInterval(timer);
+      stopRewards();
     };
   }, [refresh]);
+
+  // Study days and streaks are counted in the student's own calendar: store
+  // this device's timezone once, if none is stored yet (UTC until then).
+  const needsTimezone = !isCoach && student?.gamification?.timezoneSet === false;
+  const timezoneSent = useRef(false);
+  useEffect(() => {
+    if (!needsTimezone || timezoneSent.current) return;
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!timezone) return;
+    timezoneSent.current = true;
+    setMyTimezone({ data: { timezone } })
+      .then(() => refresh())
+      .catch((error) => reportBackgroundError(error, "Profile: save timezone"));
+  }, [needsTimezone, refresh]);
 
   const handleSignOut = async () => {
     setMenuOpen(false);

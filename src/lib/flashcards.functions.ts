@@ -319,6 +319,27 @@ export const recordReview = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<Review | null> => {
     const db = await adminDb();
+    // Only cards the student can study: official decks, their own, or saved ones.
+    const { data: card, error: cardError } = await db
+      .from("flashcards")
+      .select("id,deck:flashcard_decks(id,is_official,owner_student_id)")
+      .eq("id", data.flashcardId)
+      .maybeSingle();
+    if (cardError) throw dbError(cardError, "We couldn't save that rating.");
+    const deck = card?.deck as
+      { id: string; is_official: boolean; owner_student_id: string | null } | undefined;
+    let allowed = !!deck && (deck.is_official || deck.owner_student_id === context.profileId);
+    if (deck && !allowed) {
+      const { data: saved } = await db
+        .from("saved_decks")
+        .select("deck_id")
+        .eq("student_id", context.profileId)
+        .eq("deck_id", deck.id)
+        .maybeSingle();
+      allowed = !!saved;
+    }
+    if (!allowed) throw new AppError("Card not found.", "not_found");
+
     const { data: prev } = await db
       .from("flashcard_reviews")
       .select("ease_factor,interval_days,repetitions")
@@ -341,6 +362,12 @@ export const recordReview = createServerFn({ method: "POST" })
       .select("*")
       .single();
     if (error) throw dbError(error);
+    // 3 XP for the card once a study day (90 a day at most); the database
+    // decides from the stored review. The app shell picks up the new total.
+    if (context.role === "student") {
+      const { awardFlashcardReview } = await import("@/features/gamification/award.server");
+      await awardFlashcardReview(db, context.profileId, data.flashcardId);
+    }
     return (row as unknown as Review) ?? null;
   });
 

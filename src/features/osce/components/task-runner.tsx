@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { logProblem } from "@/lib/log-problem";
 import { recordOsceAttempt } from "../osce-attempts.functions.js";
+import { announceReward } from "@/features/gamification/announce";
 import {
   evaluateOsceTaskAnswers,
   gradeOsceTaskViva,
@@ -257,6 +258,7 @@ export function TaskRunner({
       .then((result) => {
         setServerEvaluation(result.evaluation);
         setSaveState("saved");
+        announceReward(result.reward);
       })
       .catch((error) => {
         logProblem("OSCE record attempt", error, { stationId: station.id });

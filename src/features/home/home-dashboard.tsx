@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { levelProgress } from "@/components/gamification";
+import { studentLevelProgress } from "@/components/gamification";
 import type { ActingStudent } from "@/components/study-app";
 import {
   continueView,
@@ -29,7 +29,7 @@ import {
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { FeaturedCaseCard } from "@/features/case-challenge/components/featured-case-card";
 import { getContinueActivity, getWeekActivity } from "./continue.functions";
-import { weekStrip } from "./week-activity";
+import { utcToday, weekStrip } from "./week-activity";
 
 /*
  * The signed-in student's home page sections: Continue learning (real,
@@ -316,18 +316,20 @@ function StudyTools() {
 }
 
 /**
- * Streak, best streak and the Mon–Sun strip, ticked on days the student earned
- * XP (the days that count toward the streak). Grows to fill the progress card.
+ * Streak, best streak and the Mon–Sun strip, ticked on the student's study
+ * days (a day with at least one completed activity, in their own calendar).
+ * Grows to fill the progress card.
  */
 function StreakPanel({ student }: { student: ActingStudent }) {
   const query = useQuery({
-    // XP in the key: a new XP event can tick today, so refetch when it changes.
-    queryKey: ["home", "week-activity", student.id, student.xp],
+    // Streak and XP in the key: a completion can tick today, so refetch then.
+    queryKey: ["home", "week-activity", student.id, student.xp, student.streak_days],
     queryFn: () => getWeekActivity(),
     staleTime: 60_000,
     retry: 1,
   });
-  const days = weekStrip(query.data ?? [], new Date());
+  const today = query.data?.today ?? student.gamification?.today ?? utcToday();
+  const days = weekStrip(query.data?.days ?? [], today);
   const studiedToday = days.some((day) => day.isToday && day.active);
   const activeCount = days.filter((day) => day.active).length;
   const streak = student.streak_days;
@@ -335,7 +337,7 @@ function StreakPanel({ student }: { student: ActingStudent }) {
     ? "You've studied today. Streak safe!"
     : streak > 0
       ? "Study today to keep your streak going."
-      : "Earn XP today to start a streak.";
+      : "Complete a case, station, exam, card review or lab module to start a streak.";
 
   return (
     <div className="flex flex-1 flex-col justify-center gap-4 rounded-[22px] bg-muted/50 p-4">
@@ -397,8 +399,7 @@ function StreakPanel({ student }: { student: ActingStudent }) {
 /** Level, XP, streak and this week's active days (profile kept fresh by the app shell). */
 function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
   if (!student) return <div className="clay-card h-full min-h-[320px] animate-pulse bg-card" />;
-  const p = levelProgress(student.xp, student.level);
-  const toNext = Math.max(0, p.needed - p.current);
+  const p = studentLevelProgress(student);
   return (
     <section
       aria-labelledby="progress-heading"
@@ -429,25 +430,35 @@ function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
                   Level {student.level}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">
-                  {p.current.toLocaleString()} / {p.needed.toLocaleString()} XP
+                  {p && !p.atMax
+                    ? `${p.current.toLocaleString()} / ${p.needed.toLocaleString()} XP`
+                    : `${student.xp.toLocaleString()} XP`}
                 </p>
               </div>
-              <span className="shrink-0 rounded-xl bg-muted px-2.5 py-1 text-center text-[11px] font-black leading-tight text-ink-soft">
-                {toNext.toLocaleString()} XP
-                <span className="block font-bold">to level {student.level + 1}</span>
-              </span>
+              {p && (
+                <span className="shrink-0 rounded-xl bg-muted px-2.5 py-1 text-center text-[11px] font-black leading-tight text-ink-soft">
+                  {p.atMax ? (
+                    "Top level"
+                  ) : (
+                    <>
+                      {p.toNext.toLocaleString()} XP
+                      <span className="block font-bold">to level {student.level + 1}</span>
+                    </>
+                  )}
+                </span>
+              )}
             </div>
             <div
               className="mt-2 h-2.5 overflow-hidden rounded-full bg-muted soft-inset"
               role="progressbar"
-              aria-label={`Progress to level ${student.level + 1}`}
+              aria-label={p?.atMax ? "Top level reached" : `Progress to level ${student.level + 1}`}
               aria-valuemin={0}
-              aria-valuemax={p.needed}
-              aria-valuenow={p.current}
+              aria-valuemax={p?.atMax ? 100 : (p?.needed ?? 100)}
+              aria-valuenow={p?.atMax ? 100 : (p?.current ?? 0)}
             >
               <div
                 className="h-full rounded-full progress-gradient transition-[width] duration-700"
-                style={{ width: `${p.percent}%` }}
+                style={{ width: `${p?.percent ?? 0}%` }}
               />
             </div>
           </div>

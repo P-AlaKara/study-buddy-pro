@@ -10,7 +10,9 @@ import { findPathway } from "../content/catalogue";
 import { mergePathway } from "./merge";
 import { parsePathway } from "./migrate";
 import type { PathwayProgress } from "./model";
+import { verifiedCompletedModules } from "./completion";
 import { AppError } from "@/lib/errors/app-error";
+import type { Reward } from "@/features/gamification/reward";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const MAX_BYTES = 60_000;
@@ -48,30 +50,43 @@ export const savePathwayProgress = createServerFn({ method: "POST" })
       )
       .parse(input),
   )
-  .handler(async ({ data, context }): Promise<{ progress: PathwayProgress }> => {
-    if (!findPathway(data.pathwayId)) throw new AppError("Unknown pathway.", "not_found");
-    const incoming = parsePathway(data.pathwayId, data.progress);
-    if (!incoming) throw new AppError("Invalid progress.", "validation");
-    const db = await adminDb();
-    const { data: row, error: readError } = await db
-      .from("anatomy_pathway_progress")
-      .select("progress")
-      .eq("user_id", context.userId)
-      .eq("pathway_id", data.pathwayId)
-      .maybeSingle();
-    if (readError) throw new AppError("Progress could not be saved.", "unknown");
-    const existing = row ? parsePathway(data.pathwayId, row.progress) : null;
-    const merged = existing ? mergePathway(existing, incoming) : incoming;
-    const { error } = await db.from("anatomy_pathway_progress").upsert(
-      {
-        user_id: context.userId,
-        pathway_id: data.pathwayId,
-        content_version: merged.contentVersion.slice(0, 20) || "0",
-        progress: merged,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,pathway_id" },
-    );
-    if (error) throw new AppError("Progress could not be saved.", "unknown");
-    return { progress: merged };
-  });
+  .handler(
+    async ({ data, context }): Promise<{ progress: PathwayProgress; reward: Reward | null }> => {
+      const pathway = findPathway(data.pathwayId);
+      if (!pathway) throw new AppError("Unknown pathway.", "not_found");
+      const incoming = parsePathway(data.pathwayId, data.progress);
+      if (!incoming) throw new AppError("Invalid progress.", "validation");
+      const db = await adminDb();
+      const { data: row, error: readError } = await db
+        .from("anatomy_pathway_progress")
+        .select("progress")
+        .eq("user_id", context.userId)
+        .eq("pathway_id", data.pathwayId)
+        .maybeSingle();
+      if (readError) throw new AppError("Progress could not be saved.", "unknown");
+      const existing = row ? parsePathway(data.pathwayId, row.progress) : null;
+      const merged = existing ? mergePathway(existing, incoming) : incoming;
+      const { error } = await db.from("anatomy_pathway_progress").upsert(
+        {
+          user_id: context.userId,
+          pathway_id: data.pathwayId,
+          content_version: merged.contentVersion.slice(0, 20) || "0",
+          progress: merged,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,pathway_id" },
+      );
+      if (error) throw new AppError("Progress could not be saved.", "unknown");
+
+      // XP for published modules whose required steps are all done. Each module
+      // is recorded once per reset, so sending all of them on every save is
+      // harmless and retries any award an earlier save missed.
+      let reward: Reward | null = null;
+      const completed = verifiedCompletedModules(pathway, merged);
+      if (context.role === "student" && context.profileId && completed.length > 0) {
+        const { awardLabModules } = await import("@/features/gamification/award.server");
+        reward = await awardLabModules(db, context.profileId, data.pathwayId, completed);
+      }
+      return { progress: merged, reward };
+    },
+  );

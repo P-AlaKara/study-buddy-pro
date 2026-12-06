@@ -19,6 +19,7 @@ import type {
   TakingQuestion,
 } from "./types";
 import { AppError, dbError } from "@/lib/errors/app-error";
+import type { Reward } from "@/features/gamification/reward";
 
 async function adminDb() {
   requireExamGeneratorEnabled();
@@ -453,7 +454,7 @@ export const startOrResumeAttempt = createServerFn({ method: "POST" })
 async function loadAttempt(db: any, examId: string, student: string) {
   const { data, error } = await db
     .from("exam_attempts")
-    .select("id,status,current_index,stats")
+    .select("id,status,current_index,stats,run_number")
     .eq("exam_id", examId)
     .eq("student_id", student)
     .maybeSingle();
@@ -646,11 +647,19 @@ async function persistAttemptSummary(
 export const submitAttempt = createServerFn({ method: "POST" })
   .middleware([requireAuth])
   .inputValidator((d: unknown) => z.object({ examId: z.string().uuid() }).parse(d))
-  .handler(async ({ data, context }): Promise<ResultsSummary> => {
+  .handler(async ({ data, context }): Promise<ResultsSummary & { reward: Reward | null }> => {
     const db = await adminDb();
     const student = studentId(context);
     await ownedExam(db, data.examId, student, "id");
     const attempt = await loadAttempt(db, data.examId, student);
+    const { awardExamAttempt } = await import("@/features/gamification/award.server");
+
+    // Submitting again (a retried request) keeps the original submission time,
+    // so one run is one completion; the award call is idempotent.
+    if (attempt.status === "submitted") {
+      const summary = await persistAttemptSummary(db, data.examId, attempt.id, student);
+      return { ...summary, reward: await awardExamAttempt(db, student, attempt.id) };
+    }
 
     const questions = await selectAll(() =>
       db
@@ -686,10 +695,16 @@ export const submitAttempt = createServerFn({ method: "POST" })
     }
     await Promise.all(corrected);
 
-    return persistAttemptSummary(db, data.examId, attempt.id, student, {
-      status: "submitted",
-      submitted_at: new Date().toISOString(),
-    });
+    const summary = await persistAttemptSummary(db, data.examId, attempt.id, student);
+    // Only an in-progress run becomes submitted, so concurrent submits stamp
+    // the run once.
+    const { error: submitError } = await db
+      .from("exam_attempts")
+      .update({ status: "submitted", submitted_at: new Date().toISOString() })
+      .eq("id", attempt.id)
+      .eq("status", "in_progress");
+    if (submitError) throw dbError(submitError, "Your exam couldn't be submitted.");
+    return { ...summary, reward: await awardExamAttempt(db, student, attempt.id) };
   });
 
 export const resetAttempt = createServerFn({ method: "POST" })
@@ -709,6 +724,8 @@ export const resetAttempt = createServerFn({ method: "POST" })
         score: null,
         stats: null,
         submitted_at: null,
+        // A new run: its submission is a new completion (see gamification_verify_exam).
+        ...(attempt.status === "submitted" ? { run_number: (attempt.run_number ?? 1) + 1 } : {}),
       })
       .eq("id", attempt.id);
     return { ok: true };

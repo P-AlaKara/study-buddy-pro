@@ -29,6 +29,7 @@ import {
 import type { AttemptPayload, TakingQuestion } from "./types";
 import { userMessage } from "@/lib/errors/classify";
 import { handleError } from "@/lib/notify";
+import { announceReward } from "@/features/gamification/announce";
 
 interface LocalAnswer {
   selectedOption: string | null;
@@ -189,7 +190,8 @@ export function ExamPlayer({ examId, onSubmitted }: { examId: string; onSubmitte
     setSubmitting(true);
     try {
       if (textTimer.current) window.clearTimeout(textTimer.current);
-      await submitAttempt({ data: { examId } });
+      const result = await submitAttempt({ data: { examId } });
+      announceReward(result.reward);
       onSubmitted();
     } catch (err) {
       setSubmitting(false);

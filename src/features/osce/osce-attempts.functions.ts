@@ -22,6 +22,7 @@ import { replayConversationAttempt, replayTaskAttempt } from "./replay";
 import { OSCE_INTERACTION_FORMATS, OSCE_MODES } from "./schema";
 import { evaluateTaskAttempt, type TaskAiEvaluation } from "./task-engine";
 import { AppError } from "@/lib/errors/app-error";
+import type { Reward } from "@/features/gamification/reward";
 
 export const getOsceAiAvailability = createServerFn({ method: "GET" })
   .middleware([requireAuth])
@@ -47,10 +48,20 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(
-    async ({ data, context }): Promise<{ attemptId: string; evaluation: StationEvaluation }> => {
+    async ({
+      data,
+      context,
+    }): Promise<{ attemptId: string; evaluation: StationEvaluation; reward: Reward | null }> => {
       const station = findOsceStation(data.stationId);
       if (!station) throw new AppError("OSCE station not found.", "not_found");
       const db = await adminDb();
+      // XP for the saved attempt (decided by the database from the stored row).
+      // A retried save re-asks, which also records an award a failed call missed.
+      const rewardFor = async (attemptId: string) => {
+        if (context.role !== "student" || !context.profileId) return null;
+        const { awardOsceAttempt } = await import("@/features/gamification/award.server");
+        return awardOsceAttempt(db, context.profileId, attemptId);
+      };
 
       const { data: existing } = await db
         .from("osce_station_attempts")
@@ -58,7 +69,13 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
         .eq("user_id", context.userId)
         .eq("client_attempt_id", data.clientAttemptId)
         .maybeSingle();
-      if (existing) return { attemptId: existing.id, evaluation: existing.evaluation };
+      if (existing) {
+        return {
+          attemptId: existing.id,
+          evaluation: existing.evaluation,
+          reward: await rewardFor(existing.id),
+        };
+      }
 
       let evaluation: StationEvaluation;
       let verification: "server_session" | "server_recomputed";
@@ -126,11 +143,28 @@ export const recordOsceAttempt = createServerFn({ method: "POST" })
         })
         .select("id")
         .single();
+      if (error?.code === "23505") {
+        // The same attempt was saved by a concurrent request: return that one.
+        const { data: saved } = await db
+          .from("osce_station_attempts")
+          .select("id,evaluation")
+          .eq("user_id", context.userId)
+          .eq("client_attempt_id", data.clientAttemptId)
+          .maybeSingle();
+        if (saved) {
+          return {
+            attemptId: saved.id,
+            evaluation: saved.evaluation,
+            reward: await rewardFor(saved.id),
+          };
+        }
+      }
       if (error || !inserted) {
         console.error("[OSCE] attempt insert failed", { message: error?.message });
         throw new AppError("Your attempt could not be saved to your account.", "unknown");
       }
-      return { attemptId: inserted.id as string, evaluation };
+      const attemptId = inserted.id as string;
+      return { attemptId, evaluation, reward: await rewardFor(attemptId) };
     },
   );
 

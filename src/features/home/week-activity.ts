@@ -1,9 +1,10 @@
 // The home progress card's Mon–Sun strip. A day counts as active when the
-// student earned XP on it, the same rule refresh_student_progress uses for the
-// streak, and in the same calendar (UTC dates) so the strip and the streak agree.
+// student completed a qualifying activity on it: the study days the streak is
+// counted from, in the student's own calendar (the server supplies "today" and
+// the days, so the strip and the streak always agree).
 
 export type WeekDay = {
-  /** YYYY-MM-DD (UTC). */
+  /** YYYY-MM-DD in the student's calendar. */
   date: string;
   /** One-letter weekday label, Monday first. */
   label: string;
@@ -25,19 +26,20 @@ const DAYS = [
 ] as const;
 const DAY_MS = 86_400_000;
 
+// Calendar dates are handled as UTC midnights: pure date arithmetic, no zone.
+const parseDay = (day: string) => Date.parse(`${day}T00:00:00Z`);
 const isoDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-/** Midnight UTC of the Monday that starts `now`'s week. */
-export function weekStartUtc(now: Date): Date {
-  const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const sinceMonday = (now.getUTCDay() + 6) % 7;
-  return new Date(midnight - sinceMonday * DAY_MS);
+/** The Monday (YYYY-MM-DD) of the week containing `today`. */
+export function weekStart(today: string): string {
+  const ms = parseDay(today);
+  const sinceMonday = (new Date(ms).getUTCDay() + 6) % 7;
+  return isoDay(ms - sinceMonday * DAY_MS);
 }
 
-/** The current Mon–Sun week, each day marked active if it is in `activeDays`. */
-export function weekStrip(activeDays: readonly string[], now: Date): WeekDay[] {
-  const start = weekStartUtc(now).getTime();
-  const today = isoDay(now.getTime());
+/** The week containing `today`, each day marked active if it is in `activeDays`. */
+export function weekStrip(activeDays: readonly string[], today: string): WeekDay[] {
+  const start = parseDay(weekStart(today));
   const active = new Set(activeDays);
   return DAYS.map(([label, name], index) => {
     const date = isoDay(start + index * DAY_MS);
@@ -50,4 +52,9 @@ export function weekStrip(activeDays: readonly string[], now: Date): WeekDay[] {
       isFuture: date > today,
     };
   });
+}
+
+/** Today as a calendar date in UTC (used until the server has answered). */
+export function utcToday(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
 }
