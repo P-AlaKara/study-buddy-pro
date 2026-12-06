@@ -17,6 +17,7 @@ const DIFFICULTY_LABEL: Record<OsceDifficulty, string> = {
 
 export function OsceScenarioResults({
   id,
+  eyebrow,
   title,
   specialty,
   tabs,
@@ -27,6 +28,7 @@ export function OsceScenarioResults({
   showStationType = false,
 }: {
   id?: string;
+  eyebrow?: string;
   title: string;
   /** The selected specialty, named in the results count. */
   specialty?: string | undefined;
@@ -48,7 +50,10 @@ export function OsceScenarioResults({
 
   return (
     <section id={id} aria-labelledby={titleId} className="scroll-mt-24">
-      <h2 id={titleId} className="font-display text-xl font-black md:text-2xl">
+      {eyebrow && (
+        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">{eyebrow}</p>
+      )}
+      <h2 id={titleId} className={`font-black ${eyebrow ? "mt-1 text-2xl" : "text-xl"}`}>
         {title}
       </h2>
       {tabs && <div className="mt-3">{tabs}</div>}
@@ -131,6 +136,9 @@ export function OsceScenarioResults({
                     <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1">
                       <Clock3 className="size-3" aria-hidden="true" />{" "}
                       {Math.round(stationTiming(station).totalSeconds / 60)} min
+                    </span>
+                    <span className="rounded-full bg-mint-soft px-2.5 py-1 text-emerald-800">
+                      Viva included
                     </span>
                   </div>
                   <ul className="mt-3 grid gap-1 sm:grid-cols-2">

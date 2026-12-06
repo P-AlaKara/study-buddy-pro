@@ -66,14 +66,14 @@ export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: stri
           </h1>
           <p className="mt-2 text-sm font-semibold text-muted-foreground">
             {isSignup
-              ? "Practise clinical cases and OSCE stations, generate exams and review flashcards."
+              ? "Sign up once to study cases, OSCEs, flashcards and more."
               : "Sign in to pick up where you left off."}
           </p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {isSignup && (
               <div className="space-y-1.5 text-left">
-                <span className="text-sm font-extrabold text-foreground">I'm joining as a</span>
+                <span className="text-sm font-extrabold text-foreground">I'm joining as a…</span>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
@@ -102,8 +102,8 @@ export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: stri
                 </div>
                 <p className="text-xs font-semibold text-muted-foreground">
                   {role === "coach"
-                    ? "Create classes, post announcements and message your students."
-                    : "Study cases, OSCEs, exams and flashcards, and join coaching classes."}
+                    ? "Create classes, enroll students, and message them."
+                    : "Study cases, OSCEs and flashcards, and learn from coaches."}
                 </p>
               </div>
             )}

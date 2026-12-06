@@ -14,6 +14,7 @@ import {
   Medal,
   NotebookPen,
   Search,
+  Sparkles,
   Stethoscope,
   Trophy,
   X,
@@ -22,6 +23,7 @@ import {
   getUnreadNotificationCount,
   getNotifications,
   markNotificationRead,
+  updateNotificationPrefs,
   getEarnedAchievements,
   getSavedState,
   toggleSavedItem,
@@ -29,7 +31,7 @@ import {
   searchLibrary,
 } from "@/components/gamification.functions";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader } from "@/components/page-header";
+import { Switch } from "@/components/ui/switch";
 import type { ActingStudent } from "@/components/study-app";
 import { OSCE_SCENARIOS } from "@/features/osce/catalog";
 import { STATION_TYPE_META } from "@/features/osce/components/station-type-meta";
@@ -39,6 +41,16 @@ import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
 import { handleError, reportBackgroundError } from "@/lib/notify";
 import { levelProgress, type LevelProgress } from "@/features/gamification/reward";
+
+const notificationSettings = [
+  ["weekly_case_released", "Weekly case released"],
+  ["weekly_case_ending", "Weekly case ending"],
+  ["flashcards_due", "Flashcards due"],
+  ["challenge_invites", "Challenge invites"],
+  ["session_reminders", "Session reminders"],
+  ["achievements", "Achievements"],
+  ["study_goals", "Study goals"],
+] as const;
 
 type SearchItem = { id: string; title: string; detail: string; href: string };
 type SearchGroup = {
@@ -96,13 +108,15 @@ export function XpLevelCard({
             {level}
           </span>
           <div>
-            <p className="font-display font-black">Level {level}</p>
-            <p className="text-sm font-bold text-ink-soft">{xp.toLocaleString()} XP</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-ink-soft">
+              Level {level}
+            </p>
+            <p className="font-display font-black">{xp.toLocaleString()} XP</p>
           </div>
         </div>
         {p && (
           <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-extrabold">
-            {p.atMax ? "Top level" : `${p.toNext.toLocaleString()} XP to level ${level + 1}`}
+            {p.atMax ? "Top level reached" : `${p.current}/${p.needed} to level ${level + 1}`}
           </span>
         )}
       </div>
@@ -132,14 +146,21 @@ export function StudentUtilities({ student }: { student?: ActingStudent | undefi
         <button
           onClick={() => setSearchOpen(true)}
           className="clay-button flex size-11 shrink-0 items-center justify-center bg-card sm:size-10"
-          aria-label="Search"
+          aria-label="Search everything"
         >
           <Search size={18} />
         </button>
+        <Link
+          to="/leaderboards"
+          className="clay-button hidden size-11 shrink-0 items-center justify-center bg-yellow-soft sm:flex sm:size-10"
+          aria-label="Leaderboards"
+        >
+          <Medal size={18} />
+        </Link>
         <button
           onClick={() => setNotificationsOpen(true)}
           className="clay-button relative flex size-11 shrink-0 items-center justify-center bg-card sm:size-10"
-          aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+          aria-label={`${unread} unread notifications`}
         >
           <Bell size={18} />
           {unread > 0 && (
@@ -277,18 +298,24 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search cases, OSCE stations and decks"
+            placeholder="Search cases, topics, stations, decks…"
             className="h-12 w-full bg-transparent outline-none"
           />
         </label>
         <div className="mt-5 max-h-[58vh] space-y-6 overflow-y-auto pr-1">
           {loading && (
-            <p className="py-8 text-center text-sm font-bold text-muted-foreground">Searching…</p>
+            <p className="py-8 text-center text-sm font-bold text-muted-foreground">
+              Searching your study library…
+            </p>
           )}
           {!loading && query.length < 2 && (
-            <p className="py-10 text-center text-sm text-muted-foreground">
-              Type at least two characters to search.
-            </p>
+            <div className="py-10 text-center">
+              <Sparkles className="mx-auto text-lavender" />
+              <p className="mt-3 font-display text-lg font-black">Everything, one search away</p>
+              <p className="text-sm text-muted-foreground">
+                Type at least two characters to begin.
+              </p>
+            </div>
           )}
           {!loading && searchError && (
             <p role="alert" className="rounded-2xl bg-pink-soft px-4 py-3 text-sm font-bold">
@@ -297,7 +324,7 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
           )}
           {!loading && !searchError && query.length >= 2 && !groups.length && (
             <p className="py-10 text-center text-muted-foreground">
-              No results. Try a condition, symptom or subject.
+              No matches yet. Try a subject, symptom, or skill.
             </p>
           )}
           {groups.map((group) => (
@@ -346,7 +373,17 @@ function NotificationsCenter({
       related_link: string | null;
     }>
   >([]);
+  const [settings, setSettings] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState<"inbox" | "settings">("inbox");
   useEffect(() => {
+    const prefs = (
+      student.notification_prefs &&
+      typeof student.notification_prefs === "object" &&
+      !Array.isArray(student.notification_prefs)
+        ? student.notification_prefs
+        : {}
+    ) as Record<string, boolean>;
+    setSettings(Object.fromEntries(notificationSettings.map(([key]) => [key, prefs[key] ?? true])));
     getNotifications()
       .then((data) => setItems(data ?? []))
       .catch((error) =>
@@ -365,38 +402,82 @@ function NotificationsCenter({
       reportBackgroundError(error, "Notifications: mark read");
     }
   }
+  async function toggle(key: string, value: boolean) {
+    const previous = settings;
+    const next = { ...settings, [key]: value };
+    setSettings(next);
+    try {
+      await updateNotificationPrefs({ data: { prefs: next } });
+    } catch (error) {
+      setSettings(previous);
+      handleError(error, {
+        scope: "Notifications: save preferences",
+        fallback: "We couldn't save that setting.",
+      });
+    }
+  }
   return (
     <Modal label="Notifications" onClose={onClose}>
+      <div className="flex gap-2 px-4 pt-4 md:px-6">
+        <Button
+          size="sm"
+          variant={tab === "inbox" ? "lavender" : "secondary"}
+          onClick={() => setTab("inbox")}
+        >
+          Inbox
+        </Button>
+        <Button
+          size="sm"
+          variant={tab === "settings" ? "lavender" : "secondary"}
+          onClick={() => setTab("settings")}
+        >
+          Settings
+        </Button>
+      </div>
       <div className="max-h-[64vh] overflow-y-auto p-4 md:p-6">
-        <div className="space-y-3">
-          {items.map((n) => (
-            <a
-              key={n.id}
-              href={n.related_link ?? "#"}
-              onClick={() => read(n.id)}
-              className={`block rounded-2xl p-4 ${n.is_read ? "bg-muted" : "bg-lavender-soft ring-1 ring-lavender"}`}
-            >
-              <div className="flex gap-3">
-                <span
-                  className={`mt-1 size-2 shrink-0 rounded-full ${n.is_read ? "bg-border" : "bg-pink"}`}
-                />
-                <div>
-                  <p className="text-sm font-bold">{n.message}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {new Date(n.created_at).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                    })}{" "}
-                    · {n.type.replaceAll("_", " ")}
-                  </p>
+        {tab === "inbox" ? (
+          <div className="space-y-3">
+            {items.map((n) => (
+              <a
+                key={n.id}
+                href={n.related_link ?? "#"}
+                onClick={() => read(n.id)}
+                className={`block rounded-2xl p-4 ${n.is_read ? "bg-muted" : "bg-lavender-soft ring-1 ring-lavender"}`}
+              >
+                <div className="flex gap-3">
+                  <span
+                    className={`mt-1 size-2 shrink-0 rounded-full ${n.is_read ? "bg-border" : "bg-pink"}`}
+                  />
+                  <div>
+                    <p className="text-sm font-bold">{n.message}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {new Date(n.created_at).toLocaleDateString(undefined, {
+                        month: "short",
+                        day: "numeric",
+                      })}{" "}
+                      · {n.type.replaceAll("_", " ")}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </a>
-          ))}
-          {!items.length && (
-            <p className="py-10 text-center text-muted-foreground">No notifications yet.</p>
-          )}
-        </div>
+              </a>
+            ))}
+            {!items.length && (
+              <p className="py-10 text-center text-muted-foreground">You’re all caught up.</p>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-1">
+            {notificationSettings.map(([key, label]) => (
+              <label
+                key={key}
+                className="flex items-center justify-between gap-4 border-b border-border py-3 text-sm font-bold"
+              >
+                <span>{label}</span>
+                <Switch checked={settings[key] ?? true} onCheckedChange={(v) => toggle(key, v)} />
+              </label>
+            ))}
+          </div>
+        )}
       </div>
     </Modal>
   );
@@ -455,15 +536,17 @@ export function CelebrationLayer({ student }: { student?: ActingStudent | undefi
         <div className="mx-auto flex size-28 items-center justify-center rounded-[38px] bg-card text-6xl shadow-2xl">
           {badge?.icon ?? "🌟"}
         </div>
-        <p className="mt-7 text-sm font-black">{badge ? "Badge earned" : "Level up"}</p>
-        <h2 className="mt-1 font-display text-4xl font-black md:text-6xl">
+        <p className="mt-7 text-sm font-black uppercase tracking-[.25em]">
+          {badge ? "Achievement unlocked" : "Level up"}
+        </p>
+        <h2 className="mt-2 font-display text-4xl font-black md:text-6xl">
           {badge?.name ?? `Level ${levelUp}`}
         </h2>
         <p className="mx-auto mt-3 max-w-sm font-bold text-ink-soft">
-          {badge?.description ?? `You reached level ${levelUp}.`}
+          {badge?.description ?? "Your steady practice is paying off. Keep the momentum going!"}
         </p>
-        <Button className="mt-7 bg-foreground text-white" onClick={close} autoFocus>
-          Continue
+        <Button className="mt-7 bg-foreground text-white" onClick={close}>
+          Keep going <Sparkles />
         </Button>
       </div>
     </div>
@@ -664,40 +747,76 @@ export function ProgressDashboard({ student }: { student?: ActingStudent | undef
                   </span>
                   <h3 className="mt-4 font-display text-lg font-black">{a.name}</h3>
                   <p className="mt-1 text-sm text-ink-soft">{a.description}</p>
-                  <p className="mt-3 text-xs font-extrabold text-ink-soft">
-                    {earned ? `Earned ${new Date(earned).toLocaleDateString()}` : "Not earned yet"}
+                  <p className="mt-3 text-xs font-extrabold uppercase">
+                    {earned ? `Earned ${new Date(earned).toLocaleDateString()}` : "Locked"}
                   </p>
                 </div>
               );
             })}
           </div>
         ) : (
-          <EmptyState
-            icon={<Award />}
-            title="No badges yet"
-            description="Complete cases, OSCE stations, exams, flashcard reviews and lab modules to earn badges."
-          />
+          <div className="clay-card bg-card p-8 text-center text-sm text-muted-foreground">
+            No badges yet. Complete cases, OSCE stations, exams, flashcard reviews and lab modules
+            to earn them.
+          </div>
         )}
       </section>
+
+      <Link
+        to="/leaderboards"
+        className="clay-card flex flex-wrap items-center justify-between gap-4 bg-card p-5"
+      >
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-yellow-soft">
+            <Medal className="size-5" />
+          </span>
+          <div>
+            <p className="font-extrabold">Leaderboards</p>
+            <p className="text-sm text-muted-foreground">See how your XP compares with others.</p>
+          </div>
+        </div>
+        <ComingSoonPill />
+      </Link>
     </div>
+  );
+}
+
+function ComingSoonPill() {
+  return (
+    <span className="rounded-full bg-muted px-3 py-1 text-[10px] font-black uppercase tracking-widest text-ink-soft">
+      Coming soon
+    </span>
   );
 }
 
 /** Placeholder until leaderboards are built. */
 export function Leaderboards() {
   return (
-    <div className="space-y-6">
-      <PageHeader title="Leaderboards" />
-      <EmptyState
-        icon={<Medal />}
-        title="Not available yet"
-        description="Leaderboards aren't built yet. Your XP, level, streak and badges are on your profile."
-        action={
-          <Button variant="lavender" asChild>
-            <Link to="/profile">Go to your profile</Link>
-          </Button>
-        }
-      />
+    <div>
+      <div className="clay-card relative overflow-hidden bg-yellow-soft p-6 md:p-9">
+        <div className="absolute -right-10 -top-10 size-48 rounded-full bg-pink/20" />
+        <Medal className="size-9" />
+        <p className="mt-4 text-xs font-black uppercase tracking-widest text-ink-soft">
+          Friendly competition
+        </p>
+        <h1 className="mt-1 font-display text-3xl font-black md:text-5xl">Leaderboards</h1>
+        <p className="mt-2 max-w-xl text-ink-soft">
+          See how your XP and streaks compare with other students.
+        </p>
+      </div>
+      <div className="clay-card mt-6 bg-card p-8 text-center md:p-12">
+        <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-lavender-soft">
+          <Sparkles />
+        </span>
+        <h2 className="mt-4 font-display text-2xl font-black">Coming soon</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+          Leaderboards are on the way. Until then, your XP, level, streak and badges are on your
+          profile.
+        </p>
+        <Button variant="lavender" className="mt-6" asChild>
+          <Link to="/profile">View your profile</Link>
+        </Button>
+      </div>
     </div>
   );
 }

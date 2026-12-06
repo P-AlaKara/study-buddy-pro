@@ -200,13 +200,16 @@ export function StationDebrief({
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 id="marksheet-title" className="font-display text-xl font-black">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-mint">
                 Examiner marksheet
-              </h2>
-              <p className="mt-0.5 text-xs font-bold text-muted-foreground">
-                Marked against this station’s rubric
               </p>
+              <h2 id="marksheet-title" className="mt-1 text-xl font-black">
+                Marks by rubric criterion
+              </h2>
             </div>
+            <span className="rounded-full bg-pink-soft px-3 py-1 text-[10px] font-black uppercase tracking-wider text-rose-800">
+              Rubric · station-specific
+            </span>
           </div>
           <ul className="mt-5 space-y-2">
             {taskCriteria.map((criterion) => (

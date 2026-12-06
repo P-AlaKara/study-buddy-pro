@@ -118,7 +118,8 @@ function CoachProfilePage() {
               {initials(coach.name)}
             </span>
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-2xl font-black md:text-4xl">{coach.name}</h1>
+              <p className="text-xs font-extrabold tracking-widest text-mint">USMLE COACH</p>
+              <h1 className="mt-1 font-display text-2xl font-black md:text-4xl">{coach.name}</h1>
               <p className="mt-1 text-ink-soft">{coach.headline || "USMLE coach"}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
                 <span className="inline-flex items-center gap-1">
@@ -160,7 +161,7 @@ function CoachProfilePage() {
 
       {coach.qualifications && (
         <div className="clay-card bg-card p-5 md:p-6">
-          <p className="flex items-center gap-1.5 text-xs font-extrabold text-ink-soft">
+          <p className="flex items-center gap-1.5 text-xs font-black uppercase text-ink-soft">
             <Award className="h-4 w-4" /> Qualifications
           </p>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{coach.qualifications}</p>
@@ -192,7 +193,7 @@ function CoachProfilePage() {
             <div key={c.id} className="clay-card bg-card p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <span className="inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-xs font-extrabold text-ink-soft">
+                  <span className="inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
                     {c.usmle_step}
                   </span>
                   <p className="mt-2 font-display text-lg font-black">{c.title}</p>

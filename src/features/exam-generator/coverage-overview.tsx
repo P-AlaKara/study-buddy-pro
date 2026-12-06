@@ -12,7 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Bar, Chip, StatTile, Stepper } from "./ui";
+import { Bar, Chip, PageEyebrow, StatTile, Stepper } from "./ui";
 import type { ExamOverview } from "./types";
 
 export function CoverageOverview({
@@ -34,10 +34,13 @@ export function CoverageOverview({
       <Stepper current={2} />
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-black md:text-4xl">Your exam is ready</h1>
+          <PageEyebrow>Ready when you are</PageEyebrow>
+          <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">
+            Your exam is ready! <span className="text-[color:var(--case-orange)]">✦</span>
+          </h1>
           <p className="mt-2 max-w-md text-ink-soft">
-            Written from {overview.sourceDocuments.length} source file
-            {overview.sourceDocuments.length === 1 ? "" : "s"}. Answers are shown after you submit.
+            Built topic by topic from {overview.sourceDocuments.length} source
+            {overview.sourceDocuments.length === 1 ? "" : "s"}, grounded in your material.
           </p>
           {overview.focusAreas && (
             <p className="mt-3 inline-flex items-start gap-1.5 rounded-2xl bg-lavender-soft px-3 py-2 text-sm font-semibold">
@@ -112,7 +115,7 @@ export function CoverageOverview({
 
       {coverage.warnings.length > 0 && (
         <div className="mt-4 rounded-2xl bg-yellow-soft p-4 text-sm text-[color:var(--case-yellow-ink)]">
-          <p className="font-bold">Some topics may not be fully covered.</p>
+          <p className="font-bold">⚠️ Coverage is the goal, not a guarantee.</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {coverage.warnings.slice(0, 4).map((w, i) => (
               <li key={i}>{w}</li>

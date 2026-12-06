@@ -1,6 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Compass, Microscope } from "lucide-react";
-import { BackLink, PageHeader, SectionHeader } from "@/components/page-header";
+import {
+  ArrowRight,
+  Box,
+  Compass,
+  Microscope,
+  PersonStanding,
+  Route as RouteIcon,
+} from "lucide-react";
 import { PATHWAYS, isPathwayAvailable } from "../content/catalogue";
 import { useProgress } from "../progress/use-progress";
 import { continueLearning } from "./progress-summary";
@@ -20,11 +26,17 @@ export function AnatomyLabHome() {
 
   return (
     <div className="space-y-10">
-      <PageHeader
-        back={<BackLink to="/labs">Labs</BackLink>}
-        title="Anatomy Lab"
-        description="Work through a body region in guided steps, or explore the 3D body on your own."
-      />
+      <header>
+        <div className="flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
+          <PersonStanding size={17} className="text-lavender" />
+          Labs · Anatomy
+        </div>
+        <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Anatomy Lab</h1>
+        <p className="mt-3 max-w-2xl text-base text-muted-foreground md:text-lg">
+          Learn anatomy by doing: guided pathways take you from discovery to independent recall, and
+          the 3D explorer lets you investigate freely whenever you like.
+        </p>
+      </header>
 
       {resume && (
         <section
@@ -33,10 +45,13 @@ export function AnatomyLabHome() {
         >
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-extrabold text-ink-soft">Continue learning</p>
-              <h2 id="continue-heading" className="mt-1 font-display text-2xl font-black">
-                {resume.module.title}
+              <h2
+                id="continue-heading"
+                className="text-xs font-black uppercase tracking-wider text-ink-soft"
+              >
+                Continue learning
               </h2>
+              <p className="mt-2 font-display text-2xl font-black">{resume.module.title}</p>
               <p className="mt-1 text-sm font-semibold text-ink-soft">
                 {resume.pathway.title} · {STAGE_META[resume.stage].label} · {resume.stepTitle}
               </p>
@@ -51,7 +66,7 @@ export function AnatomyLabHome() {
               search={{ stage: resume.stage, step: resume.stepId }}
               className="clay-button inline-flex shrink-0 items-center justify-center gap-2 bg-primary px-6 py-3 text-sm font-black text-primary-foreground"
             >
-              Resume
+              Resume: {resume.stepTitle}
               <ArrowRight size={16} />
             </Link>
           </div>
@@ -59,19 +74,22 @@ export function AnatomyLabHome() {
       )}
 
       <section aria-labelledby="pathways-heading" className="space-y-4">
-        <SectionHeader
-          id="pathways-heading"
-          title="Guided pathways"
-          description="Learn a region step by step, from first look to recall without labels."
-          action={
-            <Link
-              to="/labs/anatomy/pathways"
-              className="inline-flex items-center gap-1.5 text-sm font-extrabold text-primary hover:underline"
-            >
-              All pathways <ArrowRight size={15} />
-            </Link>
-          }
-        />
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-ink-soft">
+              <RouteIcon size={15} /> Guided pathways
+            </div>
+            <h2 id="pathways-heading" className="mt-1 font-display text-2xl font-black md:text-3xl">
+              Learn a region step by step
+            </h2>
+          </div>
+          <Link
+            to="/labs/anatomy/pathways"
+            className="inline-flex items-center gap-1.5 text-sm font-extrabold text-primary hover:underline"
+          >
+            Browse all pathways <ArrowRight size={15} />
+          </Link>
+        </div>
         <ul className="grid gap-4 md:grid-cols-2">
           {available.map((p) => (
             <li key={p.id} className="flex">
@@ -79,16 +97,25 @@ export function AnatomyLabHome() {
             </li>
           ))}
           <li className="flex">
-            <div className="w-full rounded-[24px] border-2 border-dashed border-border bg-card/60 p-6">
+            <div className="flex w-full flex-col justify-between rounded-[24px] border-2 border-dashed border-border bg-card/60 p-6">
               <div>
-                <p className="font-display text-xl font-black text-ink-soft">
+                <p className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
+                  Coming later
+                </p>
+                <p className="mt-2 font-display text-xl font-black text-ink-soft">
                   {plannedCount} more pathways planned
                 </p>
                 <p className="mt-2 text-sm text-muted-foreground">
                   Upper limb, thorax, abdomen and pelvis, head and neck, back, and neuroanatomy.
-                  Each opens once its modules are written and reviewed.
+                  They open as their modules are written and reviewed.
                 </p>
               </div>
+              <Link
+                to="/labs/anatomy/pathways"
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline"
+              >
+                See the catalogue <ArrowRight size={15} />
+              </Link>
             </div>
           </li>
         </ul>
@@ -103,12 +130,16 @@ export function AnatomyLabHome() {
             <Microscope size={38} className="text-pink" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="histology-heading" className="font-display text-2xl font-black">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-ink-soft">
+              <Microscope size={15} /> Virtual microscopy
+            </div>
+            <h2 id="histology-heading" className="mt-1 font-display text-2xl font-black">
               Histology Lab
             </h2>
             <p className="mt-1 text-sm text-ink-soft">
-              Pan and zoom real micrographs, view labelled structures, compare tissues and practise
-              identifying them.
+              Pan and zoom real micrographs, explore annotated structures, compare tissues side by
+              side and practise recognising them — from epithelia, connective tissues, muscle and
+              nerve to a first set of organs.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">
@@ -126,12 +157,15 @@ export function AnatomyLabHome() {
             <RegionGlyph region="lower-limb" tint="var(--blue)" className="h-16" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="explore-heading" className="font-display text-2xl font-black">
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-ink-soft">
+              <Box size={15} /> Free Anatomy Exploration
+            </div>
+            <h2 id="explore-heading" className="mt-1 font-display text-2xl font-black">
               3D Explorer
             </h2>
             <p className="mt-1 text-sm text-ink-soft">
-              Browse the whole body by region, system or search. Hide layers and isolate structures.
-              Progress isn’t tracked here.
+              Explore the whole body by region, system or search: peel back layers, isolate
+              structures and follow related anatomy. No sequence, no tracking.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">

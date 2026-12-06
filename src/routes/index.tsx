@@ -9,13 +9,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Clinical cases, OSCE practice, exams from your own notes, flashcards, anatomy labs and USMLE coaching for medical students.",
+          "Cases, OSCEs, quizzes, flashcards, your own notes and USMLE coaching — one joyful study space for medical students.",
       },
       { property: "og:title", content: "Jua | Study medicine the way you'll practise it" },
       {
         property: "og:description",
         content:
-          "Clinical cases, OSCE practice, exams from your own notes, flashcards, anatomy labs and USMLE coaching for medical students.",
+          "Cases, OSCEs, quizzes, flashcards, your own notes and USMLE coaching — one joyful study space for medical students.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

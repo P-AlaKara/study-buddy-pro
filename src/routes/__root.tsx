@@ -29,21 +29,23 @@ const PUBLIC_PATHS = new Set(["/login", "/register"]);
 
 function NotFoundComponent() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="clay-card max-w-md bg-card p-8 text-center">
-        <p className="font-display text-5xl font-black text-lavender">404</p>
-        <h1 className="mt-3 font-display text-2xl font-black text-foreground">Page not found</h1>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-7xl font-bold text-foreground">404</h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          This page doesn't exist or has been moved.
+          The page you're looking for doesn't exist or has been moved.
         </p>
-        <Link
-          to="/"
-          className="clay-button mt-6 inline-flex h-11 items-center justify-center bg-primary px-5 text-sm font-extrabold text-primary-foreground"
-        >
-          Go to home
-        </Link>
+        <div className="mt-6">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Go home
+          </Link>
+        </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -78,17 +80,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Jua" },
-      {
-        name: "description",
-        content:
-          "Clinical cases, OSCE practice, practice exams and flashcards for medical students.",
-      },
+      { title: "Jua | Study medicine together" },
+      { name: "description", content: "A joyful study space for medical students in Rwanda." },
       { property: "og:title", content: "Jua" },
       {
         property: "og:description",
-        content:
-          "Clinical cases, OSCE practice, practice exams and flashcards for medical students.",
+        content: "A joyful study space for medical students in Rwanda.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Jua" },

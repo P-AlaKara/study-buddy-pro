@@ -80,21 +80,22 @@ function ScenarioLibrary() {
         aria-labelledby="library-title"
       >
         <div className="relative z-10 max-w-2xl">
-          <h1
-            id="library-title"
-            className="font-display text-3xl font-black leading-tight md:text-4xl"
-          >
-            {meta.label}
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
+            {specialty ? meta.label : "Station type"}
+          </p>
+          <h1 id="library-title" className="mt-1 text-3xl font-black">
+            {specialty ? `${specialty} OSCEs` : meta.label}
           </h1>
-          <p className="mt-2 text-base text-foreground/75">{meta.description}</p>
+          <p className="mt-2 text-sm font-semibold text-foreground/75">{meta.description}</p>
           {durations.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-black">
               <span className="inline-flex items-center gap-1 rounded-full bg-card/85 px-3 py-1.5">
                 <Clock3 className="size-3.5" aria-hidden="true" />{" "}
                 {minMinutes === maxMinutes ? minMinutes : `${minMinutes}–${maxMinutes}`} min
               </span>
+              <span className="rounded-full bg-card/85 px-3 py-1.5">3 viva questions</span>
               <span className="inline-flex items-center gap-1 rounded-full bg-card/85 px-3 py-1.5">
-                <Sparkles className="size-3.5" aria-hidden="true" /> Guided or Free-form
+                <Sparkles className="size-3.5" aria-hidden="true" /> Guided and Free-form
                 {voiceSupported && (
                   <>
                     {" "}
@@ -153,10 +154,11 @@ function ScenarioLibrary() {
             </ul>
           </section>
           <section className="clay-card bg-card p-5">
-            <h2 className="text-sm font-black">How a station runs</h2>
+            <h2 className="text-sm font-black">What to expect</h2>
             <p className="mt-2 text-xs font-semibold leading-relaxed text-muted-foreground">
-              Read the door note, complete the task, then answer three examiner questions. Your
-              debrief shows your marks, strengths and missed points.
+              Every station starts with a door note. You complete a focused task, answer three
+              examiner follow-up questions, then receive a rubric-based debrief with marks,
+              strengths and the points you missed.
             </p>
           </section>
         </aside>

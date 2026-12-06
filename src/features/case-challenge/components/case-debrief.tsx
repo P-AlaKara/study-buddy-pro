@@ -11,6 +11,7 @@ import {
   Share2,
   Star,
   Stethoscope,
+  Trophy,
   XCircle,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
@@ -98,9 +99,14 @@ export function CaseDebrief({
 
       <section className="case-panel overflow-hidden p-5 md:p-6" aria-labelledby="replay-title">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 id="replay-title" className="text-xl font-black">
-            How the case unfolded
-          </h2>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#168d91]">
+              Decision replay
+            </p>
+            <h2 id="replay-title" className="mt-1 text-xl font-black">
+              How the case unfolded
+            </h2>
+          </div>
           <p className="text-xs font-bold text-slate-500">
             {debrief.differentialHistory.length} differential changes · {game.timeMinute} case min
           </p>
@@ -152,7 +158,10 @@ export function CaseDebrief({
           </section>
 
           <section className="case-panel p-5 md:p-6">
-            <h2 className="text-lg font-black">Why not the tempting answer?</h2>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-amber-700">
+              Diagnostic calibration
+            </p>
+            <h2 className="mt-1 text-lg font-black">Why not the tempting answer?</h2>
             <p className="mt-3 text-sm font-semibold leading-relaxed text-slate-600">
               {debrief.whyNotTempting}
             </p>
@@ -198,7 +207,7 @@ export function CaseDebrief({
           />
 
           <section className="case-panel p-5 md:p-6">
-            <h2 className="text-lg font-black">Key takeaways</h2>
+            <h2 className="text-lg font-black">Three things to take forward</h2>
             <ol className="mt-4 space-y-3">
               {debrief.teachingPoints.map((point, pointIndex) => (
                 <li
@@ -213,12 +222,34 @@ export function CaseDebrief({
               ))}
             </ol>
           </section>
+
+          <section className="case-panel overflow-hidden bg-[#eeeafd] p-5 md:p-6">
+            <div className="flex items-center gap-4">
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/70 text-[#6556b2]">
+                <Trophy className="size-7" />
+              </span>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#6556b2]">
+                  Mock comparison · placeholder data
+                </p>
+                <p className="mt-1 text-2xl font-black text-slate-900">
+                  {debrief.mockComparisonPercent}%
+                </p>
+                <p className="text-xs font-bold text-slate-600">
+                  of simulated users reached the correct diagnosis.
+                </p>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 
       {reviewedArtifacts.length > 0 && (
         <section className="case-panel p-5 md:p-6" aria-labelledby="artifact-review-title">
-          <h2 id="artifact-review-title" className="text-xl font-black">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#168d91]">
+            Annotated review
+          </p>
+          <h2 id="artifact-review-title" className="mt-1 text-xl font-black">
             Revisit the images you ordered
           </h2>
           <p className="mt-1 text-xs font-semibold text-slate-500">
@@ -440,8 +471,11 @@ function ScoreBreakdownCard({
     <section className="case-panel overflow-hidden" aria-labelledby="score-title">
       <div className="flex items-center justify-between bg-slate-900 px-5 py-4 text-white">
         <div>
-          <h2 id="score-title" className="text-lg font-black">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-white/55">
             Score breakdown
+          </p>
+          <h2 id="score-title" className="mt-1 text-lg font-black">
+            Clinical reasoning score
           </h2>
         </div>
         <div className="text-right">

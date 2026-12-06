@@ -73,7 +73,12 @@ export function ConversationReview({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="font-display text-2xl font-black">Consultation review</h2>
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-mint">
+            Consultation review
+          </p>
+          <h2 className="mt-1 text-2xl font-black">How your consultation unfolded</h2>
+        </div>
         <button
           type="button"
           onClick={shareResult}
@@ -96,6 +101,7 @@ export function ConversationReview({
         aria-labelledby="timeline-title"
       >
         <SectionHeading
+          eyebrow="Consultation replay"
           title="Timeline"
           id="timeline-title"
           aside={`${formatOsceClock(station.clockSeconds - game.remainingSeconds)} used${result.score.wastedSeconds ? ` · ${result.score.wastedSeconds}s on poor technique` : ""}`}
@@ -107,9 +113,9 @@ export function ConversationReview({
         <div className="space-y-5">
           <section className="clay-card bg-blue-soft p-5 md:p-6" aria-labelledby="cue-report-title">
             <SectionHeading
-              title="Patient cues"
+              eyebrow="Cue report"
+              title={`The patient dropped ${debrief.triggeredCueCount} cue${debrief.triggeredCueCount === 1 ? "" : "s"}. You picked up ${debrief.pickedCueCount}.`}
               id="cue-report-title"
-              aside={`${debrief.pickedCueCount} of ${debrief.triggeredCueCount} picked up`}
             />
             <div className="mt-4 space-y-3">
               {debrief.cues.map((cue) => (
@@ -136,6 +142,7 @@ export function ConversationReview({
 
           <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="rapport-title">
             <SectionHeading
+              eyebrow="Patient relationship"
               title="Rapport over time"
               id="rapport-title"
               aside={`Finished at ${result.score.rapport}/100`}
@@ -149,7 +156,7 @@ export function ConversationReview({
             className="clay-card bg-lavender-soft p-5 md:p-6"
             aria-labelledby="model-run-title"
           >
-            <SectionHeading title="Model consultation" id="model-run-title" />
+            <SectionHeading eyebrow="Expert comparison" title="Model run" id="model-run-title" />
             <p className="mt-2 text-xs font-bold leading-relaxed text-muted-foreground">
               One efficient order — not the only safe approach.
               {hasVoice ? "" : " Your action number appears where you made the same move."}
@@ -187,6 +194,7 @@ export function ConversationReview({
       {game.examinerReactions.length > 0 && (
         <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="ambrose-replay-title">
           <SectionHeading
+            eyebrow="Examiner replay"
             title="What Dr. Ambrose was thinking"
             id="ambrose-replay-title"
             aside={`${game.examinerReactions.length} reactions`}
@@ -245,7 +253,11 @@ export function ConversationReview({
       )}
 
       <section className="clay-card bg-card p-5 md:p-6" aria-labelledby="examiner-review-title">
-        <SectionHeading title="Examiner questions" id="examiner-review-title" />
+        <SectionHeading
+          eyebrow="Examiner questions"
+          title="Answers and explanations"
+          id="examiner-review-title"
+        />
         <div className="mt-5 grid gap-4 lg:grid-cols-3">
           {debrief.examinerQuestions.map(
             ({ question, answer, selectedLabels, correctLabels }, index) => (
@@ -273,12 +285,25 @@ export function ConversationReview({
   );
 }
 
-function SectionHeading({ title, id, aside }: { title: string; id: string; aside?: string }) {
+function SectionHeading({
+  eyebrow,
+  title,
+  id,
+  aside,
+}: {
+  eyebrow: string;
+  title: string;
+  id: string;
+  aside?: string;
+}) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-3">
-      <h2 id={id} className="font-display text-xl font-black md:text-2xl">
-        {title}
-      </h2>
+      <div>
+        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-mint">{eyebrow}</p>
+        <h2 id={id} className="mt-1 text-xl font-black md:text-2xl">
+          {title}
+        </h2>
+      </div>
       {aside && <p className="text-xs font-black text-muted-foreground">{aside}</p>}
     </div>
   );

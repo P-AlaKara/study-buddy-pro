@@ -17,8 +17,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logProblem } from "@/lib/log-problem";
-import { Chip, Stepper } from "./ui";
-import { PageHeader } from "@/components/page-header";
+import { Chip, PageEyebrow, Stepper } from "./ui";
 import { createExamFromUploads } from "./exam-generator.functions";
 import { extractInBrowser, isAbortError } from "./extract-browser";
 import {
@@ -201,17 +200,22 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
   return (
     <div>
       <Stepper current={1} />
-      <PageHeader
-        title="Upload your notes"
-        description="Add one or more PDFs or PowerPoint files. They're combined into a single exam."
-      />
+      <PageEyebrow>Step 01 · Bring your material</PageEyebrow>
+      <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">
+        Upload your notes <span className="text-pink">✦</span>
+      </h1>
+      <p className="mt-2 max-w-xl text-ink-soft">
+        Add one or more PDFs or slide decks. We combine the material into a single comprehensive
+        exam.
+      </p>
 
       {fromWeakAreas && (
         <div className="mt-5 flex items-start gap-3 rounded-2xl bg-lavender-soft p-4 text-sm">
           <Target className="mt-0.5 size-5 shrink-0 text-blue" />
           <p className="font-semibold">
-            This exam will focus on the topics you missed. Upload the same notes again (we don’t
-            keep them). You can edit the topics below or switch to a general exam.
+            Focused on your weak areas. Re-upload the same notes — we never keep them — and we’ll
+            build a fresh exam that drills these topics harder. Edit the list below or switch back
+            to a general exam anytime.
           </p>
         </div>
       )}
@@ -244,7 +248,8 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
             Drop files here, or <span className="text-blue underline">browse files</span>
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            PDF or PPTX, up to {MAX_FILE_MB} MB each
+            PDF · PPTX &nbsp;•&nbsp; up to {MAX_FILE_MB} MB each &nbsp;•&nbsp; multiple files
+            supported
           </p>
         </div>
         <input
@@ -295,7 +300,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
       <section className="mt-8">
         <h2 className="font-display text-lg font-black">Exam focus</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          Cover everything in your notes, or choose the topics to focus on.
+          Test everything in your notes, or steer the exam toward the areas you want to work on.
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <FocusOption
@@ -303,14 +308,14 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
             onSelect={() => setFocusMode("general")}
             icon={<Sparkles size={18} />}
             title="General"
-            body="Questions across all the topics in your notes."
+            body="Comprehensive — covers every topic found in your notes."
           />
           <FocusOption
             selected={focusMode === "specific"}
             onSelect={() => setFocusMode("specific")}
             icon={<Target size={18} />}
             title="Specific"
-            body="Questions on the topics you choose."
+            body="You choose the areas to concentrate on."
           />
         </div>
         {focusMode === "specific" && (
@@ -328,8 +333,8 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
               className="mt-1.5 w-full resize-y rounded-2xl border border-border bg-background p-3.5 text-sm leading-relaxed soft-inset focus:outline-none focus:ring-2 focus:ring-blue"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              List topics, systems or keywords. Questions are only written on topics your notes
-              cover.
+              List topics, systems or keywords. We only build questions your material actually
+              supports.
             </p>
           </div>
         )}
@@ -337,7 +342,8 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
 
       <div className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock size={13} /> Files are read on your device. Only the extracted text is sent.
+          <Lock size={13} /> Your files are read on your device and never uploaded — only their text
+          is used.
         </p>
         <Button
           variant="blue"
@@ -345,7 +351,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
           onClick={() => void build()}
         >
           {busy || reading ? <Loader2 className="animate-spin" /> : null}
-          {busy ? "Starting…" : reading ? "Reading files…" : "Generate exam"}
+          {busy ? "Starting…" : reading ? "Reading files…" : "Build comprehensive exam"}
         </Button>
       </div>
     </div>

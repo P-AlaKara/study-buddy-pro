@@ -75,7 +75,7 @@ function ClassDetailPage() {
       <div className="clay-card overflow-hidden bg-gradient-to-br from-mint-soft to-accent p-6 md:p-7">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div className="min-w-0">
-            <span className="inline-flex rounded-full bg-card px-3 py-1 text-xs font-extrabold text-ink-soft">
+            <span className="inline-flex rounded-full bg-card px-3 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
               {cls.usmle_step}
             </span>
             <h1 className="mt-3 font-display text-2xl font-black md:text-4xl">{cls.title}</h1>

@@ -504,7 +504,9 @@ export function stepsForPage(info: OsceTourPageInfo): OsceTourStep[] {
         {
           id: "debrief-complete",
           title: "Tour complete",
-          body: ["You can replay this tour at any time with **Take a tour**."],
+          body: [
+            "You've seen the whole OSCE journey. You can replay this tour at any time with **Take a tour**.",
+          ],
           primaryLabel: "Finish",
         },
       ];

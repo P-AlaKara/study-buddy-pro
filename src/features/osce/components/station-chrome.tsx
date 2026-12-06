@@ -307,7 +307,8 @@ export function ProgressChecklist({ items, caption }: { items: ProgressItem[]; c
   const done = items.filter((entry) => entry.done).length;
   return (
     <section className="clay-card bg-card p-4" aria-labelledby="station-progress-title">
-      <h2 id="station-progress-title" className="text-sm font-black">
+      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">Your station</p>
+      <h2 id="station-progress-title" className="mt-0.5 text-sm font-black">
         Progress checklist
       </h2>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">

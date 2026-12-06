@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   CalendarClock,
+  GraduationCap,
   Megaphone,
   Plus,
   Search,
@@ -12,7 +13,6 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader, SectionHeader } from "@/components/page-header";
 import { useAuth } from "@/features/auth/auth-context";
 import {
   createClass,
@@ -116,14 +116,40 @@ function StudentDiscovery() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="USMLE Prep"
-        description="Find a coach, join a class for your Step exam, and message your coach directly."
-      />
+      {/* Hero */}
+      <div className="clay-card overflow-hidden bg-gradient-to-br from-mint-soft to-accent p-6 md:p-8">
+        <div className="flex items-center justify-between gap-6">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-mint">
+              <GraduationCap className="h-4 w-4" /> USMLE PREP
+            </p>
+            <h1 className="mt-2 font-display text-3xl font-black md:text-5xl">
+              Prepare for the USMLE
+            </h1>
+            <p className="mt-3 max-w-xl text-sm text-ink-soft md:text-base">
+              Learn from experienced coaches, join structured classes, and get guidance for your
+              Step exams.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {["Structured classes", "Expert guidance", "Direct messaging"].map((t) => (
+                <span
+                  key={t}
+                  className="rounded-full bg-card/80 px-3 py-1.5 text-[11px] font-black text-ink-soft"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+          <span className="hidden size-28 shrink-0 place-items-center rounded-[28px] bg-card/70 text-6xl shadow-[inset_0_2px_1px_var(--card)] md:grid">
+            🩺
+          </span>
+        </div>
+      </div>
 
       {enrollments.length > 0 && (
         <section>
-          <SectionHeader title="My classes" />
+          <SectionTitle icon="📚" title="My classes" />
           <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {enrollments.map((e) => (
               <Link
@@ -136,7 +162,7 @@ function StudentDiscovery() {
                   🎓
                 </span>
                 <div className="min-w-0 flex-1">
-                  <span className="inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-xs font-extrabold text-ink-soft">
+                  <span className="inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
                     {e.usmle_step}
                   </span>
                   <p className="mt-2 font-display text-lg font-black leading-snug">
@@ -157,11 +183,18 @@ function StudentDiscovery() {
 
       {announcements.length > 0 && (
         <section className="clay-card bg-lavender-soft p-5 md:p-6">
-          <h2 className="font-display text-xl font-black">Announcements</h2>
+          <h2 className="flex items-center gap-2 font-display text-xl font-black">
+            <span className="flex size-9 items-center justify-center rounded-2xl bg-card">
+              <Megaphone className="h-5 w-5" />
+            </span>
+            Announcements
+          </h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2">
             {announcements.slice(0, 6).map((a) => (
               <li key={a.id} className="rounded-2xl bg-card p-4">
-                <p className="text-xs font-extrabold text-ink-soft">{a.class_title}</p>
+                <p className="text-xs font-black uppercase tracking-wide text-ink-soft">
+                  {a.class_title}
+                </p>
                 <p className="mt-1 text-sm leading-relaxed">{a.body}</p>
                 <p className="mt-2 text-[10px] font-bold text-ink-soft">
                   {new Date(a.created_at).toLocaleString([], {
@@ -179,14 +212,13 @@ function StudentDiscovery() {
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionHeader title="Coaches" />
+          <SectionTitle icon="🧑‍🏫" title="Browse coaches" />
           <label className="flex items-center gap-2 rounded-full bg-card px-4 py-2 soft-inset">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name or expertise"
-              aria-label="Search coaches"
+              placeholder="Name or expertise…"
               className="min-w-0 bg-transparent text-sm font-bold outline-none"
             />
           </label>
@@ -203,18 +235,28 @@ function StudentDiscovery() {
           </div>
         ) : (
           <EmptyState
-            className="mt-4"
-            icon={<Search />}
+            icon="🔎"
             title={term ? "No coaches found" : "No coaches yet"}
-            description={
+            body={
               term
-                ? "Try a different name or area of expertise."
-                : "Coaches will appear here when they join."
+                ? "No coaches match your search or filters. Try a different name or specialty."
+                : "Coaches will appear here as they join Jua."
             }
           />
         )}
       </section>
     </div>
+  );
+}
+
+function SectionTitle({ icon, title }: { icon: string; title: string }) {
+  return (
+    <h2 className="flex items-center gap-2.5 font-display text-xl font-black md:text-2xl">
+      <span className="flex size-10 items-center justify-center rounded-2xl bg-mint-soft text-xl shadow-[inset_0_2px_1px_var(--card)]">
+        {icon}
+      </span>
+      {title}
+    </h2>
   );
 }
 
@@ -253,6 +295,18 @@ function CoachCard({ coach }: { coach: CoachListItem }) {
         <span className="text-sm font-extrabold text-mint">View profile →</span>
       </div>
     </Link>
+  );
+}
+
+function EmptyState({ icon, title, body }: { icon: string; title: string; body: string }) {
+  return (
+    <div className="clay-card mt-4 grid place-items-center bg-card px-6 py-14 text-center">
+      <span className="flex size-20 items-center justify-center rounded-3xl bg-mint-soft text-4xl shadow-[inset_0_2px_1px_var(--card)]">
+        {icon}
+      </span>
+      <h3 className="mt-5 font-display text-2xl font-black">{title}</h3>
+      <p className="mt-2 max-w-sm text-sm text-muted-foreground">{body}</p>
+    </div>
   );
 }
 
@@ -312,7 +366,12 @@ function CoachDashboardView() {
   return (
     <div className="space-y-5">
       <div className="clay-card overflow-hidden bg-gradient-to-br from-mint-soft to-accent p-6 md:p-7">
-        <h1 className="font-display text-2xl font-black md:text-4xl">Welcome, {data.coach.name}</h1>
+        <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-mint">
+          <GraduationCap className="h-4 w-4" /> COACH DASHBOARD
+        </p>
+        <h1 className="mt-2 font-display text-2xl font-black md:text-4xl">
+          Welcome, {data.coach.name}
+        </h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {[
             `${data.classes.length} ${data.classes.length === 1 ? "class" : "classes"}`,
@@ -490,7 +549,7 @@ function CoachClasses({ data, reload }: { data: CoachDashboard; reload: () => Pr
         <div key={c.id} className="clay-card bg-card p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <span className="inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-xs font-extrabold text-ink-soft">
+              <span className="inline-flex rounded-full bg-mint-soft px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
                 {c.usmle_step}
               </span>
               <p className="mt-2 font-display text-lg font-black">{c.title}</p>
@@ -527,7 +586,7 @@ function CoachClasses({ data, reload }: { data: CoachDashboard; reload: () => Pr
           </div>
 
           <div className="mt-4 rounded-2xl bg-muted p-3">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold text-ink-soft">
+            <p className="flex items-center gap-1.5 text-xs font-black uppercase text-ink-soft">
               <Users className="h-3.5 w-3.5" /> Enrolled ({c.enrollments.length})
             </p>
             {c.enrollments.length ? (
@@ -578,7 +637,7 @@ function CoachMessages({ data }: { data: CoachDashboard }) {
   return (
     <div className="grid gap-4 md:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
       <div className="clay-card bg-card p-3">
-        <p className="px-2 py-1 text-xs font-extrabold text-ink-soft">Students</p>
+        <p className="px-2 py-1 text-xs font-black uppercase text-ink-soft">Students</p>
         {students.length ? (
           <ul className="space-y-1">
             {students.map((s) => (
@@ -859,7 +918,7 @@ function LabeledInput({
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-extrabold text-ink-soft">{label}</span>
+      <span className="text-xs font-extrabold uppercase text-ink-soft">{label}</span>
       <input
         className="w-full rounded-2xl bg-muted px-4 py-2.5 soft-inset"
         value={value}
@@ -883,7 +942,7 @@ function LabeledTextarea({
 }) {
   return (
     <label className="block space-y-1">
-      <span className="text-sm font-extrabold text-ink-soft">{label}</span>
+      <span className="text-xs font-extrabold uppercase text-ink-soft">{label}</span>
       <textarea
         className="w-full rounded-2xl bg-muted px-4 py-2.5 soft-inset"
         value={value}

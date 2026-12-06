@@ -31,17 +31,16 @@ const CARD_STYLES = [
 export const Route = createFileRoute("/cases/")({
   head: () => ({
     meta: [
-      { title: "Clinical cases | Jua" },
+      { title: "Clinical case challenges | Jua" },
       {
         name: "description",
         content:
-          "Work through clinical cases, make time-sensitive decisions and get a scored debrief.",
+          "Investigate realistic emergencies, manage deterioration and receive a scored clinical debrief.",
       },
-      { property: "og:title", content: "Clinical cases | Jua" },
+      { property: "og:title", content: "Clinical case challenges | Jua" },
       {
         property: "og:description",
-        content:
-          "Work through clinical cases, make time-sensitive decisions and get a scored debrief.",
+        content: "Make time-sensitive clinical decisions in replayable cases across specialties.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -91,9 +90,9 @@ function CaseLibrary() {
           <h1 className="font-display text-3xl font-black text-slate-900 sm:text-4xl">
             Clinical cases
           </h1>
-          <p className="mt-2 text-base leading-relaxed text-slate-500">
-            Work through a patient presentation, make decisions under time pressure and get a scored
-            debrief.
+          <p className="mt-1.5 text-sm font-semibold leading-relaxed text-slate-500">
+            Investigate realistic presentations, make time-sensitive decisions and get a scored
+            clinical debrief.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -244,7 +243,7 @@ function CaseLibrary() {
                   >
                     <CardIcon className="size-6" />
                   </span>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-600">
+                  <span className="rounded-full bg-slate-100 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-slate-600">
                     Level {item.difficulty}
                   </span>
                 </div>
@@ -311,8 +310,8 @@ function CaseLibrary() {
 function CasesLoading() {
   return (
     <section className="case-panel mx-auto max-w-xl p-8">
-      <CaseMascotState title="Loading cases" expression="thinking">
-        This should only take a moment.
+      <CaseMascotState title="Preparing the case bank" expression="thinking">
+        I&apos;m checking the handover notes and getting the patient bay ready.
       </CaseMascotState>
     </section>
   );
