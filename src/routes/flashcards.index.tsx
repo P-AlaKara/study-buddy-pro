@@ -137,10 +137,7 @@ function DeckBrowser() {
       <div className="clay-card overflow-hidden bg-gradient-to-br from-yellow-soft to-peach/50 p-6 md:p-8">
         <div className="flex items-center justify-between gap-6">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-yellow">
-              <Layers3 className="h-4 w-4" /> FLASHCARDS
-            </p>
-            <h1 className="mt-2 font-display text-3xl font-black md:text-5xl">Your deck library</h1>
+            <h1 className="font-display text-3xl font-black md:text-5xl">Your deck library</h1>
             <p className="mt-3 max-w-xl text-sm text-ink-soft md:text-base">
               Review due cards, build your own decks and browse official ones.
             </p>

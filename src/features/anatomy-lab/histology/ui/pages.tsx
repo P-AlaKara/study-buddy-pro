@@ -70,10 +70,7 @@ export function HistologyLanding() {
         >
           <ArrowLeft size={15} /> Anatomy Lab
         </Link>
-        <div className="mt-4 flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
-          <Microscope size={17} className="text-pink" /> Labs · Anatomy · Histology
-        </div>
-        <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Histology Lab</h1>
+        <h1 className="mt-4 font-display text-3xl font-black md:text-5xl">Histology Lab</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground md:text-lg">
           A virtual microscope for normal histology. Pan and zoom real micrographs, explore
           annotated structures, compare tissues side by side and practise identifying them.

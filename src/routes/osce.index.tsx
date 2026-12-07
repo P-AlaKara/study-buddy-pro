@@ -66,13 +66,7 @@ function OsceOverview() {
       >
         {/* Right padding keeps the copy clear of Dr. Ambrose where he's shown. */}
         <div className="relative z-10 sm:pr-40 md:pr-52">
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
-            OSCE · Clinical skills lab
-          </p>
-          <h1
-            id="osce-title"
-            className="mt-2 max-w-3xl text-3xl font-black leading-tight md:text-4xl"
-          >
+          <h1 id="osce-title" className="max-w-3xl text-3xl font-black leading-tight md:text-4xl">
             Practise OSCE stations, from history taking to handover.
           </h1>
           <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-foreground/75">

@@ -796,10 +796,7 @@ export function Leaderboards() {
       <div className="clay-card relative overflow-hidden bg-yellow-soft p-6 md:p-9">
         <div className="absolute -right-10 -top-10 size-48 rounded-full bg-pink/20" />
         <Medal className="size-9" />
-        <p className="mt-4 text-xs font-black uppercase tracking-widest text-ink-soft">
-          XP rankings
-        </p>
-        <h1 className="mt-1 font-display text-3xl font-black md:text-5xl">Leaderboards</h1>
+        <h1 className="mt-4 font-display text-3xl font-black md:text-5xl">Leaderboards</h1>
         <p className="mt-2 max-w-xl text-ink-soft">
           See how your XP and streaks compare with other students.
         </p>

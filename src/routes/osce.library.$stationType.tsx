@@ -80,11 +80,8 @@ function ScenarioLibrary() {
         aria-labelledby="library-title"
       >
         <div className="relative z-10 max-w-2xl">
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
-            {specialty ? meta.label : "Station type"}
-          </p>
-          <h1 id="library-title" className="mt-1 text-3xl font-black">
-            {specialty ? `${specialty} OSCEs` : meta.label}
+          <h1 id="library-title" className="text-3xl font-black">
+            {specialty ? `${meta.label} · ${specialty}` : meta.label}
           </h1>
           <p className="mt-2 text-sm font-semibold text-foreground/75">{meta.description}</p>
           {durations.length > 0 && (

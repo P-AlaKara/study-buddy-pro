@@ -1,45 +1,15 @@
-// Exam Generator entry page (wireframe 1): hero + how-it-works + resumable
+// Exam Generator entry page (wireframe 1): hero + resumable
 // saved-exams library.
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  BookOpen,
-  FileText,
-  Layers3,
-  Loader2,
-  Sparkles,
-  Target,
-  Trash2,
-} from "lucide-react";
+import { ArrowRight, FileText, Loader2, Sparkles, Target, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logProblem } from "@/lib/log-problem";
-import { Chip, PageEyebrow } from "./ui";
+import { Chip } from "./ui";
 import { deleteExam, listExams } from "./exam-generator.functions";
 import type { ExamListItem } from "./types";
 import { userMessage } from "@/lib/errors/classify";
 import { handleError } from "@/lib/notify";
-
-const STEP_CARDS = [
-  {
-    icon: BookOpen,
-    color: "blue",
-    title: "Upload your notes",
-    body: "One file or many — PDFs and slide decks.",
-  },
-  {
-    icon: Sparkles,
-    color: "pink",
-    title: "Test yourself",
-    body: "Questions on each topic, linked to your sources.",
-  },
-  {
-    icon: Layers3,
-    color: "yellow",
-    title: "Save to flashcards",
-    body: "Add any question to a flashcard deck.",
-  },
-];
 
 export function ExamHome() {
   const navigate = useNavigate();
@@ -107,8 +77,7 @@ export function ExamHome() {
       <section className="clay-card overflow-hidden bg-blue-soft p-6 md:p-9">
         <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
           <div>
-            <PageEyebrow>Exam Generator</PageEyebrow>
-            <h1 className="mt-3 font-display text-3xl font-black leading-tight md:text-5xl">
+            <h1 className="font-display text-3xl font-black leading-tight md:text-5xl">
               Practice exams
               <br />
               from your notes.
@@ -135,19 +104,6 @@ export function ExamHome() {
             </div>
           </div>
         </div>
-      </section>
-
-      {/* How it works */}
-      <section className="grid gap-4 sm:grid-cols-3">
-        {STEP_CARDS.map((step) => (
-          <div key={step.title} className={`clay-card bg-${step.color}-soft p-5`}>
-            <span className="flex size-11 items-center justify-center rounded-2xl bg-card/70 text-foreground">
-              <step.icon size={22} />
-            </span>
-            <h3 className="mt-3 font-display text-base font-black">{step.title}</h3>
-            <p className="mt-1 text-sm text-ink-soft">{step.body}</p>
-          </div>
-        ))}
       </section>
 
       {/* Saved exams */}

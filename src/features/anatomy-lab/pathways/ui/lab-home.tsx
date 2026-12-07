@@ -1,12 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Box,
-  Compass,
-  Microscope,
-  PersonStanding,
-  Route as RouteIcon,
-} from "lucide-react";
+import { ArrowRight, Box, Compass, Microscope, Route as RouteIcon } from "lucide-react";
 import { PATHWAYS, isPathwayAvailable } from "../content/catalogue";
 import { useProgress } from "../progress/use-progress";
 import { continueLearning } from "./progress-summary";
@@ -27,11 +20,7 @@ export function AnatomyLabHome() {
   return (
     <div className="space-y-10">
       <header>
-        <div className="flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
-          <PersonStanding size={17} className="text-lavender" />
-          Labs · Anatomy
-        </div>
-        <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Anatomy Lab</h1>
+        <h1 className="font-display text-3xl font-black md:text-5xl">Anatomy Lab</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground md:text-lg">
           Guided pathways teach each region step by step, from first look to recall. The 3D explorer
           lets you study any structure freely.

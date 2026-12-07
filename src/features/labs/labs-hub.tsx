@@ -1,12 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  FlaskConical,
-  Microscope,
-  PersonStanding,
-  Pill,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, Microscope, PersonStanding, Pill, type LucideIcon } from "lucide-react";
 import { ANATOMY_LAB_ENABLED } from "@/features/anatomy-lab/feature-flag";
 
 type Lab = {
@@ -51,11 +44,7 @@ export function LabsHub() {
   return (
     <div>
       <div>
-        <div className="flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
-          <FlaskConical size={17} className="text-blue" />
-          YOUR LABS
-        </div>
-        <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Labs</h1>
+        <h1 className="font-display text-3xl font-black md:text-5xl">Labs</h1>
         <p className="mt-3 text-base text-muted-foreground md:text-lg">
           Interactive labs for the basic medical sciences.
         </p>

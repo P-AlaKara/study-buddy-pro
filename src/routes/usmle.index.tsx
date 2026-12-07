@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   CalendarClock,
-  GraduationCap,
   Megaphone,
   Plus,
   Search,
@@ -120,12 +119,7 @@ function StudentDiscovery() {
       <div className="clay-card overflow-hidden bg-gradient-to-br from-mint-soft to-accent p-6 md:p-8">
         <div className="flex items-center justify-between gap-6">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-mint">
-              <GraduationCap className="h-4 w-4" /> USMLE PREP
-            </p>
-            <h1 className="mt-2 font-display text-3xl font-black md:text-5xl">
-              Prepare for the USMLE
-            </h1>
+            <h1 className="font-display text-3xl font-black md:text-5xl">Prepare for the USMLE</h1>
             <p className="mt-3 max-w-xl text-sm text-ink-soft md:text-base">
               Find a coach for Step 1, Step 2 CK or Step 3, join their classes and message them
               directly.
@@ -366,12 +360,7 @@ function CoachDashboardView() {
   return (
     <div className="space-y-5">
       <div className="clay-card overflow-hidden bg-gradient-to-br from-mint-soft to-accent p-6 md:p-7">
-        <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-mint">
-          <GraduationCap className="h-4 w-4" /> COACH DASHBOARD
-        </p>
-        <h1 className="mt-2 font-display text-2xl font-black md:text-4xl">
-          Welcome, {data.coach.name}
-        </h1>
+        <h1 className="font-display text-2xl font-black md:text-4xl">Welcome, {data.coach.name}</h1>
         <div className="mt-4 flex flex-wrap gap-2">
           {[
             `${data.classes.length} ${data.classes.length === 1 ? "class" : "classes"}`,

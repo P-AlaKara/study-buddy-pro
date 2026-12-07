@@ -118,8 +118,7 @@ function CoachProfilePage() {
               {initials(coach.name)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-extrabold tracking-widest text-mint">USMLE COACH</p>
-              <h1 className="mt-1 font-display text-2xl font-black md:text-4xl">{coach.name}</h1>
+              <h1 className="font-display text-2xl font-black md:text-4xl">{coach.name}</h1>
               <p className="mt-1 text-ink-soft">{coach.headline || "USMLE coach"}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold text-ink-soft">
                 <span className="inline-flex items-center gap-1">

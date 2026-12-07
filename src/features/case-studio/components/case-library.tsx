@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  ClipboardList,
   CopyPlus,
   FilePlus2,
   GitPullRequestDraft,
@@ -88,10 +87,7 @@ export function CaseLibrary({
     <div className="space-y-6 pb-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-[0.16em] text-[#5a44b5]">
-            <ClipboardList aria-hidden className="size-4" /> Case studio
-          </p>
-          <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">Clinical cases</h1>
+          <h1 className="font-display text-3xl font-black md:text-4xl">Clinical cases</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
             Build patient scenarios step by step, and review them the way you would assess a
             patient, fixing anything you find as you go.

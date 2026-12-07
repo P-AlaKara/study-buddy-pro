@@ -294,11 +294,8 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
         {view === "profile" && isCoach && (
           <div>
             <PageIntro
-              eyebrow="YOUR COACHING PROFILE"
               title="Coach profile"
               description="This is how students see you across USMLE Prep."
-              icon={GraduationCap}
-              color="mint"
             />
             <div className="mt-8 grid gap-5 md:grid-cols-2">
               <div className="clay-card bg-card p-6">
@@ -345,13 +342,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
         )}
         {view === "profile" && !isCoach && (
           <div>
-            <PageIntro
-              eyebrow="YOUR ACCOUNT"
-              title="Profile"
-              description="Your account details and learning progress."
-              icon={Activity}
-              color="blue"
-            />
+            <PageIntro title="Profile" description="Your account details and learning progress." />
             <div className="clay-card mt-8 bg-card p-6">
               <div className="flex items-center gap-4">
                 <span className="flex size-16 shrink-0 items-center justify-center rounded-3xl bg-mint font-display text-xl font-black">
@@ -390,26 +381,10 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
   );
 }
 
-function PageIntro({
-  eyebrow,
-  title,
-  description,
-  icon: Icon,
-  color,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-  icon: typeof Home;
-  color: string;
-}) {
+function PageIntro({ title, description }: { title: string; description: string }) {
   return (
     <div>
-      <div className="flex items-center gap-2 text-xs font-black uppercase text-ink-soft">
-        <Icon size={17} className={`text-${color}`} />
-        {eyebrow}
-      </div>
-      <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">{title}</h1>
+      <h1 className="font-display text-3xl font-black md:text-5xl">{title}</h1>
       <p className="mt-3 text-base text-muted-foreground md:text-lg">{description}</p>
     </div>
   );
