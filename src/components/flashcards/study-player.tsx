@@ -145,7 +145,7 @@ export function StudyPlayer({
 
         {finished && (
           <p className="celebration mt-3 text-center text-sm font-bold text-[var(--fc-ink)]">
-            🎉 That's the whole deck. You revealed {study.revealedCount} of {total} cards.
+            End of deck. You revealed {study.revealedCount} of {total} cards.
           </p>
         )}
       </div>

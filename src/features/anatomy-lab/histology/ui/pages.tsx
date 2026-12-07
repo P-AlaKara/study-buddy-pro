@@ -75,9 +75,8 @@ export function HistologyLanding() {
         </div>
         <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Histology Lab</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground md:text-lg">
-          A virtual microscope for normal histology. Pan and zoom real, licensed micrographs,
-          explore annotated structures, compare tissues side by side and practise recognising them
-          on your own.
+          A virtual microscope for normal histology. Pan and zoom real micrographs, explore
+          annotated structures, compare tissues side by side and practise identifying them.
         </p>
       </header>
 
@@ -197,8 +196,8 @@ export function HistologyLanding() {
               </ul>
             ) : (
               <p className="rounded-2xl bg-muted px-4 py-3 text-sm font-semibold text-ink-soft">
-                Nothing matches yet — try a tissue name, a stain (H&amp;E, PAS, silver, elastic) or
-                a structure such as “cilia” or “osteon”.
+                No matches. Try a tissue name, a stain (H&amp;E, PAS, silver, elastic) or a
+                structure such as “cilia” or “osteon”.
               </p>
             )}
           </div>

@@ -80,12 +80,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Jua | Study medicine together" },
-      { name: "description", content: "A joyful study space for medical students in Rwanda." },
+      { title: "Jua | Study medicine through practice" },
+      {
+        name: "description",
+        content:
+          "Clinical cases, OSCE practice, labs and flashcards for medical students in Rwanda.",
+      },
       { property: "og:title", content: "Jua" },
       {
         property: "og:description",
-        content: "A joyful study space for medical students in Rwanda.",
+        content:
+          "Clinical cases, OSCE practice, labs and flashcards for medical students in Rwanda.",
       },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "Jua" },

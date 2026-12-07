@@ -142,7 +142,7 @@ function DeckBrowser() {
             </p>
             <h1 className="mt-2 font-display text-3xl font-black md:text-5xl">Your deck library</h1>
             <p className="mt-3 max-w-xl text-sm text-ink-soft md:text-base">
-              Review, build and organise your knowledge. All your active recall, in one place.
+              Review due cards, build your own decks and browse official ones.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Button variant="yellow" asChild>
@@ -168,9 +168,11 @@ function DeckBrowser() {
               ⏰
             </span>
             <div>
-              <p className="font-display text-xl font-black">{due} cards due for review</p>
+              <p className="font-display text-xl font-black">
+                {due} {due === 1 ? "card" : "cards"} due for review
+              </p>
               <p className="text-sm text-ink-soft">
-                Keep your recall fresh · about {Math.max(2, Math.ceil((due + 10) * 0.25))} min
+                About {Math.max(2, Math.ceil((due + 10) * 0.25))} min
               </p>
             </div>
           </div>
@@ -191,7 +193,7 @@ function DeckBrowser() {
             Suggested for you
           </h2>
           <p className="text-sm text-muted-foreground">
-            Built from your saved review material and quiz practice.
+            Based on questions you missed in earlier practice.
           </p>
           <div className="grid gap-3 md:grid-cols-2">
             {sugg.map((s) => (
@@ -318,7 +320,7 @@ function EmptyLibrary({
         ? {
             icon: "🔖",
             title: "No saved decks yet",
-            body: "Explore official decks and tap the heart to save the ones you want to revisit later.",
+            body: "Tap the heart on an official deck to save it here.",
             action: (
               <Button variant="yellow" onClick={onBrowse}>
                 Browse official decks →

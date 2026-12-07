@@ -5,14 +5,16 @@ import {
   ArrowUpRight,
   BookOpenText,
   Brain,
+  ChartNoAxesColumnIncreasing,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
+  Clock3,
   Flame,
-  Flower2,
+  FlaskConical,
   GraduationCap,
   HeartPulse,
   Layers3,
-  Lightbulb,
   Menu,
   Sprout,
   Stethoscope,
@@ -40,13 +42,13 @@ const NAV_LINKS = [
   { href: "#features", label: "Features" },
   { href: "#how", label: "How it works" },
   { href: "#exams", label: "Exam Generator" },
-  { href: "#progress", label: "Your progress" },
+  { href: "#progress", label: "Progress" },
 ];
 
 const PILLARS: { icon: typeof Brain; color: SoftColor; label: string }[] = [
-  { icon: Brain, color: "lavender", label: "Remember what matters" },
-  { icon: Stethoscope, color: "pink", label: "Practise real reasoning" },
-  { icon: Sprout, color: "mint", label: "Grow with feedback" },
+  { icon: Brain, color: "lavender", label: "Retain key facts" },
+  { icon: Stethoscope, color: "pink", label: "Practise clinical reasoning" },
+  { icon: Sprout, color: "mint", label: "Learn from feedback" },
 ];
 
 const FEATURES: {
@@ -60,42 +62,42 @@ const FEATURES: {
     icon: HeartPulse,
     color: "lavender",
     title: "Clinical cases",
-    body: "Follow the clues, make decisions, and learn from how your choices play out on a real patient.",
+    body: "Take a history, examine, order tests and treat a simulated patient, then review every decision in the debrief.",
     href: "#how",
   },
   {
     icon: Stethoscope,
     color: "pink",
     title: "OSCE practice",
-    body: "Walk into a simulated station, practise your approach, and get a meaningful, scored debrief.",
+    body: "Practise history taking, counselling, data interpretation, acute management and handover stations, with a marked debrief.",
     href: "#how",
   },
   {
     icon: BookOpenText,
     color: "blue",
     title: "Exam Generator",
-    body: "Turn your PDFs and slides into a comprehensive, source-grounded exam — and save tricky questions to flashcards.",
+    body: "Generate a practice exam from your PDFs and slides, and save any question to flashcards.",
     href: "#exams",
   },
   {
-    icon: Lightbulb,
+    icon: FlaskConical,
     color: "mint",
-    title: "Quizzes",
-    body: "Test what you know, understand every answer option, and retry the questions you missed.",
-    href: "#progress",
+    title: "Labs",
+    body: "Study anatomy in guided 3D pathways or free exploration, and histology from real specimens.",
+    href: "/register",
   },
   {
     icon: Layers3,
     color: "yellow",
     title: "Flashcards",
-    body: "Make knowledge stick with personal decks and spaced-repetition reviews that land on time.",
+    body: "Build your own decks and review them on a spaced-repetition schedule.",
     href: "#progress",
   },
   {
     icon: GraduationCap,
     color: "lavender",
     title: "USMLE Prep",
-    body: "Find coaches, join structured Step 1 & 2 classes, read reviews and message your coach directly.",
+    body: "Find a coach, join a class for Step 1, Step 2 CK or Step 3, and message your coach.",
     href: "/register",
   },
 ];
@@ -104,21 +106,21 @@ const LOOP: { color: SoftColor; step: string; label: string }[] = [
   {
     color: "lavender",
     step: "Learn",
-    label: "Turn your notes into a comprehensive exam with the Exam Generator.",
+    label: "Generate a practice exam from your notes.",
   },
   {
     color: "yellow",
     step: "Remember",
-    label: "Recall the essentials with quizzes and flashcards.",
+    label: "Review key facts with flashcards.",
   },
   { color: "blue", step: "Apply", label: "Work through a clinical case or OSCE station." },
-  { color: "mint", step: "Improve", label: "Use your feedback to choose what comes next." },
+  { color: "mint", step: "Improve", label: "Use the debrief to focus on what you missed." },
 ];
 
 const EXAM_BENEFITS = [
-  "Comprehensive coverage of every topic in your notes",
-  "MCQs, short and long answers — each grounded in your material",
-  "Save any question to flashcards in a couple of clicks",
+  "Questions across the topics found in your notes",
+  "Multiple-choice, short and long answers, each linked to its source",
+  "Save any question to a flashcard deck",
 ];
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
@@ -203,122 +205,84 @@ function LandingNav() {
   );
 }
 
-const CASE_CHOICES = [
-  "Ask a focused follow-up question",
-  "Review the patient's vital signs",
-  "Form a working differential",
+const STUDY_OVERVIEW_METRICS = [
+  { icon: Target, value: "3", label: "Topics", color: "text-purple-600" },
+  { icon: Layers3, value: "12", label: "Activities", color: "text-violet-500" },
+  { icon: Clock3, value: "2h 40m", label: "Study time", color: "text-amber-500" },
 ];
 
-/** Interactive mock of the clinical-case cockpit — cycles a "next step" choice. */
-function CaseWindow() {
-  const [active, setActive] = useState(1);
-  const stepLabel = `Step ${active + 3} of 5`;
-  const progress = 55 + active * 15;
+function StudyOverviewPreview() {
+  const progress = 60;
 
   return (
-    <div className="clay-card w-full bg-card p-4 md:p-5">
-      <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-muted-foreground">
-        <span>✳ jua / clinical cases</span>
-        <span className="flex gap-1" aria-hidden>
-          <i className="size-2 rounded-full bg-pink" />
-          <i className="size-2 rounded-full bg-yellow" />
-          <i className="size-2 rounded-full bg-mint" />
-        </span>
-      </div>
-
-      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-lavender-soft p-4">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-card text-lavender shadow-[inset_0_2px_1px_var(--card)]">
-          <HeartPulse size={24} strokeWidth={2.3} />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[10px] font-black uppercase tracking-wider text-ink-soft">
-            Case challenge 01
-          </p>
-          <p className="font-display text-base font-black leading-tight">Think like a clinician</p>
-          <p className="text-[11px] font-bold text-ink-soft">Gather clues · Make a decision</p>
-        </div>
-      </div>
-
-      <div className="mt-4">
-        <div className="flex items-center justify-between text-[10px] font-bold text-muted-foreground">
-          <span>Case progress</span>
-          <span>{stepLabel}</span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted">
-          <div
-            className="h-full rounded-full bg-lavender transition-[width] duration-300"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-
-      <p className="mt-4 font-display text-sm font-black">What would you do next?</p>
-      <div className="mt-2 space-y-2">
-        {CASE_CHOICES.map((choice, i) => {
-          const selected = i === active;
-          return (
-            <div
-              key={choice}
-              className={`flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-[11px] font-bold transition-colors ${
-                selected
-                  ? "border-mint/60 bg-mint-soft text-foreground"
-                  : "border-border bg-background text-ink-soft"
-              }`}
-            >
-              <span
-                className={`grid size-3.5 shrink-0 place-items-center rounded-full border ${
-                  selected ? "border-mint bg-mint" : "border-border"
-                }`}
-              >
-                {selected && <CheckCircle2 size={10} className="text-foreground" strokeWidth={3} />}
-              </span>
-              {choice}
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between">
-        <span className="text-[10px] font-bold text-muted-foreground">✧ Learn by doing</span>
-        <button
-          type="button"
-          onClick={() => setActive((v) => (v + 1) % CASE_CHOICES.length)}
-          className="clay-button inline-flex items-center gap-1 rounded-full bg-lavender px-3.5 py-2 text-[11px] font-black text-foreground"
-        >
-          Next step <ArrowRight size={13} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function FloatingChip({
-  icon: Icon,
-  color,
-  title,
-  sub,
-  className = "",
-}: {
-  icon: typeof Flame;
-  color: SoftColor;
-  title: string;
-  sub: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={`clay-card absolute hidden items-center gap-2.5 bg-card p-3 md:flex ${className}`}
+    <section
+      aria-label="Study overview preview"
+      className="relative mx-auto w-full max-w-xl rounded-[1.75rem] border border-purple-100/70 bg-card/90 p-4 shadow-[0_10px_28px_-8px_rgba(140,54,175,0.2)] sm:p-6 lg:mr-0 lg:p-7"
     >
-      <span
-        className={`flex size-9 items-center justify-center rounded-xl bg-${color}-soft text-${color}`}
-      >
-        <Icon size={18} strokeWidth={2.4} />
-      </span>
-      <div className="leading-tight">
-        <p className="font-display text-xs font-black">{title}</p>
-        <p className="text-[10px] font-bold text-muted-foreground">{sub}</p>
+      <div aria-hidden className="pointer-events-none absolute -right-2 -top-4 h-6 w-9 sm:-top-6">
+        <span className="absolute left-0 top-0 h-3 w-1 -rotate-3 rounded-full bg-amber-400" />
+        <span className="absolute left-3 top-0 h-4 w-1 rotate-[34deg] rounded-full bg-amber-400" />
+        <span className="absolute right-1 top-3 h-3 w-1 rotate-[67deg] rounded-full bg-amber-400" />
       </div>
-    </div>
+
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-sm font-black sm:gap-3 sm:text-lg">
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-fuchsia-100 text-purple-600 sm:size-9">
+            <ChartNoAxesColumnIncreasing aria-hidden className="size-4 sm:size-5" strokeWidth={3} />
+          </span>
+          Your study overview
+        </h2>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-fuchsia-50 px-2 py-1.5 text-[11px] font-extrabold sm:gap-2 sm:px-4 sm:text-sm">
+          This week <ChevronDown aria-hidden size={14} strokeWidth={2.5} />
+        </span>
+      </div>
+
+      <ul className="mt-3.5 grid grid-cols-3 divide-x divide-purple-100/70 rounded-2xl border border-purple-100/55 bg-purple-50/60 py-3 sm:py-4">
+        {STUDY_OVERVIEW_METRICS.map(({ icon: Icon, value, label, color }) => (
+          <li key={label} className="flex items-center justify-center gap-1.5 sm:gap-3">
+            <Icon aria-hidden className={`size-4 shrink-0 sm:size-8 ${color}`} strokeWidth={2.5} />
+            <div className="leading-tight">
+              <p className="font-display text-sm font-black whitespace-nowrap sm:text-2xl">
+                {value}
+              </p>
+              <p className="text-[11px] font-semibold whitespace-nowrap sm:text-sm">{label}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-5 sm:mt-6">
+        <h3 className="font-display text-sm font-black sm:text-base">Continue learning</h3>
+        <div className="mt-2 flex items-center gap-3 rounded-2xl border border-violet-100 bg-violet-100/75 p-2.5 sm:gap-4 sm:px-4 sm:py-3">
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-xl bg-card text-2xl sm:size-13 sm:text-3xl"
+          >
+            🫁
+          </span>
+          <div className="flex-1">
+            <p className="font-display text-sm font-black sm:text-base">Respiratory System</p>
+            <p className="text-xs font-semibold sm:text-sm">Pathway · Stage 2 of 4</p>
+          </div>
+          <span
+            aria-hidden
+            className="grid size-6 shrink-0 place-items-center rounded-full bg-purple-200 text-violet-700 sm:size-8"
+          >
+            <ChevronRight size={17} strokeWidth={2.75} />
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-6 sm:mt-8">
+        <div className="flex items-center justify-between font-display text-sm font-black sm:text-base">
+          <h3>Your progress</h3>
+          <span>{progress}%</span>
+        </div>
+        <div aria-hidden className="mt-2 h-3.5 rounded-full bg-fuchsia-100 sm:h-4.5">
+          <div className="h-full rounded-full bg-purple-500" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -335,10 +299,7 @@ function Hero() {
       />
       <div className="app-container grid items-center gap-10 pb-10 pt-10 md:pb-16 md:pt-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.18fr)] lg:gap-4 lg:pt-20 xl:gap-8">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-ink-soft shadow-sm">
-            <span className="size-2 rounded-full bg-pink" /> Learning, but make it active
-          </span>
-          <h1 className="mt-5 font-display text-5xl font-black leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
+          <h1 className="font-display text-5xl font-black leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
             Study it.
             <br />
             Recall it.
@@ -353,13 +314,13 @@ function Hero() {
             </span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
-            Meet your new favourite study space. Clinical cases, OSCEs, quizzes, flashcards and your
-            own notes — finally working together for the way future healthcare pros learn.
+            Clinical cases, OSCE stations, anatomy and histology labs, flashcards and practice exams
+            from your own notes, in one place.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild variant="lavender" size="lg" className="text-base">
               <Link to="/register">
-                Start learning <ArrowRight size={18} />
+                Get started <ArrowRight size={18} />
               </Link>
             </Button>
             <Button
@@ -389,34 +350,7 @@ function Hero() {
           </p>
         </div>
 
-        {/* Case window + layered floating chips. The tight relative box anchors
-            the chips to the window edges; it tilts slightly on desktop and hugs
-            the left of its column so it sits close to the hero copy. Chips hide
-            below md to avoid overflow; the window carries the story on phones. */}
-        <div className="relative mx-auto w-full max-w-md pt-4 md:max-w-lg md:pt-0 lg:mx-0 lg:rotate-[3deg] xl:max-w-xl">
-          <CaseWindow />
-          <FloatingChip
-            icon={Flower2}
-            color="pink"
-            title="Your exam is ready!"
-            sub="Built from your own notes"
-            className="-left-4 top-[14%] lg:-left-5"
-          />
-          <FloatingChip
-            icon={Flame}
-            color="yellow"
-            title="Keep your momentum"
-            sub="One session at a time"
-            className="-right-4 bottom-[18%] lg:-right-8"
-          />
-          <FloatingChip
-            icon={Stethoscope}
-            color="blue"
-            title="OSCE practice"
-            sub="Confidence, step by step"
-            className="-bottom-5 left-2"
-          />
-        </div>
+        <StudyOverviewPreview />
       </div>
     </section>
   );
@@ -463,13 +397,13 @@ function Features() {
   return (
     <section id="features" className="app-container scroll-mt-24">
       <SectionHead
-        eyebrow="Your all-in-one study space"
+        eyebrow="What's in Jua"
         title={
           <>
-            Everything clicks <span className="text-lavender">together.</span>
+            Your study tools, <span className="text-lavender">in one place.</span>
           </>
         }
-        body="From the first time you meet a topic to the moment you're ready to apply it, there's a Jua mode for that."
+        body="Learn a topic, review it, then apply it to a patient."
       />
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => {
@@ -510,15 +444,15 @@ function LearningLoop() {
     <section id="how" className="scroll-mt-24 rounded-[2.5rem] bg-pink-soft/60 py-16 md:py-20">
       <div className="app-container">
         <SectionHead
-          eyebrow="The Jua method"
+          eyebrow="How it works"
           title={
             <>
-              One little loop.
+              Learn, review,
               <br />
-              <span className="text-pink">A lot of learning.</span>
+              <span className="text-pink">apply, improve.</span>
             </>
           }
-          body="No more switching between disconnected study tools. Move naturally from understanding a concept to using it."
+          body="Each part of Jua leads into the next, from first reading to clinical practice."
         />
         <div className="relative mt-12 grid gap-y-10 gap-x-4 sm:grid-cols-2 md:grid-cols-4">
           <div
@@ -563,14 +497,14 @@ function ExamSection() {
       <div className="clay-card grid items-center gap-10 bg-card p-6 md:p-10 lg:grid-cols-[0.95fr_1.05fr] lg:p-12">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-soft px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-blue">
-            <BookOpenText size={14} /> Your notes, examined
+            <BookOpenText size={14} /> Exam Generator
           </span>
           <h2 className="mt-5 font-display text-3xl font-black leading-tight md:text-4xl">
-            Your notes. Now an <span className="text-blue">exam.</span>
+            Practice exams from <span className="text-blue">your notes.</span>
           </h2>
           <p className="mt-4 text-base leading-relaxed text-ink-soft md:text-lg">
-            Upload your PDFs and slide decks. The Exam Generator reads all of it, maps every topic,
-            and writes a comprehensive, source-grounded exam you can take at your own pace.
+            Upload PDFs or slide decks. The Exam Generator identifies the topics they cover and
+            writes an exam you can take at your own pace.
           </p>
           <ul className="mt-6 space-y-3">
             {EXAM_BENEFITS.map((b) => (
@@ -652,8 +586,8 @@ function ExamSection() {
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
               {saving
-                ? "The question and answer are now in your deck, ready for spaced review after the exam."
-                : "Keep any tricky question for later — one tap saves it to a deck."}
+                ? "The question and answer are now in your deck for spaced review."
+                : "Save any question to a deck to review later."}
             </p>
           </div>
         </div>
@@ -675,7 +609,7 @@ function ProgressSection() {
         <div className="clay-card order-2 bg-lavender-soft p-6 md:p-8 lg:order-1">
           <div className="clay-card bg-card p-5 md:p-6">
             <div className="flex items-center justify-between font-display text-base font-black">
-              <span>✨ Your study snapshot</span>
+              <span>Your week</span>
               <TrendingUp size={18} className="text-pink" />
             </div>
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -709,7 +643,7 @@ function ProgressSection() {
               ))}
             </div>
             <div className="mt-4 rounded-2xl bg-pink-soft p-3.5 text-xs font-bold text-foreground">
-              🌱 Suggested next: revisit cardiovascular pathology
+              🌱 Continue: Lower Limb, module 3
             </div>
           </div>
           <p className="mt-4 text-center text-[11px] font-semibold text-muted-foreground">
@@ -718,23 +652,21 @@ function ProgressSection() {
         </div>
 
         <div className="order-1 lg:order-2">
-          <span className="text-xs font-black uppercase tracking-wider text-pink">
-            Progress that actually helps
-          </span>
+          <span className="text-xs font-black uppercase tracking-wider text-pink">Progress</span>
           <h2 className="mt-3 font-display text-3xl font-black leading-tight md:text-4xl">
-            See your growth.
+            Track your progress.
             <br />
-            <span className="text-lavender">Know your next move.</span>
+            <span className="text-lavender">Pick up where you left off.</span>
           </h2>
           <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft md:text-lg">
-            Go beyond streaks and scores. Keep track of strengths, missed questions, case feedback
-            and due cards — so your next study session has a purpose.
+            See your XP, streak and badges, return to unfinished cases and exams, and check which
+            flashcards are due.
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             {[
-              { icon: TrendingUp, label: "Topic progress" },
-              { icon: Flame, label: "XP & levels" },
-              { icon: Target, label: "Targeted review" },
+              { icon: TrendingUp, label: "Continue learning" },
+              { icon: Flame, label: "XP and streaks" },
+              { icon: Target, label: "Cards due" },
             ].map((chip) => (
               <span
                 key={chip.label}
@@ -764,16 +696,15 @@ function FinalCta() {
         />
         <div className="relative">
           <h2 className="font-display text-3xl font-black leading-tight text-foreground md:text-5xl">
-            Big dreams. Smarter study sessions.
+            Start studying with Jua.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-base font-semibold leading-relaxed text-foreground/80 md:text-lg">
-            Every confident decision starts with a little practice. Create your free account and
-            start with this week's case.
+            Create an account to start with a clinical case, an OSCE station or your own notes.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button asChild size="lg" className="bg-card text-base text-foreground hover:bg-card">
               <Link to="/register">
-                Come study with Jua <ArrowRight size={18} />
+                Create an account <ArrowRight size={18} />
               </Link>
             </Button>
             <Button
@@ -782,7 +713,7 @@ function FinalCta() {
               variant="secondary"
               className="bg-foreground/10 text-base text-foreground hover:bg-foreground/15"
             >
-              <Link to="/login">I already have an account</Link>
+              <Link to="/login">Sign in</Link>
             </Button>
           </div>
         </div>
@@ -808,9 +739,8 @@ function Footer() {
         </nav>
       </div>
       <p className="pb-10 text-center text-xs leading-relaxed text-muted-foreground">
-        © {new Date().getFullYear()} Jua. Made for curious minds and future healthcare pros. Jua is
-        a learning aid, not a substitute for qualified clinical advice, supervision or validated
-        guidance.
+        © {new Date().getFullYear()} Jua. Jua is a learning aid, not a substitute for qualified
+        clinical advice, supervision or validated guidance.
       </p>
     </footer>
   );

@@ -311,7 +311,7 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
           {!loading && query.length < 2 && (
             <div className="py-10 text-center">
               <Sparkles className="mx-auto text-lavender" />
-              <p className="mt-3 font-display text-lg font-black">Everything, one search away</p>
+              <p className="mt-3 font-display text-lg font-black">Search your library</p>
               <p className="text-sm text-muted-foreground">
                 Type at least two characters to begin.
               </p>
@@ -324,7 +324,7 @@ function SearchCenter({ onClose }: { onClose: () => void }) {
           )}
           {!loading && !searchError && query.length >= 2 && !groups.length && (
             <p className="py-10 text-center text-muted-foreground">
-              No matches yet. Try a subject, symptom, or skill.
+              No matches. Try a subject, symptom or skill.
             </p>
           )}
           {groups.map((group) => (
@@ -462,7 +462,7 @@ function NotificationsCenter({
               </a>
             ))}
             {!items.length && (
-              <p className="py-10 text-center text-muted-foreground">You’re all caught up.</p>
+              <p className="py-10 text-center text-muted-foreground">No notifications yet.</p>
             )}
           </div>
         ) : (
@@ -537,16 +537,16 @@ export function CelebrationLayer({ student }: { student?: ActingStudent | undefi
           {badge?.icon ?? "🌟"}
         </div>
         <p className="mt-7 text-sm font-black uppercase tracking-[.25em]">
-          {badge ? "Achievement unlocked" : "Level up"}
+          {badge ? "Badge earned" : "Level up"}
         </p>
         <h2 className="mt-2 font-display text-4xl font-black md:text-6xl">
           {badge?.name ?? `Level ${levelUp}`}
         </h2>
         <p className="mx-auto mt-3 max-w-sm font-bold text-ink-soft">
-          {badge?.description ?? "Your steady practice is paying off. Keep the momentum going!"}
+          {badge?.description ?? "You've reached a new level."}
         </p>
         <Button className="mt-7 bg-foreground text-white" onClick={close}>
-          Keep going <Sparkles />
+          Continue <Sparkles />
         </Button>
       </div>
     </div>
@@ -797,7 +797,7 @@ export function Leaderboards() {
         <div className="absolute -right-10 -top-10 size-48 rounded-full bg-pink/20" />
         <Medal className="size-9" />
         <p className="mt-4 text-xs font-black uppercase tracking-widest text-ink-soft">
-          Friendly competition
+          XP rankings
         </p>
         <h1 className="mt-1 font-display text-3xl font-black md:text-5xl">Leaderboards</h1>
         <p className="mt-2 max-w-xl text-ink-soft">
@@ -810,8 +810,7 @@ export function Leaderboards() {
         </span>
         <h2 className="mt-4 font-display text-2xl font-black">Coming soon</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-          Leaderboards are on the way. Until then, your XP, level, streak and badges are on your
-          profile.
+          Leaderboards aren't available yet. Your XP, level, streak and badges are on your profile.
         </p>
         <Button variant="lavender" className="mt-6" asChild>
           <Link to="/profile">View your profile</Link>

@@ -66,7 +66,7 @@ export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: stri
           </h1>
           <p className="mt-2 text-sm font-semibold text-muted-foreground">
             {isSignup
-              ? "Sign up once to study cases, OSCEs, flashcards and more."
+              ? "Create an account to study cases, OSCE stations, labs and flashcards."
               : "Sign in to pick up where you left off."}
           </p>
 
@@ -102,8 +102,8 @@ export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: stri
                 </div>
                 <p className="text-xs font-semibold text-muted-foreground">
                   {role === "coach"
-                    ? "Create classes, enroll students, and message them."
-                    : "Study cases, OSCEs and flashcards, and learn from coaches."}
+                    ? "Create classes, post announcements and message your students."
+                    : "Study cases, OSCE stations and flashcards, and join coaching classes."}
                 </p>
               </div>
             )}
@@ -121,7 +121,7 @@ export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: stri
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   className="h-12 min-w-0 flex-1 bg-transparent text-sm font-bold outline-none"
-                  placeholder="How should we greet you?"
+                  placeholder="Shown on your profile"
                 />
               </Field>
             )}

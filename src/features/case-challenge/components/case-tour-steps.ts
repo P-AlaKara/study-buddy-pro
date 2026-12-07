@@ -85,7 +85,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
       phase === "hook"
         ? [
             "Every case begins with a **handover**: a colleague's summary of what's happened so far. It gives you context, not the answer.",
-            "When you've read it, press **Take over the case** to start your shift. I'll press it for you now so we can keep going. Taking over costs no time.",
+            "When you've read it, press **Take over the case** to start your shift. I'll press it for you now to continue the tour. Taking over costs no time.",
           ]
         : [
             "Every case begins with a **handover**: a colleague's summary of what's happened so far. You've already taken this patient over, so it's saved at the top of your history.",
@@ -207,7 +207,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     targets: () => ["tour-button"],
     body: () => [
       "You can take this tour again any time with this button.",
-      "Start by reading the patient card and the monitor, then open **Ask**. Good luck!",
+      "Start by reading the patient card and the monitor, then open **Ask**.",
     ],
   },
 ];

@@ -200,22 +200,20 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
   return (
     <div>
       <Stepper current={1} />
-      <PageEyebrow>Step 01 · Bring your material</PageEyebrow>
+      <PageEyebrow>Step 01 · Upload</PageEyebrow>
       <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">
         Upload your notes <span className="text-pink">✦</span>
       </h1>
       <p className="mt-2 max-w-xl text-ink-soft">
-        Add one or more PDFs or slide decks. We combine the material into a single comprehensive
-        exam.
+        Add one or more PDFs or slide decks. They're combined into a single exam.
       </p>
 
       {fromWeakAreas && (
         <div className="mt-5 flex items-start gap-3 rounded-2xl bg-lavender-soft p-4 text-sm">
           <Target className="mt-0.5 size-5 shrink-0 text-blue" />
           <p className="font-semibold">
-            Focused on your weak areas. Re-upload the same notes — we never keep them — and we’ll
-            build a fresh exam that drills these topics harder. Edit the list below or switch back
-            to a general exam anytime.
+            Focused on your weak areas. Upload the same notes again (they aren’t stored) to generate
+            a new exam on these topics. You can edit the list below or switch to a general exam.
           </p>
         </div>
       )}
@@ -308,7 +306,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
             onSelect={() => setFocusMode("general")}
             icon={<Sparkles size={18} />}
             title="General"
-            body="Comprehensive — covers every topic found in your notes."
+            body="Covers every topic found in your notes."
           />
           <FocusOption
             selected={focusMode === "specific"}
@@ -333,8 +331,8 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
               className="mt-1.5 w-full resize-y rounded-2xl border border-border bg-background p-3.5 text-sm leading-relaxed soft-inset focus:outline-none focus:ring-2 focus:ring-blue"
             />
             <p className="mt-1 text-xs text-muted-foreground">
-              List topics, systems or keywords. We only build questions your material actually
-              supports.
+              List topics, systems or keywords. Questions are only written where your material
+              covers them.
             </p>
           </div>
         )}
@@ -351,7 +349,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
           onClick={() => void build()}
         >
           {busy || reading ? <Loader2 className="animate-spin" /> : null}
-          {busy ? "Starting…" : reading ? "Reading files…" : "Build comprehensive exam"}
+          {busy ? "Starting…" : reading ? "Reading files…" : "Generate exam"}
         </Button>
       </div>
     </div>

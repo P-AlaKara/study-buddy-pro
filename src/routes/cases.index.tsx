@@ -310,8 +310,8 @@ function CaseLibrary() {
 function CasesLoading() {
   return (
     <section className="case-panel mx-auto max-w-xl p-8">
-      <CaseMascotState title="Preparing the case bank" expression="thinking">
-        I&apos;m checking the handover notes and getting the patient bay ready.
+      <CaseMascotState title="Loading cases" expression="thinking">
+        Getting the case library ready.
       </CaseMascotState>
     </section>
   );

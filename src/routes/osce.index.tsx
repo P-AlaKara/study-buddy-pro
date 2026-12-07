@@ -73,11 +73,11 @@ function OsceOverview() {
             id="osce-title"
             className="mt-2 max-w-3xl text-3xl font-black leading-tight md:text-4xl"
           >
-            Develop clinical confidence through structured OSCE practice.
+            Practise OSCE stations, from history taking to handover.
           </h1>
           <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-foreground/75">
-            Five station types with realistic door notes, timed tasks, an examiner viva and
-            rubric-based marksheets — built for clinical students preparing for OSCEs.
+            Five station types, each with a door note, a timed task, an examiner viva and a
+            rubric-based marksheet.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <a
@@ -100,10 +100,10 @@ function OsceOverview() {
 
       <section id="station-types" aria-labelledby="station-types-title" className="scroll-mt-24">
         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">
-          Choose your station type
+          Station types
         </p>
         <h2 id="station-types-title" className="mt-1 text-2xl font-black">
-          What would you like to practise?
+          Choose what to practise
         </h2>
         <div data-osce-tour="hub-types" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {STATION_TYPE_ORDER.map((type) => {
@@ -178,7 +178,7 @@ function OsceSequence() {
       aria-labelledby="sequence-title"
     >
       <h2 id="sequence-title" className="text-sm font-black">
-        Mirrors the real OSCE sequence
+        Each station follows the OSCE sequence
       </h2>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {SEQUENCE.map(({ icon: Icon, title, detail }, index) => (

@@ -57,8 +57,8 @@ function CasePlayer() {
 function CaseLoading() {
   return (
     <section className="case-panel mx-auto max-w-xl p-8">
-      <CaseMascotState title="Opening the patient chart" expression="thinking">
-        Review the handover while I prepare the clinical cockpit.
+      <CaseMascotState title="Opening the case" expression="thinking">
+        Loading the patient record and handover.
       </CaseMascotState>
     </section>
   );

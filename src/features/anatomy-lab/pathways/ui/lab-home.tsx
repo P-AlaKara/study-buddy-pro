@@ -33,8 +33,8 @@ export function AnatomyLabHome() {
         </div>
         <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Anatomy Lab</h1>
         <p className="mt-3 max-w-2xl text-base text-muted-foreground md:text-lg">
-          Learn anatomy by doing: guided pathways take you from discovery to independent recall, and
-          the 3D explorer lets you investigate freely whenever you like.
+          Guided pathways teach each region step by step, from first look to recall. The 3D explorer
+          lets you study any structure freely.
         </p>
       </header>
 
@@ -138,8 +138,8 @@ export function AnatomyLabHome() {
             </h2>
             <p className="mt-1 text-sm text-ink-soft">
               Pan and zoom real micrographs, explore annotated structures, compare tissues side by
-              side and practise recognising them — from epithelia, connective tissues, muscle and
-              nerve to a first set of organs.
+              side and practise identifying them. Covers the basic tissues and a first set of
+              organs.
             </p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-sm font-extrabold">

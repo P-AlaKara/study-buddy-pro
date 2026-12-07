@@ -13,7 +13,7 @@ export const Route = createFileRoute("/exams/new")({
   head: () => ({
     meta: [
       { title: "New exam | Jua" },
-      { name: "description", content: "Upload your notes to generate a comprehensive exam." },
+      { name: "description", content: "Upload your notes to generate a practice exam." },
     ],
   }),
   component: NewExamPage,

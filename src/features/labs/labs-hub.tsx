@@ -26,7 +26,7 @@ const LABS: Lab[] = [
     id: "anatomy",
     title: "Anatomy Lab",
     description:
-      "Learn anatomy region by region in guided, hands-on pathways, or explore the interactive 3D body freely.",
+      "Learn anatomy region by region in guided pathways, explore the 3D body freely, or study histology under a virtual microscope.",
     icon: PersonStanding,
     tint: "bg-lavender-soft",
     to: ANATOMY_LAB_ENABLED ? "/labs/anatomy" : undefined,
@@ -57,7 +57,7 @@ export function LabsHub() {
         </div>
         <h1 className="mt-3 font-display text-3xl font-black md:text-5xl">Labs</h1>
         <p className="mt-3 text-base text-muted-foreground md:text-lg">
-          Hands-on, interactive spaces for exploring the science behind medicine.
+          Interactive labs for the basic medical sciences.
         </p>
       </div>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

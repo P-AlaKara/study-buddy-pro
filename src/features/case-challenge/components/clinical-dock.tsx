@@ -112,7 +112,7 @@ export function ClinicalDock({
               </h2>
               {completedIds.size === 0 && (
                 <p className="truncate text-[11px] font-bold text-slate-500">
-                  Each action costs clinical time. Choose wisely.
+                  Each action costs clinical time.
                 </p>
               )}
             </div>

@@ -8,12 +8,12 @@ export const Route = createFileRoute("/exams/")({
       {
         name: "description",
         content:
-          "Turn your lecture notes into comprehensive, source-grounded exams and flashcards.",
+          "Generate practice exams from your lecture notes and save questions to flashcards.",
       },
       { property: "og:title", content: "Exam Generator | Jua" },
       {
         property: "og:description",
-        content: "Upload PDFs and slides, get a comprehensive exam, and study at your own pace.",
+        content: "Upload PDFs and slides to generate a practice exam.",
       },
       { property: "og:type", content: "website" },
     ],

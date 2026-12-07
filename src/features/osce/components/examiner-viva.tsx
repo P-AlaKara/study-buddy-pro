@@ -101,7 +101,7 @@ export function ExaminerViva({
   const speech = review
     ? review.scorePercent >= 100
       ? "Well reasoned. Here's the teaching point."
-      : "Let's look at the key points together."
+      : "Here are the key points."
     : followUp
       ? followUp
       : index === 0

@@ -229,13 +229,13 @@ function ReviewSession() {
             {history.length ? "🎉" : "✨"}
           </span>
           <h1 className="mt-5 font-display text-2xl font-black md:text-3xl">
-            {history.length ? "Session complete!" : "All caught up!"}
+            {history.length ? "Session complete" : "No cards due"}
           </h1>
           <p className="mt-2 max-w-sm text-ink-soft">
             {error ||
               (history.length
                 ? `You reviewed ${uniqueCards} ${uniqueCards === 1 ? "card" : "cards"}. Come back when your next cards are due.`
-                : "Nothing is due right now. Come back when your next cards are ready.")}
+                : "Come back when your next cards are due.")}
           </p>
           {history.length > 0 && (
             <ul className="mt-5 flex flex-wrap justify-center gap-2 text-xs font-extrabold">

@@ -144,10 +144,10 @@ export function FeedbackWidget() {
             </span>
             <div>
               <p className="font-display text-base font-black leading-tight">
-                Enjoying Jua so far?
+                How is Jua working for you?
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                We'd love to hear what's working and what we could do better.
+                Tell us what works and what could be better.
               </p>
             </div>
           </div>
@@ -157,7 +157,7 @@ export function FeedbackWidget() {
               className="flex-1"
               onClick={() => openForm("prompt", "positive")}
             >
-              <ThumbsUp size={16} /> Love it
+              <ThumbsUp size={16} /> Working well
             </Button>
             <Button
               variant="secondary"
@@ -194,9 +194,9 @@ export function FeedbackWidget() {
                 <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-mint-soft">
                   <ThumbsUp className="text-mint" />
                 </span>
-                <h2 className="mt-4 font-display text-xl font-black">Thank you!</h2>
+                <h2 className="mt-4 font-display text-xl font-black">Thanks for your feedback</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                  Your feedback helps us make Jua better for every student.
+                  Your feedback has been sent to the Jua team.
                 </p>
                 <Button className="mt-6 w-full" onClick={() => setOpen(false)}>
                   Done
@@ -214,7 +214,7 @@ export function FeedbackWidget() {
                         Share your feedback
                       </h2>
                       <p className="text-xs text-muted-foreground">
-                        It's anonymous and takes a few seconds.
+                        Answer any of the questions below.
                       </p>
                     </div>
                   </div>

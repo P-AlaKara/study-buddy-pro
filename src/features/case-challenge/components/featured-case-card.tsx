@@ -44,7 +44,7 @@ export function FeaturedCaseCard() {
         <Activity className="size-24" strokeWidth={1.75} />
       </span>
       <span className="inline-flex rounded-full bg-card/75 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-ink-soft">
-        ✦ Weekly case
+        ✦ Featured case
       </span>
       {!featured ? (
         <div className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5">

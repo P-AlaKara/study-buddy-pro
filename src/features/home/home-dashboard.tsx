@@ -209,8 +209,8 @@ function ContinueSection({ student }: { student?: ActingStudent | undefined }) {
           title={view === "first-time" ? "Nothing in progress" : "All caught up"}
           body={
             view === "first-time"
-              ? "Start a case or OSCE station to begin."
-              : "Nothing in progress. Start a case or OSCE station to keep going."
+              ? "Unfinished cases, exams and anatomy modules will appear here."
+              : "You have no unfinished cases, exams or anatomy modules."
           }
           action={
             <Button asChild className="shrink-0">
@@ -334,7 +334,7 @@ function StreakPanel({ student }: { student: ActingStudent }) {
   const activeCount = days.filter((day) => day.active).length;
   const streak = student.streak_days;
   const nudge = studiedToday
-    ? "You've studied today. Streak safe!"
+    ? "You've studied today. Your streak is up to date."
     : streak > 0
       ? "Study today to keep your streak going."
       : "Complete a case, station, exam, card review or lab module to start a streak.";
@@ -412,7 +412,7 @@ function ProgressSummary({ student }: { student?: ActingStudent | undefined }) {
             to="/profile"
             className="group inline-flex items-center gap-1 text-sm font-extrabold text-primary hover:underline"
           >
-            Achievements
+            Badges
             <ArrowRight
               className="size-4 transition-transform group-hover:translate-x-0.5"
               aria-hidden

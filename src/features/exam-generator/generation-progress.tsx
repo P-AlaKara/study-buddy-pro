@@ -56,7 +56,7 @@ export function GenerationProgress({
           consecutiveErrors += 1;
           logProblem("Advance exam generation", err);
           if (consecutiveErrors >= 4) {
-            setError(userMessage(err, "Generation hit a snag. You can retry below."));
+            setError(userMessage(err, "Generation stopped. You can retry below."));
             return;
           }
           await delay(1200 * consecutiveErrors);
@@ -95,7 +95,7 @@ export function GenerationProgress({
         <p className="mx-auto mt-2 max-w-md text-ink-soft">
           {error
             ? "Your progress is saved. You can resume generation — nothing already created is lost."
-            : "Finding and assessing every testable concept across your uploaded notes."}
+            : "Identifying the testable concepts in your notes."}
         </p>
       </div>
 
@@ -169,8 +169,7 @@ export function GenerationProgress({
               )}
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
-              Questions are grounded in your sources. Any gaps or unreadable sections are flagged
-              honestly.
+              Questions are based on your sources. Gaps and unreadable sections are listed below.
             </p>
             {warnings.length > 0 && (
               <ul className="mt-3 space-y-1 text-xs text-[color:var(--case-yellow-ink)]">

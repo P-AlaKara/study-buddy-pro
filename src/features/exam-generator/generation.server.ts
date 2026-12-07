@@ -529,7 +529,7 @@ async function finalize(
     .eq("id", job.exam_id);
 
   progress.percent = 100;
-  progress.message = questionCount === 0 ? "Generation failed." : "Exam ready!";
+  progress.message = questionCount === 0 ? "Generation failed." : "Exam ready.";
   progress.objectivesCovered = coverage.objectives.covered + coverage.objectives.partial;
   progress.warnings = warnings;
   return {

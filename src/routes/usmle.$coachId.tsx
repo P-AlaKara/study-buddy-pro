@@ -240,7 +240,7 @@ function CoachProfilePage() {
               </span>
               <h3 className="mt-4 font-display text-xl font-black">No open classes right now</h3>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                This coach hasn't published any classes yet. Check back soon or message them.
+                This coach hasn't published any classes yet. You can still message them.
               </p>
             </div>
           )}

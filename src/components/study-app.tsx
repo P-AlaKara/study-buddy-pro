@@ -200,7 +200,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
                   <span className="block text-[10px] font-bold leading-none text-muted-foreground">
                     SIGNED IN
                   </span>
-                  {loading ? "Loading..." : firstName(student?.name)}
+                  {loading ? "Loading…" : firstName(student?.name)}
                 </span>
                 <ChevronDown size={15} className="hidden shrink-0 sm:block lg:hidden xl:block" />
               </Button>

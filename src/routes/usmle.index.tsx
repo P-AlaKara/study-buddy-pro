@@ -127,11 +127,11 @@ function StudentDiscovery() {
               Prepare for the USMLE
             </h1>
             <p className="mt-3 max-w-xl text-sm text-ink-soft md:text-base">
-              Learn from experienced coaches, join structured classes, and get guidance for your
-              Step exams.
+              Find a coach for Step 1, Step 2 CK or Step 3, join their classes and message them
+              directly.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {["Structured classes", "Expert guidance", "Direct messaging"].map((t) => (
+              {["Classes", "Coach reviews", "Direct messaging"].map((t) => (
                 <span
                   key={t}
                   className="rounded-full bg-card/80 px-3 py-1.5 text-[11px] font-black text-ink-soft"
@@ -868,9 +868,7 @@ export function MessageList({
         );
       })}
       {!msgs.length && (
-        <p className="grid h-full place-items-center text-sm text-ink-soft">
-          No messages yet. Say hello!
-        </p>
+        <p className="grid h-full place-items-center text-sm text-ink-soft">No messages yet.</p>
       )}
       <div ref={endRef} />
     </div>

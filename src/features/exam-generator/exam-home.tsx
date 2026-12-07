@@ -30,14 +30,14 @@ const STEP_CARDS = [
   {
     icon: Sparkles,
     color: "pink",
-    title: "Test every topic",
-    body: "Coverage-first, source-grounded questions.",
+    title: "Test yourself",
+    body: "Questions on each topic, linked to your sources.",
   },
   {
     icon: Layers3,
     color: "yellow",
-    title: "Keep what matters",
-    body: "Save tricky questions to flashcard decks.",
+    title: "Save to flashcards",
+    body: "Add any question to a flashcard deck.",
   },
 ];
 
@@ -107,15 +107,15 @@ export function ExamHome() {
       <section className="clay-card overflow-hidden bg-blue-soft p-6 md:p-9">
         <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
           <div>
-            <PageEyebrow>Your notes. Your exam.</PageEyebrow>
+            <PageEyebrow>Exam Generator</PageEyebrow>
             <h1 className="mt-3 font-display text-3xl font-black leading-tight md:text-5xl">
-              Study smarter.
+              Practice exams
               <br />
-              Remember more.
+              from your notes.
             </h1>
             <p className="mt-3 max-w-md text-base leading-relaxed text-ink-soft">
-              Turn PDFs and lecture slides into source-grounded exams that cover the whole topic —
-              then save the tricky questions to flashcards as you go.
+              Upload PDFs and lecture slides to generate a practice exam, and save questions to
+              flashcards as you go.
             </p>
             <Button variant="blue" className="mt-5" onClick={() => navigate({ to: "/exams/new" })}>
               <Sparkles /> Create an exam <ArrowRight />
@@ -178,7 +178,7 @@ export function ExamHome() {
             </span>
             <h3 className="mt-4 font-display text-lg font-black">No exams yet</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Upload a set of notes to generate your first comprehensive exam.
+              Upload your notes to generate your first exam.
             </p>
             <Button variant="blue" className="mt-5" onClick={() => navigate({ to: "/exams/new" })}>
               <Sparkles /> Create an exam

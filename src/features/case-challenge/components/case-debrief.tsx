@@ -207,7 +207,7 @@ export function CaseDebrief({
           />
 
           <section className="case-panel p-5 md:p-6">
-            <h2 className="text-lg font-black">Three things to take forward</h2>
+            <h2 className="text-lg font-black">Key takeaways</h2>
             <ol className="mt-4 space-y-3">
               {debrief.teachingPoints.map((point, pointIndex) => (
                 <li
