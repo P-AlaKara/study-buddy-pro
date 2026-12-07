@@ -39,7 +39,7 @@
 }
 
 :root {
-  --background: oklch(0.985 0.013 87);
+  --background: #f8f9fc; /* porcelain */
   --foreground: oklch(0.29 0.035 274);
   --card: oklch(1 0 0);
   --primary: oklch(0.69 0.14 305);
