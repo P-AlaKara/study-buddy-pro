@@ -33,6 +33,8 @@ import type { TourControls } from "./case-tour-steps.js";
 import { DR_AMBROSE, DrAmbrose } from "./dr-ambrose.js";
 import { EncounterTopBar } from "./encounter-top-bar.js";
 import { InteractionHistory } from "./interaction-history.js";
+import { StabilityPrompt } from "./stability-prompt.js";
+import { useStabilityAlert } from "./use-stability-alert.js";
 import { useVitalsFeed } from "./use-vitals-feed.js";
 import { VitalsMonitor } from "./vitals-monitor.js";
 import { PatientStatusChips, WardBackdrop } from "./ward-backdrop.js";
@@ -86,6 +88,9 @@ export function CaseChallengeScreen({
   // The patient's arrival vitals seed the BP / temperature trend lines.
   const arrivalVitals = useMemo(() => createInitialState(caseDefinition).vitals, [caseDefinition]);
   const vitalsFeed = useVitalsFeed(game, arrivalVitals);
+  // Stable / concerning / critical, in the case's context; drives the monitor,
+  // the "Patient unstable" chip and the stabilisation prompt.
+  const stability = useStabilityAlert(game, caseDefinition);
 
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -362,6 +367,26 @@ export function CaseChallengeScreen({
     closeTray: () => setTrayOpen(false),
   };
 
+  /**
+   * The stabilisation prompt's shortcut: show the Treat options, clearing any
+   * sheet that would cover them. It only opens the list; choosing (or not) is
+   * the student's call.
+   */
+  function viewTreatments() {
+    setCasePanelOpen(false);
+    setWorkspaceOpen(false);
+    setHistoryOpen(false);
+    setCoachOpen(false);
+    setActionCategory("treat");
+    setTrayOpen(true);
+    requestAnimationFrame(() => {
+      const tray = [...document.querySelectorAll<HTMLElement>('[data-tour="tray"]')].find(
+        (element) => element.getClientRects().length > 0,
+      );
+      tray?.focus({ preventScroll: true });
+    });
+  }
+
   function askForHint() {
     safelyUpdate((current) => requestNextHint(current, caseDefinition));
   }
@@ -432,6 +457,8 @@ export function CaseChallengeScreen({
       }}
       unreadFindings={unreadFindings}
       vitalsFeed={vitalsFeed}
+      stability={stability}
+      onViewTreatments={viewTreatments}
       announceVitals={announceVitals}
       className={className}
     />
@@ -474,7 +501,12 @@ export function CaseChallengeScreen({
 
         {/* Over the patient: status, errors, and the phone-sized patient chip */}
         <div className="case-ui-center">
-          <PatientStatusChips game={game} typing={Boolean(typingActionId)} />
+          <PatientStatusChips
+            game={game}
+            typing={Boolean(typingActionId)}
+            level={stability.level}
+            cue={stability.cue}
+          />
           {error && (
             <div
               role="alert"
@@ -526,7 +558,21 @@ export function CaseChallengeScreen({
                 Tour
               </button>
             </div>
-            <VitalsMonitor game={game} feed={vitalsFeed} announce className="mt-2" />
+            <VitalsMonitor
+              game={game}
+              feed={vitalsFeed}
+              stability={stability}
+              announce
+              className="mt-2"
+            />
+            {stability.guidance && (
+              <StabilityPrompt
+                guidance={stability.guidance}
+                onViewTreatments={viewTreatments}
+                onHide={stability.hideGuidance}
+                className="mt-2"
+              />
+            )}
           </div>
         </div>
 
@@ -566,6 +612,20 @@ export function CaseChallengeScreen({
         </div>
       </div>
 
+      {/* Stability changes, read once each (the monitor's own region reads
+          individual vitals). The alternating space makes a repeated message
+          count as new. */}
+      <p className="sr-only" aria-live="assertive">
+        {stability.announcement.urgent
+          ? `${stability.announcement.text}${stability.announcement.id % 2 ? "\u00a0" : ""}`
+          : ""}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {stability.announcement.urgent
+          ? ""
+          : `${stability.announcement.text}${stability.announcement.id % 2 ? "\u00a0" : ""}`}
+      </p>
+
       {findingNotice && (
         <div className="case-finding-notice" role="status" aria-live="polite">
           <span className="grid size-8 place-items-center rounded-full bg-[var(--case-mint-soft)] text-[var(--case-mint-ink)]">
@@ -582,7 +642,12 @@ export function CaseChallengeScreen({
       <div className="case-coach-anchor">
         {coachOpen && (
           <div className="case-coach-popover mb-2 !static w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl">
-            <HintPanel game={game} nextHint={nextHint} onHint={askForHint} />
+            <HintPanel
+              game={game}
+              nextHint={nextHint}
+              onHint={askForHint}
+              critical={stability.level === "critical"}
+            />
           </div>
         )}
         <button

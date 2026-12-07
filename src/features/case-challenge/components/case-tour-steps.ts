@@ -73,7 +73,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     targets: () => ["vitals"],
     body: () => [
       "Live vital signs: **heart rate, blood pressure, breathing rate, oxygen saturation and temperature**. A tile glows when a reading changes. Amber or red means it's abnormal.",
-      "Glance at it after every move. It shows whether the patient is getting better or worse, and whether your treatment is working.",
+      "Glance at it after every move. It shows whether the patient is getting better or worse, and whether your treatment is working. If it says **Patient unstable**, stabilise them first: you can carry on investigating afterwards.",
     ],
   },
   {
@@ -112,7 +112,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     targets: () => ["dock"],
     body: () => [
       "Every move lives in one of four groups: **Ask** (take a history), **Examine** (examine the patient), **Test** (bloods, ECG, imaging) and **Treat** (start management).",
-      "A good rhythm is usually history → examination → tests → treatment, but you can go in any order and switch at any time. Tap a group to see its options and tap it again to close them. The small counter shows how many you've done.",
+      "A good rhythm is usually history → examination → tests → treatment, but you can go in any order and switch at any time. An unstable patient may need **Treat** before anything else. Tap a group to see its options and tap it again to close them. The small counter shows how many you've done.",
     ],
   },
   {

@@ -3,6 +3,8 @@ import type { GameState } from "../engine.js";
 import type { MedicalCase } from "../schema.js";
 import { WORKSPACE_TOOLS, workspaceToolMeta, type RightTab } from "./case-constants.js";
 import { presentingTags } from "./patient-media.js";
+import { StabilityPrompt } from "./stability-prompt.js";
+import type { StabilityView } from "./use-stability-alert.js";
 import type { VitalsFeed } from "./use-vitals-feed.js";
 import { VitalsMonitor } from "./vitals-monitor.js";
 
@@ -13,7 +15,8 @@ export function caseNumberLabel(id: string): string {
 
 /**
  * The floating case panel: setting, title, who the patient is and why they
- * are here, the bedside-monitor vitals, then the three clinical-tool launchers. Each launcher opens that
+ * are here, the bedside-monitor vitals (with the stabilisation prompt beneath
+ * them while the patient is unstable), then the three clinical-tool launchers. Each launcher opens that
  * one tool in the workspace; progression through the interaction categories
  * lives on the dock, so there is no second, competing stage list here.
  */
@@ -23,6 +26,8 @@ export function CasePanel({
   onOpenWorkspace,
   unreadFindings,
   vitalsFeed,
+  stability,
+  onViewTreatments,
   announceVitals = false,
   className = "",
 }: {
@@ -31,6 +36,9 @@ export function CasePanel({
   onOpenWorkspace: (tool: RightTab) => void;
   unreadFindings: number;
   vitalsFeed: VitalsFeed;
+  stability: StabilityView;
+  /** Open the Treat options (the prompt's shortcut). */
+  onViewTreatments: () => void;
   /** Whether this copy of the panel announces vital-sign changes to screen readers. */
   announceVitals?: boolean;
   className?: string;
@@ -72,7 +80,21 @@ export function CasePanel({
             ))}
           </div>
         </div>
-        <VitalsMonitor game={game} feed={vitalsFeed} announce={announceVitals} className="mt-3" />
+        <VitalsMonitor
+          game={game}
+          feed={vitalsFeed}
+          stability={stability}
+          announce={announceVitals}
+          className="mt-3"
+        />
+        {stability.guidance && (
+          <StabilityPrompt
+            guidance={stability.guidance}
+            onViewTreatments={onViewTreatments}
+            onHide={stability.hideGuidance}
+            className="mt-2.5"
+          />
+        )}
       </section>
 
       <section className="border-t border-white/60 px-3 pb-2.5 pt-2.5" data-tour="tools">

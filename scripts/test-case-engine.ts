@@ -28,6 +28,11 @@ import {
   theTearingPain,
 } from "../src/features/case-challenge/cases/index.js";
 import type { MedicalCase } from "../src/features/case-challenge/schema.js";
+import {
+  assessStabilityAlert,
+  stabilityGuidance,
+  vitalStatus,
+} from "../src/features/case-challenge/stability.js";
 import { validateCase, validateCaseBank } from "../src/features/case-challenge/validator.js";
 
 type Test = { name: string; run: () => void };
@@ -560,6 +565,193 @@ test("validator rejects an unsolvable differential definition", () => {
   const issues = validateCase(invalid);
   assert.ok(issues.some((issue) => issue.message.includes("Exactly one diagnosis")));
   assert.ok(issues.some((issue) => issue.message.includes("key clue")));
+});
+
+/* ---------- Patient stability (stability.ts) ---------- */
+
+/** Apply each action in turn. */
+function play(caseDefinition: MedicalCase, actionIds: string[], from = started(caseDefinition)) {
+  return actionIds.reduce((state, id) => applyAction(state, caseDefinition, id), from);
+}
+
+/**
+ * Take a history, examine and test (no treatment) until the case clock
+ * reaches `minute`: the pattern that lets patients deteriorate.
+ */
+function investigateUntil(caseDefinition: MedicalCase, minute: number) {
+  let state = started(caseDefinition);
+  for (const action of caseDefinition.actions) {
+    if (state.timeMinute >= minute) break;
+    if (action.category === "treat" || action.harmful || action.immediateFailure) continue;
+    state = applyAction(state, caseDefinition, action.id);
+  }
+  assert.ok(state.timeMinute >= minute, "ran out of investigations");
+  return state;
+}
+
+test("grades single vitals amber or red against fixed bands", () => {
+  const vitals = { hr: 118, systolicBp: 88, diastolicBp: 56, rr: 22, spo2: 95, temp: 38.2 };
+  const status = vitalStatus(vitals);
+  assert.deepEqual(status.hr, { severity: "warning", direction: "high" });
+  assert.deepEqual(status.bp, { severity: "critical", direction: "low" });
+  assert.deepEqual(status.rr, { severity: "warning", direction: "high" });
+  assert.deepEqual(status.spo2, { severity: "normal", direction: null });
+  assert.deepEqual(status.temp, { severity: "warning", direction: "high" });
+  assert.equal(
+    vitalStatus({ ...vitals, systolicBp: 224, diastolicBp: 110 }).bp.severity,
+    "critical",
+  );
+});
+
+test("flags a patient who arrives critically unstable", () => {
+  // PE: SpO₂ 91, RR 26, HR 118 — no single red reading on fixed bands, but
+  // together they score 9 on the early-warning scale.
+  const arrival = createInitialState(theLongFlight);
+  assert.equal(vitalStatus(arrival.vitals).spo2.severity, "warning");
+  const alert = assessStabilityAlert(arrival, theLongFlight);
+  assert.equal(alert.assessment.level, "critical");
+  assert.equal(alert.assessment.warningScore, 9);
+  // The worst readings in that aggregate are the ones shown red.
+  assert.equal(alert.assessment.vitals.spo2.severity, "critical");
+  assert.equal(alert.assessment.vitals.rr.severity, "critical");
+  assert.equal(alert.assessment.vitals.hr.severity, "warning");
+  assert.deepEqual(alert.episode, {
+    index: 1,
+    startedAtMinute: 0,
+    escalations: 0,
+    treated: false,
+    worseAfterTreatment: false,
+  });
+  assert.equal(stabilityGuidance(alert.episode!).id, "unstable");
+});
+
+test("grades the other seed cases as concerning on arrival", () => {
+  for (const caseDefinition of [theTearingPain, theSweetBreath, theMissedPeriod]) {
+    const alert = assessStabilityAlert(createInitialState(caseDefinition), caseDefinition);
+    assert.equal(alert.assessment.level, "concerning", caseDefinition.title);
+    assert.equal(alert.episode, null);
+  }
+});
+
+test("clears the alert when treatment genuinely improves the patient", () => {
+  const oxygen = play(theLongFlight, ["give_oxygen"]);
+  const alert = assessStabilityAlert(oxygen, theLongFlight);
+  assert.equal(alert.assessment.level, "concerning");
+  assert.equal(alert.episode, null);
+});
+
+test("escalates when the patient deteriorates further while untreated", () => {
+  const state = investigateUntil(theLongFlight, 8);
+  assert.ok(state.appliedDeteriorationRuleIds.includes("pe_no_oxygen"));
+  const alert = assessStabilityAlert(state, theLongFlight);
+  assert.equal(alert.episode?.index, 1);
+  assert.equal(alert.episode?.escalations, 1);
+  assert.equal(stabilityGuidance(alert.episode!).id, "deteriorating");
+});
+
+test("reads a harmful treatment that worsens the patient as worse despite treatment", () => {
+  const state = play(theLongFlight, ["give_anxiolytic"], investigateUntil(theLongFlight, 8));
+  const alert = assessStabilityAlert(state, theLongFlight);
+  assert.equal(alert.episode?.treated, true);
+  assert.equal(stabilityGuidance(alert.episode!).id, "worse_despite_treatment");
+  // A later treatment that holds them steady changes the message, not the alarm.
+  const oxygen = assessStabilityAlert(play(theLongFlight, ["give_oxygen"], state), theLongFlight);
+  assert.equal(oxygen.assessment.level, "critical");
+  assert.equal(oxygen.episode?.escalations, alert.episode?.escalations);
+  assert.equal(stabilityGuidance(oxygen.episode!).id, "unstable_despite_treatment");
+});
+
+test("keeps the warning when an intervention fails to stabilise, and clears it when one does", () => {
+  const shocked = investigateUntil(theMissedPeriod, 10);
+  const onset = assessStabilityAlert(shocked, theMissedPeriod);
+  assert.equal(onset.assessment.level, "critical");
+  assert.equal(onset.assessment.lifeThreatening, true);
+  assert.equal(onset.episode?.startedAtMinute, 10);
+  assert.equal(stabilityGuidance(onset.episode!).id, "unstable");
+
+  const fluids = play(theMissedPeriod, ["start_fluid_resuscitation"], shocked);
+  const afterFluids = assessStabilityAlert(fluids, theMissedPeriod);
+  assert.equal(afterFluids.assessment.level, "critical");
+  assert.equal(afterFluids.assessment.lifeThreatening, false);
+  assert.equal(stabilityGuidance(afterFluids.episode!).id, "unstable_despite_treatment");
+
+  const blood = play(theMissedPeriod, ["transfuse_blood"], fluids);
+  assert.equal(assessStabilityAlert(blood, theMissedPeriod).episode, null);
+});
+
+test("starts a fresh alert when a stabilised patient becomes unstable again", () => {
+  let state = play(
+    theMissedPeriod,
+    ["start_fluid_resuscitation", "transfuse_blood"],
+    investigateUntil(theMissedPeriod, 10),
+  );
+  assert.equal(assessStabilityAlert(state, theMissedPeriod).episode, null);
+  // Gynaecology never called: the second deadline fires at minute 20.
+  while (state.timeMinute < 20) {
+    const next = theMissedPeriod.actions.find(
+      (action) =>
+        !state.completedActions.some((entry) => entry.actionId === action.id) &&
+        action.category !== "treat" &&
+        !action.harmful &&
+        !action.immediateFailure,
+    );
+    assert.ok(next);
+    state = applyAction(state, theMissedPeriod, next.id);
+  }
+  const relapse = assessStabilityAlert(state, theMissedPeriod);
+  assert.ok(state.appliedDeteriorationRuleIds.includes("ectopic_no_gynae_call"));
+  assert.equal(relapse.assessment.level, "critical");
+  assert.equal(relapse.episode?.index, 2);
+  assert.equal(stabilityGuidance(relapse.episode!).id, "unstable");
+});
+
+test("reads a dissection's hypertension as critical once its deterioration fires", () => {
+  const state = investigateUntil(theTearingPain, 12);
+  assert.equal(formatBloodPressure(state.vitals), "214/118");
+  // Below the fixed red line on its own…
+  assert.equal(vitalStatus(state.vitals).bp.severity, "warning");
+  // …but this case is driving it towards a loss.
+  const alert = assessStabilityAlert(state, theTearingPain);
+  assert.equal(alert.assessment.level, "critical");
+  assert.equal(alert.assessment.vitals.bp.severity, "critical");
+  assert.deepEqual(alert.assessment.unresolvedRuleIds, ["dissection_no_rate_control"]);
+
+  const rateControlled = play(theTearingPain, ["give_beta_blocker"], state);
+  assert.notEqual(
+    assessStabilityAlert(rateControlled, theTearingPain).assessment.level,
+    "critical",
+  );
+});
+
+test("judges the live state when time passes without an action", () => {
+  // The studio's playthrough analysis can wait out the clock.
+  const waited = elapseTime(started(theSweetBreath), theSweetBreath, 11, "Waiting");
+  const alert = assessStabilityAlert(waited, theSweetBreath);
+  assert.equal(alert.assessment.level, "critical");
+  assert.equal(alert.episode?.startedAtMinute, 11);
+});
+
+test("stability prompts never name a diagnosis or a treatment", () => {
+  const prompts = [
+    { treated: false, escalations: 0, worseAfterTreatment: false },
+    { treated: false, escalations: 1, worseAfterTreatment: false },
+    { treated: true, escalations: 0, worseAfterTreatment: false },
+    { treated: true, escalations: 1, worseAfterTreatment: true },
+  ].map((flags) => stabilityGuidance({ index: 1, startedAtMinute: 0, ...flags }));
+  assert.equal(new Set(prompts.map((prompt) => prompt.id)).size, 4);
+  for (const caseDefinition of SEED_CASES) {
+    const names = [
+      ...caseDefinition.actions.map((action) => action.label),
+      ...caseDefinition.differential.map((diagnosis) => diagnosis.label),
+    ].map((name) => name.toLowerCase());
+    for (const prompt of prompts) {
+      const text = `${prompt.title} ${prompt.body}`.toLowerCase();
+      assert.ok(
+        !names.some((name) => text.includes(name)),
+        `${prompt.id} names ${caseDefinition.title} content`,
+      );
+    }
+  }
 });
 
 let passed = 0;

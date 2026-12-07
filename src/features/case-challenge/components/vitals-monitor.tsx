@@ -1,10 +1,23 @@
 import { type ComponentType, type CSSProperties } from "react";
-import { Activity, ArrowDown, ArrowUp, Droplet, HeartPulse, Thermometer, Wind } from "lucide-react";
+import {
+  Activity,
+  ArrowDown,
+  ArrowUp,
+  Droplet,
+  HeartPulse,
+  OctagonAlert,
+  Thermometer,
+  TriangleAlert,
+  Wind,
+} from "lucide-react";
 import { formatBloodPressure, type GameState, type RuntimeVitals } from "../engine.js";
+import type { StabilityAssessment, VitalDirection, VitalSeverity } from "../stability.js";
+import type { StabilityView } from "./use-stability-alert.js";
 import type { VitalKey, VitalsFeed } from "./use-vitals-feed.js";
 import { VitalTrace, type TraceKind } from "./vital-trace.js";
 
-/* Monitor palette (on the smoky #49445F tiles). */
+/* Monitor palette (on the smoky #49445F tiles). Amber marks an abnormal
+   reading and coral a dangerous one, whatever the vital's own trace colour. */
 const AMBER = "#ffc928";
 const LAVENDER = "#c68bfa";
 const CYAN = "#53d9f0";
@@ -13,7 +26,7 @@ const TEAL = "#2dd4bf";
 const CORAL = "#ff7185";
 const WHITE = "#f7f5ff";
 
-type VitalState = "normal" | "warning" | "critical";
+type VitalState = VitalSeverity;
 
 interface TileTrace {
   kind: TraceKind;
@@ -36,19 +49,28 @@ interface VitalTile {
   /** Colour of the number itself (coral once the reading is dangerous). */
   valueColor: string;
   state: VitalState;
+  /** Which side of normal an abnormal reading is on. */
+  direction: VitalDirection | null;
   trace: TileTrace;
   wide?: boolean;
 }
 
-function buildTiles(vitals: RuntimeVitals, feed: VitalsFeed): VitalTile[] {
-  const { hr, rr, spo2, temp, systolicBp } = vitals;
-  const hrState: VitalState = hr >= 130 || hr < 45 ? "critical" : hr > 110 ? "warning" : "normal";
-  const bpState: VitalState =
-    systolicBp < 90 ? "critical" : systolicBp < 100 || systolicBp > 180 ? "warning" : "normal";
-  const rrState: VitalState = rr >= 30 || rr < 8 ? "critical" : rr >= 24 ? "warning" : "normal";
-  const spo2State: VitalState = spo2 < 90 ? "critical" : spo2 < 94 ? "warning" : "normal";
-  const tempState: VitalState =
-    temp >= 39.5 || temp < 35 ? "critical" : temp >= 38 ? "warning" : "normal";
+/**
+ * Severity comes from the case-aware stability assessment, so a reading can
+ * be red because of what is happening to this patient (an untreated
+ * deterioration driving it) and not only because it crossed a fixed line.
+ */
+function buildTiles(
+  vitals: RuntimeVitals,
+  assessment: StabilityAssessment,
+  feed: VitalsFeed,
+): VitalTile[] {
+  const { hr, rr, spo2, temp } = vitals;
+  const hrState = assessment.vitals.hr.severity;
+  const bpState = assessment.vitals.bp.severity;
+  const rrState = assessment.vitals.rr.severity;
+  const spo2State = assessment.vitals.spo2.severity;
+  const tempState = assessment.vitals.temp.severity;
   const coralIfCritical = (state: VitalState, color: string) =>
     state === "critical" ? CORAL : color;
 
@@ -63,6 +85,7 @@ function buildTiles(vitals: RuntimeVitals, feed: VitalsFeed): VitalTile[] {
       accent: AMBER,
       valueColor: coralIfCritical(hrState, AMBER),
       state: hrState,
+      direction: assessment.vitals.hr.direction,
       trace: { kind: "ecg", rate: hr, sweepSeconds: 2 },
     },
     {
@@ -75,6 +98,7 @@ function buildTiles(vitals: RuntimeVitals, feed: VitalsFeed): VitalTile[] {
       accent: LAVENDER,
       valueColor: coralIfCritical(bpState, WHITE),
       state: bpState,
+      direction: assessment.vitals.bp.direction,
       // Non-invasive BP is intermittent: a slow trend, not an arterial line.
       trace: { kind: "trend", readings: feed.systolicTrend, minSpan: 24, sweepSeconds: 9 },
     },
@@ -88,6 +112,7 @@ function buildTiles(vitals: RuntimeVitals, feed: VitalsFeed): VitalTile[] {
       accent: CYAN,
       valueColor: coralIfCritical(rrState, CYAN),
       state: rrState,
+      direction: assessment.vitals.rr.direction,
       trace: { kind: "resp", rate: rr, sweepSeconds: 9 },
     },
     {
@@ -98,9 +123,10 @@ function buildTiles(vitals: RuntimeVitals, feed: VitalsFeed): VitalTile[] {
       unit: "%",
       icon: Droplet,
       accent: GREEN,
-      // Any desaturation below 94% turns the number coral.
-      valueColor: spo2State === "normal" ? GREEN : CORAL,
+      // Desaturation turns the number amber, then coral once it is dangerous.
+      valueColor: spo2State === "normal" ? GREEN : spo2State === "warning" ? AMBER : CORAL,
       state: spo2State,
+      direction: assessment.vitals.spo2.direction,
       // Same rate as the ECG; a slightly slower sweep keeps the pulses rounded.
       trace: { kind: "pleth", rate: hr, sweepSeconds: 2.6 },
     },
@@ -114,43 +140,80 @@ function buildTiles(vitals: RuntimeVitals, feed: VitalsFeed): VitalTile[] {
       accent: TEAL,
       valueColor: coralIfCritical(tempState, WHITE),
       state: tempState,
+      direction: assessment.vitals.temp.direction,
       trace: { kind: "trend", readings: feed.tempTrend, minSpan: 1.2, sweepSeconds: 0 },
       wide: true,
     },
   ];
 }
 
+const LEVEL_STATUS = {
+  concerning: { label: "Needs attention", icon: TriangleAlert },
+  critical: { label: "Patient unstable", icon: OctagonAlert },
+} as const;
+
 /**
  * Bedside-monitor vitals for the case panel: HR / BP / RR / SpO₂ in a 2 × 2
  * grid with temperature full-width beneath. Each tile carries a live trace
  * (ECG, BP trend, respiration, pleth, temperature trend) driven by the
- * engine's readings; a reading that changes glows briefly, and a dangerous
- * one turns coral with a steady outline rather than flashing the screen.
+ * engine's readings; a reading that changes glows briefly. An abnormal reading
+ * gets an amber outline and a HIGH / LOW flag; a dangerous one turns coral
+ * with a filled flag.
+ *
+ * The monitor as a whole follows the patient's stability: unchanged while
+ * stable; a "Needs attention" row and a faint amber ring when concerning; a
+ * "Patient unstable" row and a slowly breathing coral ring when critical,
+ * which ripples a few times when the patient first becomes unstable or gets
+ * worse. Words and shapes (triangle / octagon, outlined / filled flags) carry
+ * the meaning as well as colour; reduced motion keeps every state, still.
  */
 export function VitalsMonitor({
   game,
   feed,
+  stability,
   announce = false,
   className = "",
 }: {
   game: GameState;
   feed: VitalsFeed;
+  stability: Pick<StabilityView, "assessment" | "cue">;
   /** Give this instance the polite live region (one per visible layout). */
   announce?: boolean;
   className?: string;
 }) {
-  const tiles = buildTiles(game.vitals, feed);
+  const { assessment, cue } = stability;
+  const tiles = buildTiles(game.vitals, assessment, feed);
+  const status = assessment.level === "stable" ? null : LEVEL_STATUS[assessment.level];
+  const StatusIcon = status?.icon;
   return (
     <div
       className={`case-vitals-grid ${className}`}
       role="group"
       aria-label="Patient vital signs"
       data-tour="vitals"
+      data-level={assessment.level}
     >
+      {status && StatusIcon && (
+        <>
+          <p
+            // Remounted per cue so a new alarm replays the highlight.
+            key={cue ?? "steady"}
+            className="case-vitals-status"
+            data-cue={cue !== null ? "" : undefined}
+          >
+            <StatusIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            {status.label}
+          </p>
+          <span className="case-vitals-ring" aria-hidden="true" />
+        </>
+      )}
+      {cue !== null && assessment.level === "critical" && (
+        <span key={cue} className="case-vitals-alarm" aria-hidden="true" />
+      )}
       {tiles.map((tile) => {
         const Icon = tile.icon;
         const change = feed.changes[tile.key];
-        const alertColor = tile.state === "critical" ? CORAL : tile.valueColor;
+        const alertColor = tile.state === "critical" ? CORAL : AMBER;
         return (
           <div
             key={tile.key}
@@ -181,8 +244,13 @@ export function VitalsMonitor({
                   )}
                 </span>
               )}
-              {tile.state === "critical" && (
-                <span className="case-vital-alarm" role="img" aria-label="critical" />
+              {tile.state !== "normal" && tile.direction && (
+                <span className="case-vital-flag" data-severity={tile.state}>
+                  <span aria-hidden="true">{tile.direction}</span>
+                  <span className="sr-only">
+                    {tile.state === "critical" ? `critically ${tile.direction}` : tile.direction}
+                  </span>
+                </span>
               )}
             </p>
             <p className="case-vital-value" style={{ color: tile.valueColor }}>

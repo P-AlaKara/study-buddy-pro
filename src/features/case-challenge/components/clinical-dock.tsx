@@ -90,11 +90,13 @@ export function ClinicalDock({
     <div className="case-dock">
       {trayOpen && (
         <div
-          className="case-float-panel case-dock-tray"
+          className="case-float-panel case-dock-tray focus:outline-none"
           data-expanded={expanded ? "true" : "false"}
           data-tour="tray"
           role="region"
           aria-labelledby="clinical-actions-title"
+          // Focus target when another control opens the tray (View treatments).
+          tabIndex={-1}
         >
           <div className="flex items-center gap-2 px-4 pt-3">
             <span

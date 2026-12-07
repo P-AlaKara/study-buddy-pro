@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { OctagonAlert } from "lucide-react";
 import type { GameState } from "../engine.js";
-import type { MedicalCase } from "../schema.js";
+import type { MedicalCase, PatientExpression } from "../schema.js";
+import type { StabilityLevel } from "../stability.js";
 import { TypingDots } from "./case-ui.js";
 import { wardImageForCase } from "./patient-media.js";
 
@@ -64,17 +66,46 @@ export function WardBackdrop({ caseDefinition }: { caseDefinition: MedicalCase }
   );
 }
 
-/** Live status chips over the patient: distress and speech. */
-export function PatientStatusChips({ game, typing }: { game: GameState; typing: boolean }) {
-  const critical = game.vitals.spo2 < 90 || game.vitals.systolicBp < 90;
+const DISTRESS: ReadonlySet<PatientExpression> = new Set([
+  "in_pain",
+  "anxious",
+  "struggling_to_breathe",
+  "drowsy",
+]);
+
+/**
+ * Live status chips over the patient: instability and speech. While the
+ * patient is unstable a "Patient unstable" chip sits here, where the student's
+ * eye is during history-taking and investigations; it ripples (the `cue`)
+ * when they first become unstable or get worse, then stays still.
+ */
+export function PatientStatusChips({
+  game,
+  typing,
+  level,
+  cue,
+}: {
+  game: GameState;
+  typing: boolean;
+  level: StabilityLevel;
+  cue: number | null;
+}) {
+  const critical = level === "critical";
   if (!critical && !typing) return null;
+  const distress = DISTRESS.has(game.patientExpression)
+    ? game.patientExpression.replaceAll("_", " ")
+    : null;
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">
       {critical && (
-        <span className="case-hud-chip inline-flex text-[var(--case-critical)]">
-          <span className="size-1.5 animate-pulse rounded-full bg-[var(--case-critical)]" />
-          {game.patientExpression.replaceAll("_", " ")}
+        <span className="case-hud-chip case-unstable-chip inline-flex">
+          {cue !== null && (
+            <span key={cue} className="case-unstable-chip-ping" aria-hidden="true" />
+          )}
+          <OctagonAlert className="size-3.5 shrink-0" aria-hidden="true" />
+          Patient unstable
+          {distress && <span className="case-unstable-chip-detail">· {distress}</span>}
         </span>
       )}
       {typing && (

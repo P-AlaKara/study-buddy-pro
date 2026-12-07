@@ -39,18 +39,36 @@ Cases live in Supabase (`public.clinical_cases`) and are created, reviewed and p
 From `lg` the floating layer is a three-column grid with two full-width rows above it:
 
 - **Top bar** (`encounter-top-bar.tsx`): back, logo, case chip + title, simulated clock, efficiency, hints, signed-in initials.
-- **Vitals strip** (`vitals-strip.tsx`): a slim, dark, centred bar of the five readouts (HR, BP, RR, SpO₂, Temp) with waveforms; abnormal values are tinted and critical ones pulse.
-- **Left**: `case-panel.tsx`, vertically centred beside the bed — setting, title, patient identity, chief complaint, presenting tags, then the three clinical-tool launchers.
-- **Centre**: the patient, with status chips (distress, speaking) at the top.
+- **Left**: `case-panel.tsx`, vertically centred beside the bed — setting, title, patient identity, chief complaint, presenting tags, the bedside vitals monitor (`vitals-monitor.tsx`: HR, BP, RR, SpO₂ and Temp tiles with live traces; see "Stability alerts" below), then the three clinical-tool launchers.
+- **Centre**: the patient, with status chips ("Patient unstable", speaking) at the top.
 - **Right**: the complete `interaction-history.tsx` timeline filling the column (independently scrollable with a thin lavender scrollbar; its enlarge toggle widens the column).
 - **Bottom centre**: `clinical-dock.tsx` — the handover before the case starts, then a compact dock of four category buttons (Ask / Examine / Test / Treat). Tapping one raises a tray of that category's actions (one scrolling row, "Show all" for a grid); tapping it again puts the ward back.
 - **Bottom corners**: Dr. Ambrose (hints) on the left, **Commit diagnosis** on the right.
 
 Surfaces are lavender-tinted, semi-transparent clay slabs (`.case-float-panel`, `.case-float-pill`, `.case-hud-*`) with modest blur so the ward reads through without hurting legibility.
 
-Below `lg` the layer stacks: compact top bar (back, title, clock, Ambrose, history, commit), the vitals strip (readouts only), a tappable patient chip (opens the case panel as a sheet), the ward and the dock. The action tray opens as a sheet above the dock; the case panel, history and clinical tools open in `MobileSheet`s; the Ambrose hint popover drops in under the top bar. The app's own header and tab bar are hidden while the encounter is up.
+Below `lg` the layer stacks: compact top bar (back, title, clock, Ambrose, history, commit), a patient card (name and complaint, which opens the case panel as a sheet, plus the vitals monitor and any stabilisation prompt), the ward and the dock. The action tray opens as a sheet above the dock; the case panel, history and clinical tools open in `MobileSheet`s; the Ambrose hint popover drops in under the top bar. The app's own header and tab bar are hidden while the encounter is up.
 
 There are exactly three clinical tools — patient chart, clinical notes, differentials — declared once in `WORKSPACE_TOOLS` / `workspaceToolMeta` (`components/case-constants.ts`) and consumed by both the case panel launchers and `clinical-workspace.tsx`. The workspace deliberately has **no tab strip**: it renders the single tool that was requested, with a back button to the patient, so opening "Clinical notes" never also presents the chart and differentials.
+
+## Stability alerts
+
+Students lose patients by investigating while the patient deteriorates. The encounter therefore shows how stable the patient is and, when they are critical, prompts the student to reprioritise. It never pauses the clock, changes the case or acts for the student.
+
+`stability.ts` (pure, like the engine) grades the patient as `stable`, `concerning` or `critical` in three layers, each of which can only raise the level:
+
+1. Each vital against fixed bands (`vitalStatus`): amber when abnormal, red when dangerous.
+2. An aggregate early-warning score using the NEWS2 bands for HR, systolic BP, RR, SpO₂ and temperature (no consciousness or oxygen terms). 7 or more is critical even with no single red reading; the vitals scoring 3 then turn red. The PE patient arrives critical this way.
+3. The case's own deterioration rules. A rule that has fired and whose `action` has not been done means the patient is still getting worse. If it has a `lossAtMinute`, the patient is critical whatever the numbers say, and the abnormal vitals it pushes turn red. This is why 214/118 reads as an emergency in the dissection case. Rules still pending are ignored, so the alert never reveals what the case expects before the patient shows it.
+
+`assessStabilityAlert` replays the encounter's completed actions through the engine to follow the current critical stretch (an "episode"): when it began, whether the patient has got worse since (a rule fired, another vital turned red, a red vital moved clearly further, or the score rose by 2), and whether a Treat action was started while critical. `stabilityGuidance` turns that into one of four prompts: unstable, deteriorating further, still unstable despite treatment, or worse despite treatment. None of them names a diagnosis or a treatment; a test checks this against every seed case.
+
+In the encounter (`components/use-stability-alert.ts`):
+
+- The vitals monitor gets a "Needs attention" (amber, triangle) or "Patient unstable" (coral, octagon) row and ring. Abnormal tiles carry a HIGH / LOW flag, outlined when abnormal and filled when dangerous, so the level never depends on colour alone. A "Patient unstable" chip sits over the patient.
+- When the patient first becomes unstable (including on arrival, once the student takes over) or gets worse, a cue runs for about four seconds: the ring and chip ripple and the status row lights three times. Under reduced motion it is a still, solid highlight instead.
+- `stability-prompt.tsx`: Dr. Ambrose's prompt under the vitals, with **View treatments**, which opens the Treat tray and focuses it without choosing anything. It is free and is not a hint (hints still live only behind the Ambrose button). The student can hide it; it returns only when the situation changes (worse, treated but still unstable, or a new episode). The commit dialog and returning from it do not replay anything.
+- Changes are announced once: assertively when the patient becomes unstable or worsens, politely when they improve.
 
 ## First-run tour
 

@@ -414,13 +414,15 @@ export function HintPanel({
   game,
   nextHint,
   onHint,
+  critical,
 }: {
   game: GameState;
   nextHint: MedicalCase["hints"][number] | undefined;
   onHint: () => void;
+  /** The patient is unstable (from the stability assessment). */
+  critical: boolean;
 }) {
   const latest = game.hintsUsed.at(-1);
-  const critical = game.vitals.spo2 < 90 || game.vitals.systolicBp < 90;
   const expression: AmbroseExpression = critical
     ? "concerned"
     : latest
