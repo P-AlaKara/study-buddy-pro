@@ -15,8 +15,9 @@ import type { AmbroseExpression } from "./dr-ambrose.js";
 export interface TourContext {
   phase: GamePhase;
   /**
-   * Below `lg`: case tools and history live in side drawers, the clock, hint
-   * and commit sit on the stage, and the standing and tour are in the menu.
+   * Below `lg`: case tools and history live in side drawers, the clock has
+   * the top bar to itself, hint and commit sit on the stage, and the standing
+   * and tour are in the menu.
    */
   compact: boolean;
 }
@@ -133,7 +134,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     onLeave: (controls) => controls.closeTray(),
     body: ({ compact }) => [
       `${compact ? "These are the **Ask** options; here's the first one." : "Here are the **Ask** options."} Each card shows **how many minutes** it takes, any **money cost**, and a **risk note** when there's a danger to consider.`,
-      "Choose deliberately. Unnecessary tests cost points and harmful choices cost far more, so **don't order everything**. Once an action is done it turns grey with a tick and can't be repeated.",
+      `Choose deliberately. Unnecessary tests cost points and harmful choices cost far more, so **don't order everything**. Once an action is done it turns grey with a tick and can't be repeated.${compact ? " Choosing one closes the options so you can read the reply." : ""}`,
     ],
   },
   {

@@ -241,6 +241,7 @@ export function ClinicalDock({
                 } as CSSProperties
               }
               className="case-dock-category"
+              data-category={item}
               data-active={active ? "true" : "false"}
             >
               <span className="case-dock-category-icon">

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { Check, ChevronRight, Clock3, History, Layers, X } from "lucide-react";
-import { formatCaseClock, resultForAction, type GameState } from "../engine.js";
+import { Check, ChevronRight, History, Layers, X } from "lucide-react";
+import { resultForAction, type GameState } from "../engine.js";
 import type { CaseAction, MedicalCase } from "../schema.js";
 import { TypingDots } from "./case-ui.js";
 import { DR_AMBROSE, DrAmbrose } from "./dr-ambrose.js";
@@ -181,12 +181,11 @@ export function DrawerHeader({
 }
 
 /**
- * The row at the top of the stage: case tools (left drawer), the simulated
- * clock, and the interaction history (right drawer). Badges count new
- * findings and flag history the student has not opened yet.
+ * The row at the top of the stage: case tools (left drawer) and the
+ * interaction history (right drawer). Badges count new findings and flag
+ * history the student has not opened yet.
  */
 export function StageTopRow({
-  game,
   toolsOpen,
   historyOpen,
   unreadFindings,
@@ -194,7 +193,6 @@ export function StageTopRow({
   onOpenTools,
   onOpenHistory,
 }: {
-  game: GameState;
   toolsOpen: boolean;
   historyOpen: boolean;
   unreadFindings: number;
@@ -227,14 +225,6 @@ export function StageTopRow({
           )}
         </button>
       </HudTip>
-
-      <span className="case-hud-chip case-stage-clock inline-flex" data-tour="clock">
-        <Clock3 className="size-3.5 text-[var(--hud-muted)]" aria-hidden="true" />
-        <span className="font-mono text-[13px] font-black tracking-normal text-[var(--hud-navy)]">
-          {formatCaseClock(game.timeMinute)}
-        </span>
-        <span className="case-stage-clock-label">Simulated time</span>
-      </span>
 
       <HudTip label="Interaction history: every question, finding and result, in order" align="end">
         <button

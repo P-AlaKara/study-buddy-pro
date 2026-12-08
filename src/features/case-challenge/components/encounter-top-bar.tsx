@@ -23,8 +23,9 @@ function initials(name: string): string {
 /**
  * The floating command bar over the ward: way home, case identity, the
  * simulated clock and the student's standing. Below `lg` it is the native
- * app bar (back, case chip and title, and a "more" menu with the standing and
- * the tour); the clock, hints and commit live on the stage there.
+ * app bar: back, the simulated clock alone in the centre (the case's title
+ * and patient are in the case tools drawer), and a "more" menu with the
+ * standing and the tour; hints and commit live on the stage there.
  */
 export function EncounterTopBar({
   caseDefinition,
@@ -64,24 +65,30 @@ export function EncounterTopBar({
         </Link>
       </div>
 
-      <div className="case-float-pill case-topbar-center">
-        <span className="case-topbar-chip inline-flex shrink-0 rounded-full bg-[var(--case-accent-soft)] px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[var(--case-accent-ink)]">
-          {caseNumberLabel(caseDefinition.id)}
-        </span>
-        <h1 className="min-w-0 truncate font-display text-[15px] font-black text-slate-900 md:text-lg">
-          {caseDefinition.title}
-        </h1>
-        {/* Below lg the clock sits on the stage, over the patient. */}
-        <span className="hidden h-6 w-px bg-[var(--case-border)] lg:block" aria-hidden="true" />
-        <span
-          className="hidden shrink-0 items-center gap-1.5 text-slate-700 lg:flex"
-          data-tour="clock"
-        >
-          <Clock3 className="size-4 text-slate-400" />
-          <span className="font-mono text-sm font-black">{formatCaseClock(game.timeMinute)}</span>
-          <span className="text-[10px] font-bold text-slate-400">Simulated time</span>
-        </span>
-      </div>
+      {/* Below lg only the clock shows here; the title stays as the page's
+          (visually hidden) heading. */}
+      <h1 className="sr-only lg:hidden">{caseDefinition.title}</h1>
+      <HudTip label="Simulated time. It only moves when you act.">
+        <div className="case-float-pill case-topbar-center">
+          <span className="hidden rounded-full bg-[var(--case-accent-soft)] px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[var(--case-accent-ink)] lg:inline-flex">
+            {caseNumberLabel(caseDefinition.id)}
+          </span>
+          <h1 className="hidden min-w-0 truncate font-display text-[15px] font-black text-slate-900 md:text-lg lg:block">
+            {caseDefinition.title}
+          </h1>
+          <span className="hidden h-6 w-px bg-[var(--case-border)] lg:block" aria-hidden="true" />
+          <span className="flex shrink-0 items-center gap-1.5 text-slate-700" data-tour="clock">
+            <Clock3 className="size-4 text-slate-400" />
+            <span className="sr-only lg:hidden">Simulated time</span>
+            <span className="case-topbar-time font-mono text-sm font-black">
+              {formatCaseClock(game.timeMinute)}
+            </span>
+            <span className="hidden text-[10px] font-bold text-slate-400 lg:inline">
+              Simulated time
+            </span>
+          </span>
+        </div>
+      </HudTip>
 
       <div className="case-topbar-group justify-end">
         {/* Below lg the tour is in the "more" menu. */}

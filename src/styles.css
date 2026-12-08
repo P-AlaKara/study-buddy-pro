@@ -2048,6 +2048,17 @@ body:has(.case-immersive) {
     order: 1;
     flex: none;
   }
+  /* The app bar: back · simulated clock (centred, nothing else) · menu. */
+  .case-topbar-center {
+    flex: 0 1 auto;
+    min-height: 2.75rem;
+    margin-inline: auto;
+    padding: 0 1.1rem;
+  }
+  .case-topbar-time {
+    font-size: 16px;
+    color: var(--hud-navy);
+  }
   .case-ui-center {
     order: 2;
     position: relative;
@@ -2090,7 +2101,7 @@ body:has(.case-immersive) {
     display: none;
   }
 
-  /* Stage top row: case tools · simulated clock · history. */
+  /* Stage top row: case tools · history. */
   .case-stage-top {
     display: flex;
     flex: none;
@@ -2133,16 +2144,6 @@ body:has(.case-immersive) {
     border-radius: 999px;
     background: var(--case-pink);
     box-shadow: 0 0 0 2px #fff;
-  }
-  .case-stage-clock {
-    min-width: 0;
-    height: 2.25rem;
-    padding: 0 0.85rem;
-    color: var(--hud-navy);
-  }
-  .case-stage-clock-label {
-    color: var(--hud-muted);
-    white-space: nowrap;
   }
 
   /* Dr. Ambrose's stabilisation prompt, under the status chip. */
@@ -2636,12 +2637,6 @@ body:has(.case-immersive) {
   }
   .case-drawer-history .case-history-panel {
     height: 100%;
-  }
-}
-@media (max-width: 22.49rem) {
-  .case-topbar-chip,
-  .case-stage-clock-label {
-    display: none;
   }
 }
 /* Landscape phones: the height goes to the patient, so the dock lays each

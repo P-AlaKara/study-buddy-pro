@@ -293,6 +293,18 @@ export function CaseChallengeScreen({
 
   function chooseAction(action: CaseAction) {
     if (typingActionId || game.phase !== "investigate") return;
+    // Phones / tablets: the sheet covers the response card, so it slides away
+    // to show the reply. Keyboard focus goes back to the category's button.
+    if (compact) {
+      const root = rootRef.current;
+      const focusInTray = root?.querySelector(".case-dock-tray")?.contains(document.activeElement);
+      setTrayOpen(false);
+      if (focusInTray) {
+        root
+          ?.querySelector<HTMLElement>(`.case-dock-category[data-category="${action.category}"]`)
+          ?.focus({ preventScroll: true });
+      }
+    }
     if (action.result.type === "patient_reply") {
       setTypingActionId(action.id);
       setAvatarReaction("ask");
@@ -596,7 +608,6 @@ export function CaseChallengeScreen({
                 latest response */}
             <div className="case-ui-center" data-hud="stage">
               <StageTopRow
-                game={game}
                 toolsOpen={toolsOpen}
                 historyOpen={historyOpen}
                 unreadFindings={unreadFindings}
