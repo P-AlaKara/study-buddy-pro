@@ -70,6 +70,7 @@ The Exam Generator turns a student's own lecture notes into a comprehensive, sou
 - Any exam question can be saved to a new or existing flashcard deck in a couple of clicks, reusing Jua's spaced-repetition flashcards.
 - Exam mode keeps answers hidden until submission. The results summary is computed deterministically (no AI): score, correct, missed, saved cards, and per-topic performance to guide revision. The post-submit review reveals correct answers, explanations, and model answers, with optional on-demand AI grading and feedback for written answers.
 - Generation is resumable: progress is saved after every batch, so a closed tab or interruption resumes where it left off, and partial or unassessable coverage is reported honestly rather than presented as complete.
+- On phones and tablets the whole flow (upload, generation, exam ready, taking the exam, results) becomes a focused, app-like screen. The site header gives way to a compact app bar, the main action sits in a bottom bar, and the question navigator and "Add to flashcards" open as swipe-to-dismiss bottom sheets. Typed answers are saved the moment the student moves to another question, submits, leaves or switches apps.
 
 Only text-based documents are supported; scanned or image-only files are clearly rejected (OCR is not included). The uploaded files and extracted text are **never stored permanently** — only the generated exam, its questions, coverage map, attempts, answers, and saved flashcards persist, so students can return to an exam without re-uploading their notes.
 

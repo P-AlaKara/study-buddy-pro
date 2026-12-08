@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
+  ArrowRight,
   FileText,
   Loader2,
   Lock,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logProblem } from "@/lib/log-problem";
-import { Chip, PageEyebrow, Stepper } from "./ui";
+import { Chip, ExamMobileHeader, MobileActionBar, PageEyebrow, Stepper } from "./ui";
 import { createExamFromUploads } from "./exam-generator.functions";
 import { extractInBrowser, isAbortError } from "./extract-browser";
 import {
@@ -149,6 +150,13 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
   };
 
   const reading = entries.some((e) => e.status === "reading");
+  // The phone / tablet Generate button stays disabled until there's something
+  // to build from (desktop explains what's missing when it's pressed instead).
+  const canGenerate =
+    !busy &&
+    !reading &&
+    entries.some((e) => e.status === "ready") &&
+    (focusMode === "general" || focusAreas.trim().length >= 3);
 
   const build = async () => {
     if (entries.length === 0) {
@@ -199,6 +207,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
 
   return (
     <div>
+      <ExamMobileHeader />
       <Stepper current={1} />
       <PageEyebrow>Step 01 · Upload</PageEyebrow>
       <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">
@@ -236,18 +245,21 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
           setDragging(false);
           if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
         }}
-        className={`mt-6 grid min-h-44 cursor-pointer place-items-center rounded-3xl border-2 border-dashed p-8 text-center transition-colors ${
+        className={`exam-tap mt-6 grid min-h-44 cursor-pointer place-items-center rounded-3xl border-2 border-dashed p-8 text-center transition-colors max-lg:mt-5 max-lg:px-5 max-lg:py-7 ${
           dragging ? "border-blue bg-blue-soft" : "border-blue/40 bg-blue-soft/40"
         }`}
       >
         <div>
-          <UploadCloud className="mx-auto size-9 text-blue" />
-          <p className="mt-2 font-display font-black">
-            Drop files here, or <span className="text-blue underline">browse files</span>
+          <UploadCloud className="mx-auto size-9 text-blue max-lg:size-11" />
+          <p className="mt-2 font-display font-black max-lg:text-lg max-lg:leading-snug">
+            <span className="block lg:hidden">Tap to upload files</span>
+            <span className="max-lg:hidden">Drop files here, or </span>
+            <span className="lg:hidden">or </span>
+            <span className="text-blue underline">browse files</span>
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            PDF · PPTX &nbsp;•&nbsp; up to {MAX_FILE_MB} MB each &nbsp;•&nbsp; multiple files
-            supported
+          <p className="mt-1 text-xs text-muted-foreground max-lg:mt-2">
+            PDF · PPTX &nbsp;•&nbsp; up to {MAX_FILE_MB} MB each
+            <span className="max-lg:hidden"> &nbsp;•&nbsp; multiple files supported</span>
           </p>
         </div>
         <input
@@ -281,7 +293,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1 text-sm font-extrabold text-blue"
+              className="inline-flex items-center gap-1 text-sm font-extrabold text-blue max-lg:-mr-2 max-lg:min-h-11 max-lg:px-2"
             >
               <Plus size={15} /> Add another
             </button>
@@ -300,7 +312,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
         <p className="mt-1 text-sm text-ink-soft">
           Test everything in your notes, or steer the exam toward the areas you want to work on.
         </p>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 lg:grid-cols-2" role="radiogroup" aria-label="Exam focus">
           <FocusOption
             selected={focusMode === "general"}
             onSelect={() => setFocusMode("general")}
@@ -328,7 +340,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
               maxLength={600}
               rows={3}
               placeholder="e.g. Acid–base balance, the nephron, potassium handling"
-              className="mt-1.5 w-full resize-y rounded-2xl border border-border bg-background p-3.5 text-sm leading-relaxed soft-inset focus:outline-none focus:ring-2 focus:ring-blue"
+              className="mt-1.5 w-full resize-y rounded-2xl border border-border bg-background p-3.5 text-sm leading-relaxed soft-inset focus:outline-none focus:ring-2 focus:ring-blue max-lg:text-base"
             />
             <p className="mt-1 text-xs text-muted-foreground">
               List topics, systems or keywords. Questions are only written where your material
@@ -338,7 +350,24 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
         )}
       </section>
 
-      <div className="mt-8 flex flex-col items-center justify-between gap-3 sm:flex-row">
+      <p className="mt-6 flex items-start gap-1.5 text-xs text-muted-foreground lg:hidden">
+        <Lock size={13} className="mt-px shrink-0" /> Your files are read on your device and never
+        uploaded — only their text is used.
+      </p>
+      <MobileActionBar>
+        <Button
+          variant="blue"
+          className="w-full text-base"
+          disabled={!canGenerate}
+          onClick={() => void build()}
+        >
+          {busy || reading ? <Loader2 className="animate-spin" /> : null}
+          {busy ? "Starting…" : reading ? "Reading files…" : "Generate exam"}
+          {!busy && !reading && <ArrowRight />}
+        </Button>
+      </MobileActionBar>
+
+      <div className="mt-8 hidden flex-col items-center justify-between gap-3 sm:flex-row lg:flex">
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Lock size={13} /> Your files are read on your device and never uploaded — only their text
           is used.
@@ -395,7 +424,7 @@ function FileRow({ entry, onRemove }: { entry: Entry; onRemove: () => void }) {
           type="button"
           onClick={onRemove}
           aria-label={`Remove ${file.name}`}
-          className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted"
+          className="grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted max-lg:-mr-1.5 max-lg:size-11"
         >
           <X size={16} />
         </button>
@@ -428,14 +457,24 @@ function FocusOption({
   return (
     <button
       type="button"
-      aria-pressed={selected}
+      role="radio"
+      aria-checked={selected}
       onClick={onSelect}
-      className={`flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors ${
+      className={`exam-tap flex items-start gap-3 rounded-2xl border-2 p-4 text-left transition-colors max-lg:items-center ${
         selected ? "border-blue bg-blue-soft" : "border-border bg-card hover:border-blue/40"
       }`}
     >
+      {/* Radio dot: phones / tablets, as in the mobile design. */}
       <span
-        className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ${
+        aria-hidden="true"
+        className={`grid size-5 shrink-0 place-items-center rounded-full border-2 lg:hidden ${
+          selected ? "border-blue bg-card" : "border-muted-foreground/40 bg-card"
+        }`}
+      >
+        {selected && <span className="size-2.5 rounded-full bg-blue" />}
+      </span>
+      <span
+        className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl max-lg:mt-0 ${
           selected ? "bg-blue text-foreground" : "bg-muted text-muted-foreground"
         }`}
       >

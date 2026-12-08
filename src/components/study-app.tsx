@@ -92,7 +92,19 @@ export type ActingStudent = Student;
 const StudentContext = createContext<Student | undefined>(undefined);
 export const useActingStudent = () => useContext(StudentContext);
 
-export function StudyApp({ view, children }: { view: View; children?: ReactNode }) {
+export function StudyApp({
+  view,
+  focused = false,
+  children,
+}: {
+  view: View;
+  /**
+   * A focused flow (generating or taking an exam): below `lg` the site header
+   * is hidden and the page draws its own app bar. Desktop keeps the header.
+   */
+  focused?: boolean;
+  children?: ReactNode;
+}) {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { profile, isCoach, isLoading: loading, signOut, refresh } = useAuth();
@@ -155,8 +167,10 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
     await navigate({ to: "/login" });
   };
   return (
-    <div className="app-shell pb-24 lg:pb-10">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md lg:border-b-0 lg:bg-background/95 lg:backdrop-blur-sm">
+    <div className={`app-shell pb-24 lg:pb-10 ${focused ? "max-lg:pb-0" : ""}`}>
+      <header
+        className={`sticky top-0 z-30 border-b border-border/70 bg-background/85 backdrop-blur-md lg:border-b-0 lg:bg-background/95 lg:backdrop-blur-sm ${focused ? "max-lg:hidden" : ""}`}
+      >
         <div className="app-container flex items-center justify-between gap-2 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:gap-3 md:py-5">
           <div className="flex shrink-0 items-center gap-2">
             <AppNavDrawer
@@ -287,7 +301,7 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
           </div>
         </div>
       </header>
-      <main className="app-container pt-6 md:pt-8">
+      <main className={`app-container pt-6 md:pt-8 ${focused ? "max-lg:pt-0" : ""}`}>
         {view === "home" && (
           <>
             <h1 className="mb-6 font-display text-3xl font-black leading-tight md:mb-8 md:text-5xl">

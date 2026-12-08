@@ -26,6 +26,13 @@ import type { ExamAnswer, ExamQuestion } from "./types";
 import { userMessage } from "@/lib/errors/classify";
 import { handleError } from "@/lib/notify";
 
+// Below lg the stat tiles tighten so three fit across a 320px phone, and the
+// actions stack as full-width 48px buttons.
+const RESULT_TILE = "clay-card p-5 text-center max-lg:px-2 max-lg:py-3.5";
+const RESULT_VALUE = "font-display text-2xl font-black max-lg:text-xl max-lg:leading-tight";
+const RESULT_LABEL = "mt-1 text-xs font-bold text-ink-soft max-lg:text-[11px] max-lg:leading-tight";
+const ACTION_MOBILE = "max-lg:h-12 max-lg:text-[15px]";
+
 export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () => void }) {
   const navigate = useNavigate();
   const [data, setData] = useState<ExamReviewData | null>(null);
@@ -103,37 +110,41 @@ export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () 
   return (
     <div>
       {/* Hero summary */}
-      <div className="flex flex-wrap items-center gap-5">
-        <div className="flex size-28 shrink-0 flex-col items-center justify-center rounded-[36px] bg-mint shadow-[0_8px_0_#99d8b6]">
-          <span className="font-display text-2xl font-black">
+      <div className="flex flex-wrap items-center gap-5 max-lg:flex-nowrap max-lg:gap-4">
+        <div className="flex size-28 shrink-0 flex-col items-center justify-center rounded-[36px] bg-mint shadow-[0_8px_0_#99d8b6] max-lg:size-24 max-lg:rounded-[30px] max-lg:shadow-[0_6px_0_#99d8b6]">
+          <span className="font-display text-2xl font-black max-lg:text-xl">
             {s.answered}/{s.total}
           </span>
           <span className="text-[11px] font-bold text-[color:var(--case-mint-ink)]">answered</span>
         </div>
-        <div>
-          <p className="text-xs font-black uppercase tracking-widest text-[color:var(--case-mint-ink)]">
+        <div className="max-lg:min-w-0">
+          <p className="text-xs font-black uppercase tracking-widest text-[color:var(--case-mint-ink)] max-lg:text-[11px]">
             Results
           </p>
-          <h1 className="mt-1 font-display text-3xl font-black md:text-4xl">Exam complete</h1>
-          <p className="mt-1 max-w-md text-ink-soft">{s.message}</p>
+          <h1 className="mt-1 font-display text-3xl font-black max-md:text-[1.6rem] max-md:leading-tight md:text-4xl">
+            Exam complete
+          </h1>
+          <p className="mt-1 max-w-md text-ink-soft max-lg:text-sm max-lg:leading-snug">
+            {s.message}
+          </p>
         </div>
       </div>
 
       {/* Stat tiles */}
-      <div className="mt-6 grid grid-cols-3 gap-3">
-        <div className="clay-card bg-blue-soft p-5 text-center">
-          <p className="font-display text-2xl font-black">
+      <div className="mt-6 grid grid-cols-3 gap-3 max-lg:mt-5 max-lg:gap-2.5">
+        <div className={RESULT_TILE + " bg-blue-soft"}>
+          <p className={RESULT_VALUE}>
             {s.correct} / {graded}
           </p>
-          <p className="mt-1 text-xs font-bold text-ink-soft">Correct of graded</p>
+          <p className={RESULT_LABEL}>Correct of graded</p>
         </div>
-        <div className="clay-card bg-pink-soft p-5 text-center">
-          <p className="font-display text-2xl font-black">{s.incorrect + s.unanswered}</p>
-          <p className="mt-1 text-xs font-bold text-ink-soft">Missed / unanswered</p>
+        <div className={RESULT_TILE + " bg-pink-soft"}>
+          <p className={RESULT_VALUE}>{s.incorrect + s.unanswered}</p>
+          <p className={RESULT_LABEL}>Missed / unanswered</p>
         </div>
-        <div className="clay-card bg-yellow-soft p-5 text-center">
-          <p className="font-display text-2xl font-black">{s.savedFlashcards}</p>
-          <p className="mt-1 text-xs font-bold text-ink-soft">Saved flashcards</p>
+        <div className={RESULT_TILE + " bg-yellow-soft"}>
+          <p className={RESULT_VALUE}>{s.savedFlashcards}</p>
+          <p className={RESULT_LABEL}>Saved flashcards</p>
         </div>
       </div>
 
@@ -141,21 +152,35 @@ export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () 
       {s.topicPerformance.length > 0 && (
         <section className="mt-6">
           <h2 className="mb-3 font-display text-xl font-black">Where to focus next</h2>
-          <div className="clay-card space-y-3 bg-card p-5">
-            {s.topicPerformance.slice(0, 8).map((t) => (
-              <div key={t.topic} className="flex items-center gap-3 text-sm">
-                <span className="w-40 shrink-0 truncate font-bold md:w-56">{t.topic}</span>
-                <div className="flex-1">
-                  <Bar
-                    percent={t.percent}
-                    tone={t.percent >= 80 ? "mint" : t.percent >= 50 ? "blue" : "pink"}
-                  />
+          <div className="clay-card space-y-3 bg-card p-5 max-lg:space-y-4 max-lg:p-4">
+            {s.topicPerformance.slice(0, 8).map((t) => {
+              const tone = t.percent >= 80 ? "mint" : t.percent >= 50 ? "blue" : "pink";
+              return (
+                <div key={t.topic}>
+                  <div className="flex items-center gap-3 text-sm max-lg:hidden">
+                    <span className="w-40 shrink-0 truncate font-bold md:w-56">{t.topic}</span>
+                    <div className="flex-1">
+                      <Bar percent={t.percent} tone={tone} />
+                    </div>
+                    <span className="w-10 shrink-0 text-right text-xs font-bold text-muted-foreground">
+                      {t.percent}%
+                    </span>
+                  </div>
+                  {/* Phones: the full topic name (wrapping), then its bar. */}
+                  <div className="text-sm lg:hidden">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0 break-words font-bold leading-snug">{t.topic}</span>
+                      <span className="shrink-0 text-xs font-bold leading-5 text-muted-foreground">
+                        {t.percent}%
+                      </span>
+                    </div>
+                    <div className="mt-1.5">
+                      <Bar percent={t.percent} tone={tone} label={`${t.topic}: ${t.percent}%`} />
+                    </div>
+                  </div>
                 </div>
-                <span className="w-10 shrink-0 text-right text-xs font-bold text-muted-foreground">
-                  {t.percent}%
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -169,18 +194,32 @@ export function ExamReview({ examId, onRetake }: { examId: string; onRetake: () 
       )}
 
       {/* Actions */}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Button variant="secondary" onClick={() => setShowAnswers((v) => !v)}>
+      <div className="mt-6 grid gap-3 lg:grid-cols-4">
+        <Button
+          variant="secondary"
+          aria-expanded={showAnswers}
+          className={ACTION_MOBILE + " max-lg:clay-button max-lg:bg-lavender-soft"}
+          onClick={() => setShowAnswers((v) => !v)}
+        >
           <BookOpen /> {showAnswers ? "Hide answers" : "View answers & explanations"}
         </Button>
-        <Button variant="yellow" onClick={() => navigate({ to: "/flashcards" })}>
+        <Button
+          variant="yellow"
+          className={ACTION_MOBILE}
+          onClick={() => navigate({ to: "/flashcards" })}
+        >
           Open my flashcards <ArrowRight />
         </Button>
-        <Button variant="ghost" onClick={() => void retake()}>
+        <Button
+          variant="ghost"
+          className={ACTION_MOBILE + " max-lg:border max-lg:border-border max-lg:bg-card"}
+          onClick={() => void retake()}
+        >
           <RotateCcw /> Retake
         </Button>
         <Button
           variant="blue"
+          className={ACTION_MOBILE}
           onClick={() =>
             navigate({ to: "/exams/new", search: focusQuery ? { focus: focusQuery } : {} })
           }

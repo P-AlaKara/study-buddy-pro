@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { Loader2, MessageSquarePlus, Send, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { submitFeedback } from "@/features/feedback/feedback.functions";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -15,6 +16,11 @@ const PROMPT_SEEN_KEY = "jua-feedback-prompt-seen";
 const OPEN_FEEDBACK_EVENT = "jua:open-feedback";
 // How long someone should be actively using the app before we gently ask.
 const PROMPT_AFTER_SECONDS = 150;
+// On phones and tablets the Exam Generator is a focused, full-screen flow with
+// its own bottom action bar, so the floating nudge stays out of it (and the
+// time spent there doesn't count towards showing it).
+const COMPACT_QUERY = "(max-width: 63.99rem)";
+const isExamPath = (path: string) => path === "/exams" || path.startsWith("/exams/");
 
 const emptyForm = { liked: "", improve: "", wanted: "" };
 
@@ -50,6 +56,9 @@ export function FeedbackWidget() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const activeSeconds = useRef(0);
+  const onExams = useRouterState({ select: (s) => isExamPath(s.location.pathname) });
+  const onExamsRef = useRef(onExams);
+  onExamsRef.current = onExams;
 
   // Gentle, one-time nudge after a few minutes of active use.
   useEffect(() => {
@@ -62,6 +71,7 @@ export function FeedbackWidget() {
     }
     const tick = () => {
       if (document.visibilityState !== "visible") return;
+      if (onExamsRef.current && window.matchMedia(COMPACT_QUERY).matches) return;
       activeSeconds.current += 1;
       if (activeSeconds.current >= PROMPT_AFTER_SECONDS) {
         window.clearInterval(timer);
@@ -144,7 +154,7 @@ export function FeedbackWidget() {
         <div
           role="dialog"
           aria-label="Quick check-in"
-          className="mobile-sheet sheet-scrim fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-[22px] bg-card p-4 shadow-xl sm:inset-x-auto sm:right-6 sm:w-[22rem] lg:bottom-6"
+          className={`mobile-sheet sheet-scrim fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-[22px] bg-card p-4 shadow-xl sm:inset-x-auto sm:right-6 sm:w-[22rem] lg:bottom-6 ${onExams ? "max-lg:hidden" : ""}`}
         >
           <button
             type="button"

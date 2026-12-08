@@ -122,10 +122,10 @@ export function GenerationProgress({
               <span>Building your exam</span>
               <span>{Math.round(percent)}%</span>
             </div>
-            <Bar percent={percent} />
+            <Bar percent={percent} label="Exam generation progress" />
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <div className="mt-6 grid gap-3 lg:grid-cols-2">
             <div className="clay-card bg-mint-soft p-5">
               <h3 className="flex items-center gap-2 font-display font-black">
                 <CheckCircle2 className="size-5 text-[color:var(--case-mint-ink)]" /> Files

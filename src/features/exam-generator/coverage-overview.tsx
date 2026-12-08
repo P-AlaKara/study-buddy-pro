@@ -12,7 +12,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Bar, Chip, PageEyebrow, StatTile, Stepper } from "./ui";
+import { Bar, Chip, MobileActionBar, PageEyebrow, StatTile, Stepper } from "./ui";
 import type { ExamOverview } from "./types";
 
 export function CoverageOverview({
@@ -28,10 +28,12 @@ export function CoverageOverview({
   const { coverage } = overview;
   const topics = showAll ? coverage.topics : coverage.topics.slice(0, 6);
   const dist = coverage.typeDistribution;
+  const startLabel = overview.status === "partial" ? "Start exam anyway" : "Start exam";
+  const tone = (percent: number) => (percent >= 80 ? "mint" : percent >= 50 ? "blue" : "yellow");
 
   return (
     <div>
-      <Stepper current={2} />
+      <Stepper current={2} complete />
       <div className="flex items-start justify-between gap-4">
         <div>
           <PageEyebrow>Coverage overview</PageEyebrow>
@@ -51,12 +53,12 @@ export function CoverageOverview({
             </p>
           )}
         </div>
-        <span className="hidden size-20 shrink-0 place-items-center rounded-3xl bg-yellow text-4xl shadow-[0_8px_0_#edcf70] sm:grid">
+        <span className="hidden size-20 shrink-0 place-items-center rounded-3xl bg-yellow text-4xl shadow-[0_8px_0_#edcf70] lg:grid">
           <Trophy className="size-9 text-[color:var(--case-yellow-ink)]" />
         </span>
       </div>
 
-      <div className="mt-6 grid grid-cols-3 gap-3">
+      <div className="mt-6 grid grid-cols-3 gap-3 max-lg:mt-5 max-lg:gap-2.5">
         <StatTile
           icon={<FileText />}
           value={overview.questionCount}
@@ -89,21 +91,41 @@ export function CoverageOverview({
           {coverage.topics.length > 6 && (
             <button
               onClick={() => setShowAll((v) => !v)}
-              className="text-sm font-extrabold text-blue"
+              className="text-sm font-extrabold text-blue max-lg:-mr-2 max-lg:min-h-11 max-lg:px-2"
             >
-              {showAll ? "Show less" : `Open coverage map (${coverage.topics.length})`}
+              {showAll ? (
+                "Show less"
+              ) : (
+                <>
+                  <span className="lg:hidden">{`Show all (${coverage.topics.length})`}</span>
+                  <span className="max-lg:hidden">{`Open coverage map (${coverage.topics.length})`}</span>
+                </>
+              )}
             </button>
           )}
         </div>
-        <div className="clay-card space-y-3 bg-card p-5">
+        {/* Phones / tablets: one card per topic, names wrap rather than truncate. */}
+        <ul className="space-y-2.5 lg:hidden">
+          {topics.map((t) => (
+            <li key={t.topic} className="clay-card bg-card px-4 pb-4 pt-3.5">
+              <div className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 font-bold leading-snug [overflow-wrap:anywhere]">
+                  {t.topic}
+                </span>
+                <span className="shrink-0 font-bold text-ink-soft">{t.percent}%</span>
+              </div>
+              <div className="mt-2.5">
+                <Bar percent={t.percent} tone={tone(t.percent)} label={`${t.topic} coverage`} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="clay-card space-y-3 bg-card p-5 max-lg:hidden">
           {topics.map((t) => (
             <div key={t.topic} className="flex items-center gap-3 text-sm">
               <span className="w-40 shrink-0 truncate font-bold md:w-56">{t.topic}</span>
               <div className="flex-1">
-                <Bar
-                  percent={t.percent}
-                  tone={t.percent >= 80 ? "mint" : t.percent >= 50 ? "blue" : "yellow"}
-                />
+                <Bar percent={t.percent} tone={tone(t.percent)} />
               </div>
               <span className="w-10 shrink-0 text-right text-xs font-bold text-muted-foreground">
                 {t.percent}%
@@ -124,9 +146,14 @@ export function CoverageOverview({
         </div>
       )}
 
-      <div className="mt-8 flex justify-end">
+      <MobileActionBar>
+        <Button variant="yellow" className="w-full text-base" disabled={resuming} onClick={onStart}>
+          {startLabel} <ArrowRight />
+        </Button>
+      </MobileActionBar>
+      <div className="mt-8 hidden justify-end lg:flex">
         <Button variant="blue" size="lg" disabled={resuming} onClick={onStart}>
-          {overview.status === "partial" ? "Start exam anyway" : "Start exam"} <ArrowRight />
+          {startLabel} <ArrowRight />
         </Button>
       </div>
     </div>

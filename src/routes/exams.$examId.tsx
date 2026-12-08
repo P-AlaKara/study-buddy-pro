@@ -13,6 +13,7 @@ import {
   deleteExam,
 } from "@/features/exam-generator/exam-generator.functions";
 import type { ExamOverview } from "@/features/exam-generator/types";
+import { ExamMobileHeader } from "@/features/exam-generator/ui";
 import { userMessage } from "@/lib/errors/classify";
 import { handleError } from "@/lib/notify";
 
@@ -74,20 +75,31 @@ function ExamDetailPage() {
     }
   };
 
-  const BackLink = (
+  // Desktop's back link; below lg the app bar (ExamMobileHeader) does this.
+  // The player draws its own app bar, with the exam timer in it.
+  const DesktopBackLink = (
     <Link
       to="/exams"
-      className="mb-5 inline-flex items-center gap-1 text-sm font-extrabold text-muted-foreground hover:text-foreground"
+      className="mb-5 hidden items-center gap-1 text-sm font-extrabold text-muted-foreground hover:text-foreground lg:inline-flex"
     >
       <ArrowLeft size={16} /> Exam Generator
     </Link>
   );
+  const BackLink = (
+    <>
+      <ExamMobileHeader />
+      {DesktopBackLink}
+    </>
+  );
 
   if (loading) {
     return (
-      <div className="grid min-h-60 place-items-center">
-        <Loader2 className="size-7 animate-spin text-blue" />
-      </div>
+      <>
+        <ExamMobileHeader />
+        <div className="grid min-h-60 place-items-center">
+          <Loader2 className="size-7 animate-spin text-blue" />
+        </div>
+      </>
     );
   }
   if (error || !overview) {
@@ -102,7 +114,12 @@ function ExamDetailPage() {
   }
 
   if (overview.status === "generating") {
-    return <GenerationProgress examId={examId} onComplete={() => void refetch()} />;
+    return (
+      <>
+        <ExamMobileHeader />
+        <GenerationProgress examId={examId} onComplete={() => void refetch()} />
+      </>
+    );
   }
   if (overview.status === "failed") {
     return (
@@ -122,7 +139,7 @@ function ExamDetailPage() {
   if (mode === "take") {
     return (
       <div>
-        {BackLink}
+        {DesktopBackLink}
         <ExamPlayer examId={examId} onSubmitted={goReview} />
       </div>
     );
