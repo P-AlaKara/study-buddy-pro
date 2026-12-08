@@ -21,6 +21,7 @@ import {
   Minimize2,
   Stethoscope,
   Syringe,
+  X,
   XCircle,
 } from "lucide-react";
 import { resultForAction, type GameState, type TimelineEvent } from "../engine.js";
@@ -29,6 +30,7 @@ import { CaseImageViewer } from "./case-image-viewer.js";
 import { resultMedia } from "./result-media.js";
 import { TypingDots } from "./case-ui.js";
 import { formatEncounterClock } from "./patient-media.js";
+import { HudTip } from "./hud-tooltip.js";
 
 /** One node on the vertical encounter timeline. */
 function TimelineNode({
@@ -76,6 +78,23 @@ const YOU_META: Record<
   test: { label: "You – investigation", color: "var(--case-blue)", icon: FlaskConical },
   treat: { label: "You – management", color: "var(--case-pink)", icon: Syringe },
 };
+
+/** Label, colour and icon for the response to an action (history and the phone response card). */
+export function resultPresentation(
+  action: CaseAction,
+  result: CaseActionResult,
+): { label: string; color: string; icon: ComponentType<{ className?: string }> } {
+  if (result.type === "patient_reply") {
+    return { label: "Patient response", color: "var(--case-accent)", icon: MessageCircleMore };
+  }
+  if (action.category === "examine") {
+    return { label: "Examination findings", color: "var(--case-mint)", icon: Stethoscope };
+  }
+  if (action.category === "test") {
+    return { label: "Investigation result", color: "var(--case-blue)", icon: FlaskConical };
+  }
+  return { label: "Treatment response", color: "var(--case-pink)", icon: Syringe };
+}
 
 /** Soft-tinted bubble for a patient utterance. */
 function PatientBubble({ text }: { text: string }) {
@@ -200,27 +219,11 @@ function nodesForEvent(
     const you = YOU_META[action.category];
     const result = resultForAction(game, action);
     const isReply = result.type === "patient_reply";
-    const resultColor = isReply
-      ? "var(--case-accent)"
-      : action.category === "examine"
-        ? "var(--case-mint)"
-        : action.category === "test"
-          ? "var(--case-blue)"
-          : "var(--case-pink)";
-    const resultLabel = isReply
-      ? "Patient response"
-      : action.category === "examine"
-        ? "Examination findings"
-        : action.category === "test"
-          ? "Investigation result"
-          : "Treatment response";
-    const resultIcon = isReply
-      ? MessageCircleMore
-      : action.category === "examine"
-        ? Stethoscope
-        : action.category === "test"
-          ? FlaskConical
-          : Syringe;
+    const {
+      color: resultColor,
+      label: resultLabel,
+      icon: resultIcon,
+    } = resultPresentation(action, result);
 
     return [
       <TimelineNode
@@ -274,6 +277,8 @@ export function InteractionHistory({
   onStart,
   expanded,
   onToggleExpand,
+  onClose,
+  active,
   className = "",
 }: {
   caseDefinition: MedicalCase;
@@ -283,6 +288,13 @@ export function InteractionHistory({
   onStart: () => void;
   expanded?: boolean | undefined;
   onToggleExpand?: (() => void) | undefined;
+  /** Phone / tablet drawer: show a close button in the header. */
+  onClose?: (() => void) | undefined;
+  /**
+   * Phone / tablet drawer: whether it is open. Each opening lands on the
+   * latest entry; the reader can then scroll back through everything.
+   */
+  active?: boolean | undefined;
   className?: string | undefined;
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -310,6 +322,12 @@ export function InteractionHistory({
     return () => cancelAnimationFrame(frame);
   }, [game.timeline.length, typingAction?.id, followingLatest]);
 
+  // The drawer copy opens on the latest entry, without animating the whole log.
+  useEffect(() => {
+    if (!active) return;
+    scrollToLatest("instant");
+  }, [active]);
+
   return (
     <section
       className={`case-panel case-history-panel ${className}`}
@@ -336,6 +354,18 @@ export function InteractionHistory({
           >
             {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
           </button>
+        )}
+        {onClose && (
+          <HudTip label="Close the history and return to the patient" align="end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="grid size-10 shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Close interaction history"
+            >
+              <X className="size-[18px]" />
+            </button>
+          </HudTip>
         )}
       </header>
 

@@ -13,6 +13,7 @@ import {
   Home,
   Layers3,
   LogOut,
+  Medal,
   Stethoscope,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -22,7 +23,8 @@ import { Button } from "@/components/ui/button";
 import type { Database } from "@/integrations/supabase/types";
 import { useAuth } from "@/features/auth/auth-context";
 import type { CoachProfile } from "@/features/usmle/usmle.functions";
-import { CelebrationLayer, ProgressDashboard, StudentUtilities } from "@/components/gamification";
+import { CelebrationLayer, ProgressDashboard } from "@/components/gamification";
+import { FeedbackButton } from "@/components/feedback-widget";
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
 import { HomeDashboard } from "@/features/home/home-dashboard";
@@ -184,7 +186,14 @@ export function StudyApp({ view, children }: { view: View; children?: ReactNode 
             ))}
           </nav>
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-            <StudentUtilities student={student} />
+            <Link
+              to="/leaderboards"
+              className="clay-button hidden size-11 shrink-0 items-center justify-center bg-yellow-soft sm:flex sm:size-10"
+              aria-label="Leaderboards"
+            >
+              <Medal size={18} />
+            </Link>
+            <FeedbackButton />
             <div className="relative min-w-0">
               <Button
                 variant="secondary"

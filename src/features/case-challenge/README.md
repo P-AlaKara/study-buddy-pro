@@ -47,7 +47,16 @@ From `lg` the floating layer is a three-column grid with two full-width rows abo
 
 Surfaces are lavender-tinted, semi-transparent clay slabs (`.case-float-panel`, `.case-float-pill`, `.case-hud-*`) with modest blur so the ward reads through without hurting legibility.
 
-Below `lg` the layer stacks: compact top bar (back, title, clock, Ambrose, history, commit), a patient card (name and complaint, which opens the case panel as a sheet, plus the vitals monitor and any stabilisation prompt), the ward and the dock. The action tray opens as a sheet above the dock; the case panel, history and clinical tools open in `MobileSheet`s; the Ambrose hint popover drops in under the top bar. The app's own header and tab bar are hidden while the encounter is up.
+Below `lg` (phones and tablets) the layer is a column laid out like a native app; the desktop layout above is untouched by it (`useCompactEncounter()` in `components/use-stage-framing.ts` decides which HUD renders):
+
+- **Top bar**: back, case chip + title, and a **⋯** menu (`encounter-menu.tsx`) holding simulated time, efficiency, hints used and the tour.
+- **Stage** (the space left over, the patient centred in it): a row with the case-tools button (badge = unread findings), the simulated clock and the history button (dot = a deterioration you haven't seen); the status chips and Dr. Ambrose's stabilisation prompt; the **latest-response card** (`LatestResponse` in `mobile-hud.tsx`: the newest result, "Added to chart", a link to the full history; it replaces the desktop finding toast); Hint and Commit in the bottom corners. On short stages the card and the prompt trim in steps (container queries on `.case-ui-center`) so nothing runs under the corner buttons.
+- **Vitals strip**: the same monitor (`VitalsMonitor layout="strip"`): five narrow tiles with their traces, flags shortened to HI / LO.
+- **Dock**: Ask / Examine / Test / Treat. A category opens its actions in a bottom sheet in flow above the dock (the vitals rise with it); drag or tap its handle to expand or collapse it. Landscape phones lay the dock out in one row and hide the vitals while the sheet is open.
+- **Drawers** (`HudDrawer`): case tools slide in from the left (tools list + patient details; a tool opens inside the drawer with a back button), interaction history from the right, opening at the latest entry. Both sit between the top bar and the dock, close on the scrim, ×, Escape or a swipe toward their edge, and keep their own scroll.
+- **Tips** (`hud-tooltip.tsx`): every icon-only control has an `aria-label` and a tooltip, on hover or a long press on touch (the long press never also activates the control). Tips are compact-only (`HudTipsEnabled`).
+
+`useStageFraming` sizes and positions the ward image so the patient (`stageFocus` in `patient-media.ts`) sits in the middle of the stage and stays put when the sheet opens; it also publishes `--hud-top-edge` / `--hud-dock-edge` for the drawers. Everything respects the safe-area insets. The app's own header and tab bar are hidden while the encounter is up.
 
 There are exactly three clinical tools — patient chart, clinical notes, differentials — declared once in `WORKSPACE_TOOLS` / `workspaceToolMeta` (`components/case-constants.ts`) and consumed by both the case panel launchers and `clinical-workspace.tsx`. The workspace deliberately has **no tab strip**: it renders the single tool that was requested, with a back button to the patient, so opening "Clinical notes" never also presents the chart and differentials.
 
@@ -67,23 +76,23 @@ In the encounter (`components/use-stability-alert.ts`):
 
 - The vitals monitor gets a "Needs attention" (amber, triangle) or "Patient unstable" (coral, octagon) row and ring. Abnormal tiles carry a HIGH / LOW flag, outlined when abnormal and filled when dangerous, so the level never depends on colour alone. A "Patient unstable" chip sits over the patient.
 - When the patient first becomes unstable (including on arrival, once the student takes over) or gets worse, a cue runs for about four seconds: the ring and chip ripple and the status row lights three times. Under reduced motion it is a still, solid highlight instead.
-- `stability-prompt.tsx`: Dr. Ambrose's prompt under the vitals, with **View treatments**, which opens the Treat tray and focuses it without choosing anything. It is free and is not a hint (hints still live only behind the Ambrose button). The student can hide it; it returns only when the situation changes (worse, treated but still unstable, or a new episode). The commit dialog and returning from it do not replay anything.
+- `stability-prompt.tsx`: Dr. Ambrose's prompt under the vitals (on the stage, under the status chip, below `lg`), with **View treatments**, which opens the Treat tray and focuses it without choosing anything. It is free and is not a hint (hints still live only behind the Ambrose button). The student can hide it; it returns only when the situation changes (worse, treated but still unstable, or a new episode). The commit dialog and returning from it do not replay anything.
 - Changes are announced once: assertively when the patient becomes unstable or worsens, politely when they improve.
 
 ## First-run tour
 
-`components/case-tour.tsx` is a spotlight walkthrough narrated by Dr. Ambrose. It opens automatically the first time any case is opened in a browser (`localStorage` key `jua-case-tour`, set on finish or skip; see `case-tour-storage.ts`) and can be replayed from the **Tour** button (the top bar from `md`, the patient card on phones).
+`components/case-tour.tsx` is a spotlight walkthrough narrated by Dr. Ambrose. It opens automatically the first time any case is opened in a browser (`localStorage` key `jua-case-tour`, set on finish or skip; see `case-tour-storage.ts`) and can be replayed from the **Tour** button (the top bar from `lg`, the **⋯** menu below it).
 
 - The copy lives in `components/case-tour-steps.ts`, in the order a student meets each part of the screen. Each step names `data-tour` anchors in order of preference; the first one on screen is ringed (desktop and phone place things differently), and with no match the card is centred.
-- When you move or rename a HUD control, keep its `data-tour` attribute. The anchors are `patient`, `patient-chip`, `vitals`, `handover`, `clock`, `dock`, `tray`, `tray-card`, `history`, `tools`, `tool-differential`, `hint`, `score`, `hints-used`, `commit` and `tour-button`.
+- When you move or rename a HUD control, keep its `data-tour` attribute. The anchors are `patient`, `vitals`, `handover`, `clock`, `dock`, `tray`, `tray-card`, `history`, `tools`, `tool-differential`, `hint`, `score`, `hints-used`, `commit` and `tour-button`, plus the compact HUD's `tools-button`, `history-button` and `more-menu`. Steps about something that lives in a drawer open it through `TourControls.openTools` / `closeTools` (a no-op on desktop). Hidden elements (`visibility: hidden`, e.g. a closed drawer) are never ringed.
 - The tour blocks clicks on the HUD. It changes state only through `TourControls`: the handover step takes over the case (this costs no time), and the action step opens the Ask tray as an example, then closes it again.
 
 ## Ward backdrop
 
 The ward is a static image, not a live scene (the earlier Three.js / React Three Fiber ward was removed; `three` remains a dependency only for the anatomy lab).
 
-- `components/patient-media.ts` — `wardImageForCase(case)`: an explicit `patient.model` wins, otherwise `patient.sex` picks the female or male ward render in `public/patients/` (see its `ATTRIBUTION.md`). Each entry carries a `srcset`, intrinsic size and a focal point (the patient's face, plus a phone-only horizontal nudge). Tune framing there.
-- `components/ward-backdrop.tsx` — `WardBackdrop` renders the image at `object-fit: cover` with the focal point as `object-position`, fades it in once decoded, and stacks two inert light layers over it. `PatientStatusChips` renders the distress / speaking chips over the patient.
+- `components/patient-media.ts` — `wardImageForCase(case)`: an explicit `patient.model` wins, otherwise `patient.sex` picks the female or male ward render in `public/patients/` (see its `ATTRIBUTION.md`). Each entry carries a `srcset`, intrinsic size, a focal point (the patient's face, plus a phone-only horizontal nudge) for the desktop `object-position`, and a `stageFocus` (the point centred in the phone / tablet stage). Tune framing there.
+- `components/ward-backdrop.tsx` — `WardBackdrop` renders the image at `object-fit: cover` with the focal point as `object-position` (or, below `lg`, at the size and offset `useStageFraming` computes), fades it in once decoded, and stacks two inert light layers over it. `PatientStatusChips` renders the distress / speaking chips over the patient.
 - `styles.css` (`.case-ward*`, `.case-float-*`, `.case-hud-*`) — the depth treatment: ambient light + window glow + a faint lavender→blue grade, a vignette that stays clear over the patient, and frosted, layered-shadow HUD surfaces. Keep effects cheap: gradients, `backdrop-filter` on panels only, no filters on the image and no continuous animation.
 
 Hints have one home: the floating Dr. Ambrose button (all breakpoints) opens `HintPanel`. Do not re-add a second hint surface inside the workspace.

@@ -14,7 +14,10 @@ import type { AmbroseExpression } from "./dr-ambrose.js";
 
 export interface TourContext {
   phase: GamePhase;
-  /** Below `lg`: side panels fold into sheets and the top bar carries more. */
+  /**
+   * Below `lg`: case tools and history live in side drawers, the clock, hint
+   * and commit sit on the stage, and the standing and tour are in the menu.
+   */
   compact: boolean;
 }
 
@@ -22,6 +25,9 @@ export interface TourControls {
   startCase: () => void;
   openTray: (category: ActionCategory) => void;
   closeTray: () => void;
+  /** Open the case-tools drawer (phones / tablets only; a no-op on desktop). */
+  openTools: () => void;
+  closeTools: () => void;
 }
 
 export interface TourStep {
@@ -58,11 +64,13 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     id: "patient",
     title: "Start with your patient",
     expression: "neutral",
-    targets: () => ["patient", "patient-chip"],
+    targets: () => ["patient", "tools-button"],
+    onEnter: (controls) => controls.openTools(),
+    onLeave: (controls) => controls.closeTools(),
     body: ({ compact }) => [
       "This card is **who you're looking after**: name, age and sex, the **chief complaint** (why they came in), and tags for the key presenting features.",
       compact
-        ? "Read it before you do anything else. Tap the card any time to open the full case details and your case tools."
+        ? "Read it before you do anything else. It lives in **Case tools**: tap the icon at the top left of the ward any time to see it again."
         : "Read it before you do anything else. It stays here for the whole case.",
     ],
   },
@@ -132,10 +140,10 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     id: "history",
     title: "Results appear in the history",
     expression: "neutral",
-    targets: () => ["history"],
+    targets: () => ["history", "history-button"],
     body: ({ compact }) => [
       compact
-        ? "Tap here to open the **interaction history**. It lists the patient's replies, examination findings, test results and images in order, with the time each one happened."
+        ? "The reply or result of each action appears just above the monitor. Tap this button for the full **interaction history**: every reply, finding, test result and image in order, with the time each one happened."
         : "The **interaction history** lists the patient's replies, examination findings, test results and images in order, with the time each one happened. Scroll back whenever you need to.",
       "Watch for **monitor alerts**. They mean something urgent hasn't been dealt with and the vitals are worsening. If one is ignored too long, the patient can be lost and the case ends.",
     ],
@@ -144,18 +152,23 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     id: "tools",
     title: "Your chart and notes",
     expression: "encouraging",
-    targets: () => ["tools", "patient-chip"],
+    targets: () => ["tools", "tools-button"],
+    onEnter: (controls) => controls.openTools(),
+    onLeave: (controls) => controls.closeTools(),
     body: ({ compact }) => [
-      "Every useful finding is filed in the **Patient chart** automatically. A pop-up says “Finding added to chart” and a badge counts the new ones.",
+      compact
+        ? "Every useful finding is filed in the **Patient chart** automatically. The response card says “Added to chart” and a badge on the case tools icon counts the new ones."
+        : "Every useful finding is filed in the **Patient chart** automatically. A pop-up says “Finding added to chart” and a badge counts the new ones.",
       "**Clinical notes** is your private scratchpad for reasoning and to-dos. It saves as you type.",
-      ...(compact ? ["On this screen size, tap the patient card to open these tools."] : []),
     ],
   },
   {
     id: "differential",
     title: "Build your differential",
     expression: "thinking",
-    targets: () => ["tool-differential", "patient-chip"],
+    targets: () => ["tool-differential", "tools-button"],
+    onEnter: (controls) => controls.openTools(),
+    onLeave: (controls) => controls.closeTools(),
     body: () => [
       "Open **Differentials** to list the diagnoses you're considering. Put the most likely one first (drag, or use the arrows) and set how confident you are.",
       "Mark each finding **+** if it supports a diagnosis or **−** if it argues against it. Update the list as new clues come in. The debrief replays how your thinking changed.",
@@ -175,10 +188,12 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     id: "score",
     title: "How you're scored",
     expression: "neutral",
-    targets: () => ["score", "hints-used"],
-    body: () => [
+    targets: () => ["score", "hints-used", "more-menu"],
+    body: ({ compact }) => [
       "You start at **100 points**. You lose points for going past the case's time target, unnecessary tests, harmful actions, hints, a wrong diagnosis or a missed key treatment. Finding a key clue early earns a **bonus**.",
-      "Speed matters, but safety matters more. The debrief breaks down exactly where each point went.",
+      compact
+        ? "Speed matters, but safety matters more. Your efficiency score and hints used are in this menu, and the debrief breaks down exactly where each point went."
+        : "Speed matters, but safety matters more. The debrief breaks down exactly where each point went.",
     ],
   },
   {
@@ -204,9 +219,11 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     id: "replay",
     title: "You're ready, doctor",
     expression: "encouraging",
-    targets: () => ["tour-button"],
-    body: () => [
-      "You can take this tour again any time with this button.",
+    targets: () => ["tour-button", "more-menu"],
+    body: ({ compact }) => [
+      compact
+        ? "You can take this tour again any time from this menu."
+        : "You can take this tour again any time with this button.",
       "Start by reading the patient card and the monitor, then open **Ask**.",
     ],
   },

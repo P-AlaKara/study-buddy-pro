@@ -25,6 +25,12 @@ export interface WardImage {
    * middle of the screen rather than its left edge.
    */
   phoneFocusX: number;
+  /**
+   * The point to centre in the free space between the HUD bars on phones and
+   * tablets (below `lg`), as percentages: between the face and the chest, so
+   * the head and upper body fill the view. `use-stage-framing.ts` places it.
+   */
+  stageFocus: { x: number; y: number };
 }
 
 const WARD_IMAGES: Record<WardImageId, Omit<WardImage, "id" | "alt">> = {
@@ -35,6 +41,7 @@ const WARD_IMAGES: Record<WardImageId, Omit<WardImage, "id" | "alt">> = {
     height: 941,
     focus: { x: 40, y: 48 },
     phoneFocusX: 38,
+    stageFocus: { x: 43, y: 55 },
   },
   male: {
     src: "/patients/ward-male.webp",
@@ -43,6 +50,7 @@ const WARD_IMAGES: Record<WardImageId, Omit<WardImage, "id" | "alt">> = {
     height: 941,
     focus: { x: 40, y: 48 },
     phoneFocusX: 38,
+    stageFocus: { x: 43, y: 55 },
   },
 };
 

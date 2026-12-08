@@ -303,8 +303,9 @@ export function CaseTour({
         </div>
         {isFirst && (
           <p className="mt-3 text-[11px] font-bold leading-snug text-[var(--hud-muted)]">
-            {desktop ? "Tip: the ← and → keys move through the tour. " : ""}You can replay it any
-            time from the Tour button at the top of the screen.
+            {desktop
+              ? "Tip: the ← and → keys move through the tour. You can replay it any time from the Tour button at the top of the screen."
+              : "You can replay it any time from the menu at the top right."}
           </p>
         )}
       </div>

@@ -691,9 +691,6 @@
 body:has(.case-immersive) {
   overflow: hidden;
 }
-body:has(.case-immersive) .feedback-fab {
-  display: none;
-}
 
 /* Ward background: the image plus two inert light layers. Nothing here takes
    pointer events, so the layer can never swallow a tap meant for the HUD. */
@@ -897,15 +894,9 @@ body:has(.case-immersive) .feedback-fab {
    absolutely positioned with `inset: 0`, so it still fills the viewport.
    The "finding added" toast takes the same factor so it matches the cards.
    The factor steps down on bigger screens, where there is room to give the
-   ward, and stays at 1 on phones, where touch targets come first. Media
-   queries read the real viewport, so breakpoints are unaffected. */
-@media (min-width: 40rem) {
-  .case-immersive-ui,
-  .case-coach-anchor,
-  .case-immersive .case-finding-notice {
-    zoom: 0.81;
-  }
-}
+   ward, and stays at 1 below lg (the phone / tablet HUD), where touch
+   targets come first. Media queries read the real viewport, so breakpoints
+   are unaffected. */
 @media (min-width: 64rem) {
   .case-immersive-ui,
   .case-coach-anchor,
@@ -1042,29 +1033,9 @@ body:has(.case-immersive) .feedback-fab {
   outline: 2px solid var(--case-accent);
   outline-offset: 2px;
 }
-/* Phone / tablet patient card: name + complaint (opens the case panel), then
-   the vitals monitor. Scrolls inside itself if a short screen runs out of room. */
-.case-patient-chip {
-  align-self: flex-start;
-  width: min(22rem, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  border-radius: 1.1rem;
-  padding: 0.6rem;
-}
-.case-patient-chip-button {
-  width: 100%;
-  border-radius: 0.7rem;
-  padding: 0 0.2rem;
-  text-align: left;
-}
-.case-patient-chip-button:focus-visible {
-  outline: 2px solid var(--hud-brand);
-  outline-offset: 2px;
-}
-/* "Finding added" toast: one full-width line just above the dock on small
-   screens (the top is taken by the top bar, vitals strip and patient chip);
-   from lg it sits below the status chips, centred over the ward. */
+/* "Finding added" toast (desktop; phones and tablets say "Added to chart"
+   on the latest-response card instead). From lg it sits below the status
+   chips, centred over the ward. */
 .case-immersive .case-finding-notice {
   top: auto;
   bottom: calc(7.75rem + env(safe-area-inset-bottom));
@@ -1842,9 +1813,10 @@ body:has(.case-immersive) .feedback-fab {
 .case-history-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgb(155 131 239 / 0.75);
 }
-/* The floating instance (right column, from lg) takes the HUD glass treatment;
-   inside the mobile sheet it stays a plain white panel. */
-.case-ui-right .case-history-panel {
+/* The floating instance (right column, from lg) and the phone / tablet
+   history drawer take the HUD glass treatment. */
+.case-ui-right .case-history-panel,
+.case-drawer-history .case-history-panel {
   border: 1px solid rgb(255 255 255 / 0.45);
   border-radius: 1.6rem;
   background: linear-gradient(
@@ -1858,74 +1830,91 @@ body:has(.case-immersive) .feedback-fab {
     inset 0 1px 0 rgb(255 255 255 / 0.35);
   backdrop-filter: blur(8px) saturate(1.1);
 }
-.case-ui-right .case-history-scroll {
+.case-ui-right .case-history-scroll,
+.case-drawer-history .case-history-scroll {
   background: transparent;
   scrollbar-color: rgb(132 0 232 / 0.42) transparent;
 }
-.case-ui-right .case-history-scroll::-webkit-scrollbar-thumb {
+.case-ui-right .case-history-scroll::-webkit-scrollbar-thumb,
+.case-drawer-history .case-history-scroll::-webkit-scrollbar-thumb {
   background: rgb(132 0 232 / 0.42);
   background-clip: padding-box;
 }
 /* Smoky header, white type, pale icon tile / toggle. */
-.case-ui-right .case-history-header {
+.case-ui-right .case-history-header,
+.case-drawer-history .case-history-header {
   border-bottom-color: rgb(255 255 255 / 0.22);
   background: color-mix(in srgb, var(--hud-dock) 72%, transparent);
   color: #fff;
 }
-.case-ui-right .case-history-header h2 {
+.case-ui-right .case-history-header h2,
+.case-drawer-history .case-history-header h2 {
   color: #fff;
 }
-.case-ui-right .case-history-header p {
+.case-ui-right .case-history-header p,
+.case-drawer-history .case-history-header p {
   color: rgb(255 255 255 / 0.75);
 }
 .case-ui-right .case-history-header > span,
-.case-ui-right .case-history-header button {
+.case-drawer-history .case-history-header > span,
+.case-ui-right .case-history-header button,
+.case-drawer-history .case-history-header button {
   background: rgb(255 255 255 / 0.18);
   color: #fff;
 }
-.case-ui-right .case-history-header button:hover {
+.case-ui-right .case-history-header button:hover,
+.case-drawer-history .case-history-header button:hover {
   background: rgb(255 255 255 / 0.3);
 }
 /* Each event body becomes a pale lavender bubble; the rail, dots, labels and
    time pills are re-tinted for the smoky surface. */
-.case-ui-right .case-tl::before {
+.case-ui-right .case-tl::before,
+.case-drawer-history .case-tl::before {
   border-color: rgb(255 255 255 / 0.4);
 }
-.case-ui-right .case-tl-dot {
+.case-ui-right .case-tl-dot,
+.case-drawer-history .case-tl-dot {
   background: color-mix(in srgb, var(--hud-bubble) 95%, transparent);
   box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35);
 }
-.case-ui-right .case-tl-label {
+.case-ui-right .case-tl-label,
+.case-drawer-history .case-tl-label {
   color: rgb(255 255 255 / 0.92) !important; /* beats the per-category inline colour */
 }
-.case-ui-right .case-tl-time {
+.case-ui-right .case-tl-time,
+.case-drawer-history .case-tl-time {
   border-radius: 999px;
   padding: 0.1rem 0.45rem;
   background: color-mix(in srgb, var(--hud-bubble) 92%, transparent);
   color: var(--hud-brand);
 }
-.case-ui-right .case-tl-body {
+.case-ui-right .case-tl-body,
+.case-drawer-history .case-tl-body {
   border-radius: 1rem;
   padding: 0.6rem 0.75rem;
   background: color-mix(in srgb, var(--hud-bubble) 93%, transparent);
   color: #20213b;
   box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset;
 }
-.case-ui-right .case-tl-body > p {
+.case-ui-right .case-tl-body > p,
+.case-drawer-history .case-tl-body > p {
   padding: 0;
   border-radius: 0;
   background: transparent;
 }
-.case-ui-right .case-tl-body p {
+.case-ui-right .case-tl-body p,
+.case-drawer-history .case-tl-body p {
   color: #20213b;
 }
-.case-ui-right .case-tl-divider span {
+.case-ui-right .case-tl-divider span,
+.case-drawer-history .case-tl-divider span {
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   background: color-mix(in srgb, var(--hud-bubble) 92%, transparent);
   color: var(--hud-brand);
 }
-.case-ui-right .case-tl > li.text-center {
+.case-ui-right .case-tl > li.text-center,
+.case-drawer-history .case-tl > li.text-center {
   color: rgb(255 255 255 / 0.85);
 }
 /* Vertical encounter timeline — a dotted rail threads coloured event dots, with
@@ -1990,6 +1979,879 @@ body:has(.case-immersive) .feedback-fab {
   background: #fff;
   border-color: color-mix(in srgb, var(--cat, var(--case-accent)) 55%, white);
   box-shadow: 0 8px 20px -14px color-mix(in srgb, var(--cat, var(--case-accent)) 70%, transparent);
+}
+
+/* ───────────── Phone / tablet encounter HUD (below lg) ─────────────
+   After the mobile reference: a native top bar; the patient centred on the
+   stage between it and the bottom group (vitals strip, action sheet, dock);
+   case tools in a drawer from the left and the history in one from the
+   right. Every rule here is either inside a `max-width: 63.99rem` query or
+   on a class that only this HUD renders (hidden by default), so the desktop
+   HUD is untouched. Motion is one easing for everything: the iOS sheet curve. */
+.case-immersive {
+  --hud-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.case-stage-top,
+.case-stage-prompt,
+.case-stage-peek,
+.case-stage-corner,
+.case-ui-vitals,
+.case-drawer,
+.case-dock-tray-handle {
+  display: none;
+}
+@media (min-width: 64rem) {
+  /* Desktop: the tray mounts as before (and replays its entrance). */
+  .case-dock-tray-wrap[data-open="false"] {
+    display: none;
+  }
+}
+
+/* Ward framing (use-stage-framing.ts sizes and places the image in px). */
+.case-ward-image[data-framed] {
+  inset: auto;
+  top: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+}
+.case-ward-image[data-framed="settled"] {
+  transition:
+    opacity 480ms ease-out,
+    transform 600ms var(--hud-ease),
+    width 600ms var(--hud-ease),
+    height 600ms var(--hud-ease);
+}
+
+@media (max-width: 63.99rem) {
+  html:has(.case-immersive) {
+    overscroll-behavior: none;
+  }
+  .case-immersive {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .case-immersive :is(button, a) {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  /* Column: top bar / stage / vitals / bottom (sheet + dock). The stage gets
+     what is left and never less than its top row; when the sheet is
+     expanded, the sheet shrinks rather than pushing the dock off screen. */
+  .case-immersive-ui {
+    gap: 0.5rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+      calc(0.6rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+  .case-ui-top {
+    order: 1;
+    flex: none;
+  }
+  .case-ui-center {
+    order: 2;
+    position: relative;
+    flex: 1 1 0;
+    min-height: 2.75rem;
+    align-items: stretch;
+    gap: 0.5rem;
+    container: stage / size;
+  }
+  .case-ui-vitals {
+    order: 3;
+    display: block;
+    flex: none;
+    align-self: center;
+    width: min(44rem, 100%);
+  }
+  .case-ui-bottom {
+    order: 4;
+    flex: 0 1 auto;
+    min-height: 0;
+    flex-direction: column;
+    align-items: center;
+  }
+  .case-coach-anchor {
+    display: none;
+  }
+  .case-speaking-chip {
+    display: none;
+  }
+  .case-stage-prompt,
+  .case-stage-peek,
+  .case-stage-corner > *,
+  .case-stage-coach {
+    pointer-events: auto;
+  }
+  /* While the action sheet is open the stage keeps only its top row and the
+     latest response; the vitals strip still shows the patient's status. */
+  .case-immersive-ui[data-tray="open"] .case-status-chips,
+  .case-immersive-ui[data-tray="open"] .case-stage-prompt {
+    display: none;
+  }
+
+  /* Stage top row: case tools · simulated clock · history. */
+  .case-stage-top {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .case-stage-button {
+    position: relative;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--hud-navy);
+  }
+  .case-stage-button[aria-expanded="true"] {
+    background: var(--hud-brand);
+    color: #fff;
+  }
+  .case-stage-badge {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.3rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--case-pink);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .case-stage-dot {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 999px;
+    background: var(--case-pink);
+    box-shadow: 0 0 0 2px #fff;
+  }
+  .case-stage-clock {
+    min-width: 0;
+    height: 2.25rem;
+    padding: 0 0.85rem;
+    color: var(--hud-navy);
+  }
+  .case-stage-clock-label {
+    color: var(--hud-muted);
+    white-space: nowrap;
+  }
+
+  /* Dr. Ambrose's stabilisation prompt, under the status chip. */
+  .case-stage-prompt {
+    display: block;
+    flex: none;
+    align-self: center;
+    width: min(100%, 26rem);
+  }
+
+  /* Latest response: at the foot of the stage, clear of the hint / commit
+     corner, and right above the vitals while the action sheet is open. */
+  .case-stage-peek {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-self: center;
+    width: min(100%, 30rem);
+    margin-top: auto;
+    margin-bottom: 3.25rem;
+    border: 1px solid rgb(255 255 255 / 0.6);
+    border-radius: 1.15rem;
+    background: color-mix(in srgb, var(--hud-bubble) 95%, transparent);
+    color: #20213b;
+    box-shadow:
+      0 1px 2px rgb(60 52 100 / 0.1),
+      0 14px 30px -18px rgb(60 52 100 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.7);
+    backdrop-filter: blur(8px);
+    animation: case-peek-in 240ms var(--hud-ease) both;
+    transition: margin-bottom 300ms var(--hud-ease);
+  }
+  .case-immersive-ui[data-tray="open"] .case-stage-peek {
+    margin-bottom: 0;
+  }
+  .case-stage-peek-main {
+    display: block;
+    width: 100%;
+    padding: 0.6rem 2.9rem 0.1rem 0.75rem;
+    border-radius: inherit;
+    text-align: left;
+  }
+  .case-stage-peek-label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hud-navy);
+  }
+  .case-stage-peek-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--dot) 18%, white);
+    color: var(--dot);
+  }
+  .case-stage-peek-text {
+    display: -webkit-box;
+    margin-top: 0.3rem;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .case-stage-peek-extra {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--hud-muted);
+  }
+  .case-stage-peek-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.2rem 0.55rem 0.5rem 0.65rem;
+  }
+  .case-stage-peek-chip,
+  .case-stage-peek-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 2rem;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 900;
+  }
+  .case-stage-peek-chip {
+    margin-right: auto;
+    background: var(--case-mint-soft);
+    color: var(--case-mint-ink);
+  }
+  .case-stage-peek-link {
+    color: var(--hud-brand);
+  }
+  .case-stage-peek-dismiss {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.65);
+    color: #64748b;
+  }
+  /* 44px hit areas for the card's small controls. */
+  .case-stage-peek-chip::after,
+  .case-stage-peek-link::after,
+  .case-stage-peek-dismiss::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+  .case-stage-peek button:focus-visible {
+    outline: 2px solid var(--hud-brand);
+    outline-offset: 2px;
+  }
+
+  /* Bottom corners: hint (left), commit (right). */
+  .case-stage-corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+    pointer-events: none;
+    transition:
+      opacity 200ms ease,
+      transform 200ms var(--hud-ease),
+      visibility 0s;
+  }
+  .case-immersive-ui[data-tray="open"] .case-stage-corner {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(0.5rem);
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease,
+      visibility 0s linear 160ms;
+  }
+  .case-stage-hint {
+    position: relative;
+  }
+  .case-stage-hint-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 2.75rem;
+    padding: 0 0.95rem 0 0.2rem;
+    border: 1px solid var(--case-yellow);
+    border-radius: 999px;
+    background: var(--case-yellow-soft);
+    color: var(--case-yellow-ink);
+    font-size: 13px;
+    font-weight: 900;
+    box-shadow: 0 10px 22px -12px rgb(23 36 44 / 0.5);
+  }
+  .case-stage-hint-button[aria-expanded="true"] {
+    box-shadow:
+      0 0 0 2px var(--case-yellow),
+      0 10px 22px -12px rgb(23 36 44 / 0.5);
+  }
+  .case-stage-hint-button:focus-visible {
+    outline: 2px solid var(--case-yellow-ink);
+    outline-offset: 2px;
+  }
+  .case-stage-commit {
+    height: 2.75rem;
+    padding: 0 1rem 0 0.5rem;
+    font-size: 14px;
+  }
+  .case-stage-coach {
+    position: absolute;
+    z-index: 5;
+    right: auto;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    width: min(20rem, calc(100vw - 1.5rem));
+  }
+
+  /* Short stages (small phones, landscape, an open sheet): trim the response
+     card, then Dr. Ambrose's prompt, so nothing runs under the hint / commit
+     corner. Each threshold is the stage height at which the layer above it
+     stops fitting: one ladder for a stage without the stability prompt, a
+     taller one while the prompt is showing. Tapping the card still opens the
+     full history, so nothing trimmed here is lost. */
+  @container stage (max-height: 19rem) {
+    .case-stage-peek-extra {
+      display: none;
+    }
+    .case-stage-peek-text {
+      -webkit-line-clamp: 2;
+    }
+  }
+  @container stage (max-height: 16.75rem) {
+    .case-stage-peek-footer {
+      display: none;
+    }
+    .case-stage-peek-main {
+      padding-bottom: 0.6rem;
+    }
+  }
+  @container stage (max-height: 14.5rem) {
+    .case-stage-peek-text {
+      -webkit-line-clamp: 1;
+    }
+  }
+  @container stage (max-height: 13.25rem) {
+    .case-stage-peek {
+      display: none;
+    }
+  }
+  @container stage (max-height: 27rem) {
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stage-peek-extra {
+      display: none;
+    }
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stage-peek-text {
+      -webkit-line-clamp: 2;
+    }
+  }
+  @container stage (max-height: 24.5rem) {
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stage-peek-footer {
+      display: none;
+    }
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stage-peek-main {
+      padding-bottom: 0.6rem;
+    }
+  }
+  @container stage (max-height: 21rem) {
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stability-prompt-body {
+      display: none;
+    }
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stage-peek-text {
+      -webkit-line-clamp: 1;
+    }
+  }
+  @container stage (max-height: 18rem) {
+    .case-immersive-ui:not([data-tray="open"])
+      .case-ui-center:has(.case-stability-prompt)
+      .case-stage-peek {
+      display: none;
+    }
+  }
+  @container stage (max-height: 14rem) {
+    .case-stage-prompt {
+      display: none;
+    }
+  }
+
+  /* Action sheet: opens in flow above the dock (the vitals rise with it),
+     its rows growing from 0fr to 1fr so the height animates both ways. */
+  .case-dock {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .case-dock-tray-wrap {
+    display: grid;
+    flex: 0 1 auto;
+    min-height: 0;
+    grid-template-rows: 0fr;
+    transition:
+      grid-template-rows 320ms var(--hud-ease),
+      margin-bottom 320ms var(--hud-ease);
+  }
+  .case-dock-tray-wrap[data-open="true"] {
+    grid-template-rows: 1fr;
+    margin-bottom: 0.5rem;
+  }
+  .case-dock-tray-wrap > .case-dock-tray {
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    visibility: hidden;
+    opacity: 0;
+    animation: none;
+    transition:
+      opacity 200ms ease,
+      visibility 0s linear 320ms;
+  }
+  .case-dock-tray-wrap[data-open="true"] > .case-dock-tray {
+    visibility: visible;
+    opacity: 1;
+    transition:
+      opacity 200ms ease,
+      visibility 0s;
+  }
+  .case-dock-tray-handle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 1.25rem;
+    margin-bottom: -0.5rem;
+    cursor: grab;
+    touch-action: none;
+  }
+  .case-dock-tray-handle > span {
+    width: 2.6rem;
+    height: 0.3rem;
+    border-radius: 999px;
+    background: rgb(99 92 140 / 0.35);
+  }
+  .case-dock-tray-handle:focus-visible {
+    outline: none;
+  }
+  .case-dock-tray-handle:focus-visible > span {
+    background: var(--hud-brand);
+  }
+  .case-dock-tray-close {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .case-dock-cards,
+  .case-dock-tray[data-expanded="true"] .case-dock-cards {
+    display: grid;
+    flex: 0 1 auto;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    align-content: start;
+    min-height: 0;
+    max-height: min(30dvh, 17rem);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: 0.6rem 0.75rem 0.75rem;
+    scroll-snap-type: none;
+    transition: max-height 320ms var(--hud-ease);
+  }
+  .case-dock-tray[data-expanded="true"] .case-dock-cards {
+    max-height: 100dvh;
+  }
+  .case-dock-cards > * {
+    flex: none;
+  }
+
+  /* Side drawers, between the top bar and the dock (whose positions
+     use-stage-framing.ts publishes). The dock stays usable beside them. */
+  .case-drawer {
+    position: absolute;
+    z-index: 30;
+    top: calc(var(--hud-top-edge, 4rem) + 0.5rem);
+    right: 0;
+    bottom: calc(var(--hud-dock-edge, 6rem) + 0.5rem);
+    left: 0;
+    display: block;
+    pointer-events: none;
+  }
+  .case-drawer-scrim {
+    position: absolute;
+    inset: -0.5rem 0;
+    background: rgb(25 27 54 / 0.26);
+    opacity: 0;
+    transition: opacity 320ms ease;
+  }
+  .case-drawer[data-open="true"] .case-drawer-scrim {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .case-drawer-panel {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    width: min(26rem, calc(100% - 3.25rem));
+    overflow: hidden;
+    border-radius: 1.6rem;
+    outline: none;
+    visibility: hidden;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    transition:
+      transform 340ms var(--hud-ease),
+      visibility 0s linear 340ms;
+  }
+  .case-drawer[data-side="left"] .case-drawer-panel {
+    left: max(0.75rem, env(safe-area-inset-left));
+    transform: translateX(calc(-100% - 1.5rem));
+  }
+  .case-drawer[data-side="right"] .case-drawer-panel {
+    right: max(0.75rem, env(safe-area-inset-right));
+    transform: translateX(calc(100% + 1.5rem));
+  }
+  .case-drawer[data-open="true"] .case-drawer-panel {
+    visibility: visible;
+    transform: none;
+    pointer-events: auto;
+    transition:
+      transform 340ms var(--hud-ease),
+      visibility 0s;
+  }
+  .case-drawer-panel .case-history-scroll {
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  /* Case tools: the lavender glass of the desktop case panel. */
+  .case-drawer-tools {
+    border: 1px solid rgb(255 255 255 / 0.55);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--hud-lavender) 96%, transparent) 0%,
+      color-mix(in srgb, var(--hud-lavender) 93%, transparent) 100%
+    );
+    color: var(--hud-navy);
+    box-shadow:
+      0 1px 2px rgb(99 92 140 / 0.08),
+      0 24px 48px -20px rgb(40 30 80 / 0.55),
+      inset 0 1px 0 rgb(255 255 255 / 0.6);
+    backdrop-filter: blur(12px) saturate(1.1);
+  }
+  .case-drawer-views {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  /* The tools list and the open tool slide like a navigation stack. */
+  .case-drawer-view {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    transition:
+      transform 320ms var(--hud-ease),
+      opacity 240ms ease,
+      visibility 0s linear 320ms;
+  }
+  .case-drawer-views[data-view="tool"] > .case-drawer-view:first-child {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateX(-30%);
+  }
+  .case-drawer-views[data-view="list"] > .case-drawer-tool {
+    visibility: hidden;
+    transform: translateX(100%);
+  }
+  .case-drawer-views[data-view="list"] > .case-drawer-view:first-child,
+  .case-drawer-views[data-view="tool"] > .case-drawer-tool {
+    transition:
+      transform 320ms var(--hud-ease),
+      opacity 240ms ease,
+      visibility 0s;
+  }
+  .case-drawer-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .case-drawer-tool > .case-workspace-panel {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    background: #fffefa;
+    box-shadow: none;
+  }
+  .case-drawer-history .case-history-panel {
+    height: 100%;
+  }
+}
+@media (max-width: 22.49rem) {
+  .case-topbar-chip,
+  .case-stage-clock-label {
+    display: none;
+  }
+}
+/* Landscape phones: the height goes to the patient, so the dock lays each
+   action out in a row (icon beside its name) and drops the sub-labels. */
+@media (max-width: 63.99rem) and (max-height: 30rem) {
+  .case-dock-bar .case-dock-category {
+    flex-direction: row;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0.25rem;
+  }
+  .case-dock-bar .case-dock-category > span:nth-of-type(3) {
+    display: none;
+  }
+  .case-dock-bar .case-dock-category-icon {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  /* An open sheet needs the vitals strip's height to show any options. */
+  .case-immersive-ui[data-tray="open"] .case-ui-vitals {
+    display: none;
+  }
+}
+
+/* Vitals strip (the stage's bedside monitor): five narrow tiles in one row,
+   same monitor faces and traces as the desktop grid, with the HIGH / LOW flag
+   shortened to HI / LO on a tab over each tile's top edge. */
+.case-vital-flag-short {
+  display: none;
+}
+.case-vitals-grid[data-layout="strip"] {
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1.42fr) minmax(0, 1fr) minmax(0, 1fr)
+    minmax(0, 1fr);
+  gap: 0.5rem 0.3rem;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  row-gap: 0.1rem;
+  padding: 0.4rem 0.3rem 0.35rem;
+  border-radius: 12px;
+  text-align: center;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital[data-wide] {
+  grid-column: auto;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-label {
+  justify-content: center;
+  max-width: 100%;
+  gap: 0.2rem;
+  overflow: hidden;
+  font-size: 10px;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-value {
+  font-size: clamp(15px, 4.5vw, 21px);
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-unit {
+  display: block;
+  margin: 0.15rem 0 0;
+  font-size: 9px;
+  line-height: 1;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-trace,
+.case-vitals-grid[data-layout="strip"] .case-vital[data-vital="bp"] .case-vital-trace,
+.case-vitals-grid[data-layout="strip"] .case-vital[data-wide] .case-vital-trace {
+  height: 1.15rem;
+  margin-top: 0.15rem;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-flag {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin: 0;
+  padding: 0.06rem 0.32rem;
+  background: #49445f;
+  font-size: 8px;
+  transform: translate(-50%, -55%);
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-flag[data-severity="critical"] {
+  background: #ff7185;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-flag-long {
+  display: none;
+}
+.case-vitals-grid[data-layout="strip"] .case-vital-flag-short {
+  display: inline;
+}
+.case-vitals-grid[data-layout="strip"] .case-vitals-status {
+  justify-content: center;
+  padding: 0.25rem 0.55rem;
+  font-size: 10px;
+}
+
+/* Tips for icon-only controls and the phone / tablet "more" menu. Both are
+   portalled to <body>, outside the encounter's stacking context. */
+.case-hud-tooltip {
+  z-index: 80;
+  max-width: min(16rem, calc(100vw - 1.5rem));
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.75rem;
+  background: #2a2541;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: 0 12px 28px -12px rgb(20 16 40 / 0.6);
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  animation: case-tip-in 140ms ease-out both;
+}
+.case-hud-tooltip-arrow {
+  fill: #2a2541;
+}
+.case-hud-menu {
+  z-index: 75;
+  width: min(17.5rem, calc(100vw - 1.5rem));
+  padding: 0.5rem;
+  border: 1px solid rgb(255 255 255 / 0.75);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--hud-lavender) 94%, white);
+  color: var(--hud-navy);
+  outline: none;
+  box-shadow:
+    0 2px 4px rgb(25 27 54 / 0.08),
+    0 24px 50px -18px rgb(25 27 54 / 0.5);
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: case-menu-in 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.case-hud-menu-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.55rem 0.6rem;
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.55);
+}
+.case-hud-menu-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.7rem;
+  background: #fff;
+  color: var(--hud-brand);
+}
+.case-hud-menu-label {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--hud-muted);
+}
+.case-hud-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 0.4rem;
+  padding: 0 0.75rem;
+  border-radius: 0.9rem;
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--hud-navy);
+}
+.case-hud-menu-action:hover {
+  background: rgb(255 255 255 / 0.7);
+}
+.case-hud-menu-action:focus-visible {
+  outline: 2px solid var(--hud-brand);
+  outline-offset: -2px;
+}
+@keyframes case-tip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes case-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes case-peek-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-ward-image[data-framed="settled"],
+  .case-dock-tray-wrap,
+  .case-dock-tray-wrap > .case-dock-tray,
+  .case-dock-cards,
+  .case-drawer-scrim,
+  .case-drawer-panel,
+  .case-drawer[data-open="true"] .case-drawer-panel,
+  .case-drawer-view,
+  .case-stage-peek,
+  .case-stage-corner {
+    transition-duration: 1ms;
+  }
+  .case-stage-peek,
+  .case-hud-tooltip,
+  .case-hud-menu {
+    animation: none;
+  }
 }
 
 .patient-breathe {
@@ -2538,11 +3400,6 @@ body:has(.case-immersive) .feedback-fab {
 }
 
 @media (max-width: 1023px) {
-  body:has(.case-cockpit) .feedback-fab,
-  body:has(.osce-room) .feedback-fab {
-    display: none;
-  }
-
   .osce-patient-bubble.case-speech-bubble::before {
     display: none;
   }

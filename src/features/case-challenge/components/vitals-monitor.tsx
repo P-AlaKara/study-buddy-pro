@@ -172,6 +172,7 @@ export function VitalsMonitor({
   feed,
   stability,
   announce = false,
+  layout = "panel",
   className = "",
 }: {
   game: GameState;
@@ -179,6 +180,12 @@ export function VitalsMonitor({
   stability: Pick<StabilityView, "assessment" | "cue">;
   /** Give this instance the polite live region (one per visible layout). */
   announce?: boolean;
+  /**
+   * `panel`: the desktop case panel's 2 × 2 grid with temperature beneath.
+   * `strip`: one row of five narrow tiles for the phone / tablet stage, with
+   * the same monitor faces, traces and alert states and HI / LO flags.
+   */
+  layout?: "panel" | "strip";
   className?: string;
 }) {
   const { assessment, cue } = stability;
@@ -192,6 +199,7 @@ export function VitalsMonitor({
       aria-label="Patient vital signs"
       data-tour="vitals"
       data-level={assessment.level}
+      data-layout={layout}
     >
       {status && StatusIcon && (
         <>
@@ -246,7 +254,13 @@ export function VitalsMonitor({
               )}
               {tile.state !== "normal" && tile.direction && (
                 <span className="case-vital-flag" data-severity={tile.state}>
-                  <span aria-hidden="true">{tile.direction}</span>
+                  <span className="case-vital-flag-long" aria-hidden="true">
+                    {tile.direction}
+                  </span>
+                  {/* Bedside-monitor shorthand for the narrow strip tiles. */}
+                  <span className="case-vital-flag-short" aria-hidden="true">
+                    {tile.direction === "high" ? "hi" : "lo"}
+                  </span>
                   <span className="sr-only">
                     {tile.state === "critical" ? `critically ${tile.direction}` : tile.direction}
                   </span>

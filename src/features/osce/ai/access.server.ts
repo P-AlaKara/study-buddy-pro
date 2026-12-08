@@ -3,9 +3,18 @@
 import { osceTextProvider } from "./text-model.server";
 import { AppError } from "@/lib/errors/app-error";
 
-/** Kill switches. Flip to false and redeploy to take a feature offline. */
+/** Kill switch. Flip to false and redeploy to take free-form offline. */
 export const OSCE_FREE_FORM_ENABLED = true;
-export const OSCE_VOICE_ENABLED = true;
+
+/**
+ * Live voice is on unless the OSCE_VOICE_ENABLED env var is "false", "0",
+ * "off" or "no". Read per request, so changing it in Vercel only needs a
+ * redeploy, not a code change.
+ */
+export function osceVoiceEnabled(): boolean {
+  const value = process.env["OSCE_VOICE_ENABLED"]?.trim().toLowerCase();
+  return !(value === "false" || value === "0" || value === "off" || value === "no");
+}
 
 export type OsceAiFeature = "free_form" | "voice";
 
@@ -35,7 +44,7 @@ export function osceAiAvailability(context: {
 }): OsceAiAvailability {
   const hasAccess = entitled(context);
   const textReady = OSCE_FREE_FORM_ENABLED && osceTextProvider() !== null;
-  const voiceReady = OSCE_VOICE_ENABLED && Boolean(process.env["OPENAI_API_KEY"]);
+  const voiceReady = osceVoiceEnabled() && Boolean(process.env["OPENAI_API_KEY"]);
   // Student-facing: describe availability, not the technology behind it.
   const denied = "This format isn't included in your account.";
   return {

@@ -25,15 +25,26 @@ export function sameRect(a: Rect | null, b: Rect | null) {
   );
 }
 
-/** The first element for any of `ids` that is actually rendered on screen. */
+/**
+ * The first element for any of `ids` that is actually rendered on screen.
+ * Elements inside `visibility: hidden` containers (e.g. a closed drawer slid
+ * off-screen) still have a box, so they are skipped explicitly.
+ */
 export function findTarget(ids: string[], attribute = "data-tour"): HTMLElement | null {
   for (const id of ids) {
     for (const element of document.querySelectorAll<HTMLElement>(`[${attribute}="${id}"]`)) {
       const rect = element.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) return element;
+      if (rect.width > 0 && rect.height > 0 && isVisible(element)) return element;
     }
   }
   return null;
+}
+
+function isVisible(element: HTMLElement): boolean {
+  if (typeof element.checkVisibility === "function") {
+    return element.checkVisibility({ visibilityProperty: true });
+  }
+  return getComputedStyle(element).visibility !== "hidden";
 }
 
 /** The spotlight ring around `element`, kept inside the viewport. */

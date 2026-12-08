@@ -120,7 +120,8 @@ All AI runs on the server (`*.functions.ts` → `ai/*.server.ts`); no key reache
   (8/hour, 24/day) call limits enforced in `reserve_osce_ai_call`.
 - **Entitlement** (`ai/access.server.ts`): the single gate for AI formats. Every signed-in account
   is entitled today; plug a paid-tier check into `entitled()`. Kill switches:
-  `OSCE_FREE_FORM_ENABLED`, `OSCE_VOICE_ENABLED`. Guided never touches this path.
+  `OSCE_FREE_FORM_ENABLED` (constant in code) and the `OSCE_VOICE_ENABLED` env var (set to
+  `"false"` to turn live voice off; unset means on). Guided never touches this path.
 
 ### Live voice
 

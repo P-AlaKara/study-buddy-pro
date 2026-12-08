@@ -3,6 +3,7 @@ import { Loader2, MessageSquarePlus, Send, Sparkles, ThumbsDown, ThumbsUp, X } f
 import { submitFeedback } from "@/features/feedback/feedback.functions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
 
@@ -11,10 +12,32 @@ type Source = "button" | "prompt";
 
 const SUBMITTED_KEY = "jua-feedback-submitted";
 const PROMPT_SEEN_KEY = "jua-feedback-prompt-seen";
+const OPEN_FEEDBACK_EVENT = "jua:open-feedback";
 // How long someone should be actively using the app before we gently ask.
 const PROMPT_AFTER_SECONDS = 150;
 
 const emptyForm = { liked: "", improve: "", wanted: "" };
+
+export function FeedbackButton() {
+  return (
+    <TooltipProvider delayDuration={300}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT))}
+            aria-label="Give feedback"
+            aria-haspopup="dialog"
+            className="clay-button flex size-11 shrink-0 items-center justify-center bg-card sm:size-10"
+          >
+            <MessageSquarePlus size={18} aria-hidden="true" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Give feedback</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
 
 export function FeedbackWidget() {
   const isMobile = useIsMobile();
@@ -59,6 +82,12 @@ export function FeedbackWidget() {
     setPromptVisible(false);
     setOpen(true);
   }
+
+  useEffect(() => {
+    const openFromButton = () => openForm("button");
+    window.addEventListener(OPEN_FEEDBACK_EVENT, openFromButton);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, openFromButton);
+  }, []);
 
   function dismissPrompt() {
     setPromptVisible(false);
@@ -110,19 +139,6 @@ export function FeedbackWidget() {
 
   return (
     <>
-      {/* Floating entry point. Hidden on the immersive case cockpit (mobile) via CSS. */}
-      {!open && (
-        <button
-          type="button"
-          onClick={() => openForm("button")}
-          aria-label="Give feedback"
-          className="feedback-fab clay-button fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 bg-lavender px-4 py-3 text-sm font-black text-white lg:bottom-6 lg:right-6"
-        >
-          <MessageSquarePlus size={18} strokeWidth={2.5} />
-          <span className="hidden sm:inline">Feedback</span>
-        </button>
-      )}
-
       {/* Timed, gentle nudge */}
       {promptVisible && !open && (
         <div

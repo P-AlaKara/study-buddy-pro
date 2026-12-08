@@ -11,11 +11,13 @@ import {
   Stethoscope,
   Syringe,
   Trash2,
+  X,
 } from "lucide-react";
 import { resultForAction, type GameState } from "../engine.js";
 import type { ActionCategory, MedicalCase } from "../schema.js";
 import { DR_AMBROSE, DrAmbrose, type AmbroseExpression } from "./dr-ambrose.js";
 import { workspaceToolMeta, type RightTab } from "./case-constants.js";
+import { HudTip } from "./hud-tooltip.js";
 
 /**
  * Shows exactly one clinical tool — the one the student asked for. There is no
@@ -36,6 +38,8 @@ export function ClinicalWorkspace({
   onRemove,
   onConfidence,
   onTag,
+  backLabel,
+  onDismiss,
 }: {
   game: GameState;
   caseDefinition: MedicalCase;
@@ -43,6 +47,10 @@ export function ClinicalWorkspace({
   notes: string;
   draggedDiagnosis: string | null;
   onClose: () => void;
+  /** Accessible name of the back button (`onClose`). */
+  backLabel?: string | undefined;
+  /** Phone / tablet drawer: also offer a close button that dismisses the drawer. */
+  onDismiss?: (() => void) | undefined;
   onNotes: (notes: string) => void;
   onDragStart: (id: string | null) => void;
   onDrop: (id: string) => void;
@@ -61,8 +69,8 @@ export function ClinicalWorkspace({
         <button
           type="button"
           onClick={onClose}
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)]"
-          aria-label="Back to the patient"
+          className={`grid shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)] ${onDismiss ? "size-10" : "size-9"}`}
+          aria-label={backLabel ?? "Back to the patient"}
         >
           <ArrowLeft className="size-4" />
         </button>
@@ -73,6 +81,18 @@ export function ClinicalWorkspace({
           <h2 className="truncate text-base font-black text-slate-900">{meta.label}</h2>
           <p className="mt-0.5 truncate text-[10px] font-bold text-slate-500">{meta.blurb}</p>
         </div>
+        {onDismiss && (
+          <HudTip label="Close case tools and return to the patient" align="end">
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="grid size-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-600 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)]"
+              aria-label="Close case tools"
+            >
+              <X className="size-4" />
+            </button>
+          </HudTip>
+        )}
       </div>
       <div
         className={`min-h-0 flex-1 overflow-y-auto ${tool === "notes" ? "flex flex-col p-4" : "p-4"}`}

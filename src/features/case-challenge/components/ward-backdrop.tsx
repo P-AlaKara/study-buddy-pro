@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { OctagonAlert } from "lucide-react";
 import type { GameState } from "../engine.js";
-import type { MedicalCase, PatientExpression } from "../schema.js";
+import type { PatientExpression } from "../schema.js";
 import type { StabilityLevel } from "../stability.js";
 import { TypingDots } from "./case-ui.js";
-import { wardImageForCase } from "./patient-media.js";
+import type { WardImage } from "./patient-media.js";
+import type { StageFraming } from "./use-stage-framing.js";
 
 /**
  * The hospital ward filling the whole encounter viewport: one static,
@@ -13,9 +14,18 @@ import { wardImageForCase } from "./patient-media.js";
  * never from filters on the image itself, so the patient and bed keep their
  * detail. The layer is inert to the pointer; only the floating UI above it
  * receives events.
+ *
+ * On desktop the CSS focal point frames the image. Below `lg` the encounter
+ * passes `framing` (see `use-stage-framing.ts`), which sizes and places the
+ * image so the patient sits in the middle of the free stage.
  */
-export function WardBackdrop({ caseDefinition }: { caseDefinition: MedicalCase }) {
-  const image = wardImageForCase(caseDefinition);
+export function WardBackdrop({
+  image,
+  framing = null,
+}: {
+  image: WardImage;
+  framing?: StageFraming | null;
+}) {
   const imageRef = useRef<HTMLImageElement>(null);
   // Tracks which source has decoded, so switching to the other ward image
   // fades that one in too rather than inheriting the previous "loaded".
@@ -49,11 +59,15 @@ export function WardBackdrop({ caseDefinition }: { caseDefinition: MedicalCase }
         ref={imageRef}
         src={image.src}
         srcSet={image.srcSet}
-        sizes="100vw"
+        // Phones show a cropped, enlarged slice of a landscape render, so ask
+        // for the widest file there.
+        sizes="(max-width: 63.99rem) 230vh, 100vw"
         width={image.width}
         height={image.height}
         alt=""
         className="case-ward-image"
+        style={framing?.image}
+        data-framed={framing ? (framing.settled ? "settled" : "initial") : undefined}
         loading="eager"
         decoding="async"
         fetchPriority="high"
@@ -77,7 +91,8 @@ const DISTRESS: ReadonlySet<PatientExpression> = new Set([
  * Live status chips over the patient: instability and speech. While the
  * patient is unstable a "Patient unstable" chip sits here, where the student's
  * eye is during history-taking and investigations; it ripples (the `cue`)
- * when they first become unstable or get worse, then stays still.
+ * when they first become unstable or get worse, then stays still. (Phones
+ * show speech in the latest-response card instead of the "Speaking" chip.)
  */
 export function PatientStatusChips({
   game,
@@ -97,7 +112,7 @@ export function PatientStatusChips({
     : null;
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
+    <div className="case-status-chips flex flex-wrap items-center justify-center gap-2">
       {critical && (
         <span className="case-hud-chip case-unstable-chip inline-flex">
           {cue !== null && (
@@ -109,7 +124,7 @@ export function PatientStatusChips({
         </span>
       )}
       {typing && (
-        <span className="case-hud-chip inline-flex text-[var(--case-blue-ink)]">
+        <span className="case-hud-chip case-speaking-chip inline-flex text-[var(--case-blue-ink)]">
           Speaking <TypingDots />
         </span>
       )}

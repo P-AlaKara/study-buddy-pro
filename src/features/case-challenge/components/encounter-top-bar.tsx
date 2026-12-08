@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, Check, Clock3, Compass, History, Lightbulb, UserRound } from "lucide-react";
+import { ArrowLeft, Clock3, Compass, Lightbulb, UserRound } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
-import { DR_AMBROSE, DrAmbrose } from "./dr-ambrose.js";
 import { useAuth } from "@/features/auth/auth-context";
 import { formatCaseClock, type GameState } from "../engine.js";
 import type { MedicalCase } from "../schema.js";
 import { caseNumberLabel } from "./case-panel.js";
 import { ScoreMeter } from "./case-ui.js";
+import { EncounterMenu } from "./encounter-menu.js";
+import { HudTip } from "./hud-tooltip.js";
 
 function initials(name: string): string {
   return (
@@ -21,26 +22,21 @@ function initials(name: string): string {
 
 /**
  * The floating command bar over the ward: way home, case identity, the
- * simulated clock and the student's standing. Below `lg` it also carries the
- * history and commit actions, since the side panels fold into sheets there.
+ * simulated clock and the student's standing. Below `lg` it is the native
+ * app bar (back, case chip and title, and a "more" menu with the standing and
+ * the tour); the clock, hints and commit live on the stage there.
  */
 export function EncounterTopBar({
   caseDefinition,
   game,
-  commitReady,
-  onCommit,
-  onOpenHistory,
-  onToggleCoach,
-  coachOpen,
+  menuOpen,
+  onMenuOpenChange,
   onOpenTour,
 }: {
   caseDefinition: MedicalCase;
   game: GameState;
-  commitReady: boolean;
-  onCommit: () => void;
-  onOpenHistory: () => void;
-  onToggleCoach: () => void;
-  coachOpen: boolean;
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
   onOpenTour: () => void;
 }) {
   const { profile } = useAuth();
@@ -49,14 +45,16 @@ export function EncounterTopBar({
   return (
     <header className="case-topbar">
       <div className="case-topbar-group">
-        <Link
-          to="/cases"
-          className="case-hud-icon grid size-11"
-          aria-label="Back to cases"
-          title="Back to cases"
-        >
-          <ArrowLeft className="size-[18px]" />
-        </Link>
+        <HudTip label="Back to the case library. Your progress is saved." align="start">
+          <Link
+            to="/cases"
+            className="case-hud-icon grid size-11"
+            aria-label="Back to cases"
+            title="Back to cases"
+          >
+            <ArrowLeft className="size-[18px]" />
+          </Link>
+        </HudTip>
         <Link
           to="/"
           className="case-float-pill hidden items-center py-1.5 pl-1.5 pr-3 md:flex"
@@ -67,29 +65,31 @@ export function EncounterTopBar({
       </div>
 
       <div className="case-float-pill case-topbar-center">
-        <span className="hidden rounded-full bg-[var(--case-accent-soft)] px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[var(--case-accent-ink)] md:inline-flex">
+        <span className="case-topbar-chip inline-flex shrink-0 rounded-full bg-[var(--case-accent-soft)] px-3 py-1.5 text-[11px] font-black uppercase tracking-wider text-[var(--case-accent-ink)]">
           {caseNumberLabel(caseDefinition.id)}
         </span>
         <h1 className="min-w-0 truncate font-display text-[15px] font-black text-slate-900 md:text-lg">
           {caseDefinition.title}
         </h1>
-        <span className="hidden h-6 w-px bg-[var(--case-border)] md:block" aria-hidden="true" />
-        <span className="flex shrink-0 items-center gap-1.5 text-slate-700" data-tour="clock">
+        {/* Below lg the clock sits on the stage, over the patient. */}
+        <span className="hidden h-6 w-px bg-[var(--case-border)] lg:block" aria-hidden="true" />
+        <span
+          className="hidden shrink-0 items-center gap-1.5 text-slate-700 lg:flex"
+          data-tour="clock"
+        >
           <Clock3 className="size-4 text-slate-400" />
           <span className="font-mono text-sm font-black">{formatCaseClock(game.timeMinute)}</span>
-          <span className="hidden text-[10px] font-bold text-slate-400 md:inline">
-            Simulated time
-          </span>
+          <span className="text-[10px] font-bold text-slate-400">Simulated time</span>
         </span>
       </div>
 
       <div className="case-topbar-group justify-end">
-        {/* Phones carry this in the patient card instead: the bar is full there. */}
+        {/* Below lg the tour is in the "more" menu. */}
         <button
           type="button"
           onClick={onOpenTour}
           data-tour="tour-button"
-          className="case-float-pill case-tour-trigger hidden gap-1.5 px-3 py-2 text-xs font-extrabold text-slate-700 md:inline-flex"
+          className="case-float-pill case-tour-trigger hidden gap-1.5 px-3 py-2 text-xs font-extrabold text-slate-700 lg:inline-flex"
           aria-label="Take the case tour"
         >
           <Compass className="size-4 text-[var(--hud-brand)]" />
@@ -114,38 +114,14 @@ export function EncounterTopBar({
           {name ? initials(name) : <UserRound className="size-4" />}
         </span>
 
-        {/* Folded-away panels, the coach and the commit action, below lg */}
-        <button
-          type="button"
-          onClick={onToggleCoach}
-          aria-expanded={coachOpen}
-          aria-label={`Request a hint from ${DR_AMBROSE.name}`}
-          data-tour="hint"
-          className={`case-hud-icon grid size-11 overflow-hidden !p-0 lg:hidden ${coachOpen ? "ring-2 ring-[var(--case-yellow)]" : ""}`}
-        >
-          <DrAmbrose expression="thinking" variant="logo" className="w-9" />
-        </button>
-        <button
-          type="button"
-          onClick={onOpenHistory}
-          data-tour="history"
-          className="case-hud-icon grid size-11 lg:hidden"
-          aria-label="Open interaction history"
-        >
-          <History className="size-[18px]" />
-        </button>
         <span className="lg:hidden">
-          <button
-            type="button"
-            onClick={onCommit}
-            disabled={game.phase !== "investigate"}
-            className={`case-primary-button size-11 !rounded-full !p-0 ${commitReady ? "case-commit-ready" : ""}`}
-            data-tour="commit"
-            aria-label="Commit diagnosis"
-            title="Commit diagnosis"
-          >
-            <Check className="size-5" />
-          </button>
+          <EncounterMenu
+            caseDefinition={caseDefinition}
+            game={game}
+            open={menuOpen}
+            onOpenChange={onMenuOpenChange}
+            onOpenTour={onOpenTour}
+          />
         </span>
       </div>
     </header>

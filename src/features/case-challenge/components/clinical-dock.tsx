@@ -1,9 +1,13 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import type { GameState } from "../engine.js";
 import type { ActionCategory, CaseAction, MedicalCase } from "../schema.js";
 import { categoryMeta } from "./case-constants.js";
 import { ActionCard } from "./case-ui.js";
+import { HudTip } from "./hud-tooltip.js";
+
+/** Finger travel on the sheet handle that counts as a drag rather than a tap. */
+const HANDLE_DRAG_PX = 24;
 
 const CATEGORY_SUBLABEL: Record<ActionCategory, string> = {
   ask: "History",
@@ -18,6 +22,12 @@ const CATEGORY_SUBLABEL: Record<ActionCategory, string> = {
  * buttons. Picking one raises a tray with that category's actions (a single
  * scrolling row, or "Show all" for a grid), so the ward stays visible until
  * the student actually needs the list.
+ *
+ * Below `lg` the tray is a bottom sheet that opens in flow between the vitals
+ * strip and the dock (so the vitals stay in view while choosing) and can be
+ * expanded with its handle: tap it, or drag it up to expand and down to
+ * collapse or close. The tray stays mounted so closing can animate; while
+ * closed it is inert.
  */
 export function ClinicalDock({
   caseDefinition,
@@ -46,6 +56,7 @@ export function ClinicalDock({
   onStart: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const handleDrag = useRef<{ y: number; moved: boolean } | null>(null);
 
   if (game.phase === "hook") {
     return (
@@ -54,6 +65,7 @@ export function ClinicalDock({
           className="case-float-panel case-dock-handover"
           aria-labelledby="clinical-actions-title"
           data-tour="handover"
+          data-hud="dock"
         >
           <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[var(--case-accent-ink)]">
             Handover
@@ -88,16 +100,49 @@ export function ClinicalDock({
 
   return (
     <div className="case-dock">
-      {trayOpen && (
+      <div className="case-dock-tray-wrap" data-open={trayOpen ? "true" : "false"} data-hud="tray">
         <div
           className="case-float-panel case-dock-tray focus:outline-none"
           data-expanded={expanded ? "true" : "false"}
           data-tour="tray"
           role="region"
           aria-labelledby="clinical-actions-title"
+          aria-hidden={trayOpen ? undefined : true}
+          inert={!trayOpen}
           // Focus target when another control opens the tray (View treatments).
           tabIndex={-1}
         >
+          {/* Phones / tablets: the sheet's grab handle. */}
+          <button
+            type="button"
+            className="case-dock-tray-handle"
+            aria-expanded={expanded}
+            aria-label={expanded ? "Show fewer options" : "Show more options"}
+            onPointerDown={(event) => {
+              handleDrag.current = { y: event.clientY, moved: false };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerUp={(event) => {
+              const drag = handleDrag.current;
+              if (!drag) return;
+              const dy = event.clientY - drag.y;
+              if (Math.abs(dy) < HANDLE_DRAG_PX) return;
+              drag.moved = true;
+              if (dy < 0) setExpanded(true);
+              else if (expanded) setExpanded(false);
+              else onCloseTray();
+            }}
+            onPointerCancel={() => {
+              handleDrag.current = null;
+            }}
+            onClick={() => {
+              const dragged = handleDrag.current?.moved;
+              handleDrag.current = null;
+              if (!dragged) setExpanded((open) => !open);
+            }}
+          >
+            <span aria-hidden="true" />
+          </button>
           <div className="flex items-center gap-2 px-4 pt-3">
             <span
               className="grid size-8 place-items-center rounded-xl text-white"
@@ -122,7 +167,7 @@ export function ClinicalDock({
               type="button"
               onClick={() => setExpanded((open) => !open)}
               aria-expanded={expanded}
-              className="hidden items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1.5 text-[11px] font-black text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)] sm:inline-flex"
+              className="hidden items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1.5 text-[11px] font-black text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)] lg:inline-flex"
             >
               {expanded ? (
                 <>
@@ -134,14 +179,16 @@ export function ClinicalDock({
                 </>
               )}
             </button>
-            <button
-              type="button"
-              onClick={onCloseTray}
-              className="grid size-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)]"
-              aria-label="Close actions"
-            >
-              <X className="size-4" />
-            </button>
+            <HudTip label={`Close the ${meta.label} options`} align="end" side="top">
+              <button
+                type="button"
+                onClick={onCloseTray}
+                className="case-dock-tray-close grid size-8 place-items-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)]"
+                aria-label="Close actions"
+              >
+                <X className="size-4" />
+              </button>
+            </HudTip>
           </div>
 
           <div className="case-dock-cards">
@@ -163,11 +210,12 @@ export function ClinicalDock({
             )}
           </div>
         </div>
-      )}
+      </div>
 
       <div
         className="case-float-panel case-dock-bar"
         data-tour="dock"
+        data-hud="dock"
         role="tablist"
         aria-label="Clinical interaction categories"
       >

@@ -1,7 +1,6 @@
 // The single toast host for the app (mounted once in the root route).
 //
-// Placement: bottom-right on larger screens, lifted above the floating
-// Feedback button so it never covers it, and clear of the centred composers
+// Placement: bottom-right on larger screens, clear of the centred composers
 // and docks used by cases and OSCE stations. On phones those docks span the
 // bottom edge, so toasts drop in from the top instead.
 //

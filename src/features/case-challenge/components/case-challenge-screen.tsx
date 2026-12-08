@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AlertTriangle, Check, ChevronRight, Compass, X } from "lucide-react";
+import { AlertTriangle, Check, ChevronRight, Layers, X } from "lucide-react";
 import {
   addToDifferential,
   applyAction,
@@ -32,8 +32,12 @@ import { hasSeenCaseTour } from "./case-tour-storage.js";
 import type { TourControls } from "./case-tour-steps.js";
 import { DR_AMBROSE, DrAmbrose } from "./dr-ambrose.js";
 import { EncounterTopBar } from "./encounter-top-bar.js";
+import { HudTipProvider, HudTipsEnabled } from "./hud-tooltip.js";
 import { InteractionHistory } from "./interaction-history.js";
+import { DrawerHeader, HudDrawer, LatestResponse, StageCorner, StageTopRow } from "./mobile-hud.js";
+import { wardImageForCase } from "./patient-media.js";
 import { StabilityPrompt } from "./stability-prompt.js";
+import { useCompactEncounter, useStageFraming } from "./use-stage-framing.js";
 import { useStabilityAlert } from "./use-stability-alert.js";
 import { useVitalsFeed } from "./use-vitals-feed.js";
 import { VitalsMonitor } from "./vitals-monitor.js";
@@ -82,8 +86,21 @@ export function CaseChallengeScreen({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [trayOpen, setTrayOpen] = useState(false);
-  const [casePanelOpen, setCasePanelOpen] = useState(false);
+  // Phone / tablet HUD: the case-tools drawer, the "more" menu, the latest
+  // response card (hidden once dismissed, until the next action) and how much
+  // of the timeline the student has seen in the history drawer.
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [responseDismissedAt, setResponseDismissedAt] = useState<number | null>(null);
+  const [historySeen, setHistorySeen] = useState(0);
   const [tourOpen, setTourOpen] = useState(false);
+
+  // Below lg the encounter is the phone / tablet HUD: drawers, a bottom
+  // sheet and the vitals strip, with the patient framed in the free stage.
+  const compact = useCompactEncounter();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const wardImage = useMemo(() => wardImageForCase(caseDefinition), [caseDefinition]);
+  const framing = useStageFraming(compact, rootRef, wardImage);
 
   // The patient's arrival vitals seed the BP / temperature trend lines.
   const arrivalVitals = useMemo(() => createInitialState(caseDefinition).vitals, [caseDefinition]);
@@ -115,7 +132,9 @@ export function CaseChallengeScreen({
     setHistoryOpen(false);
     setCoachOpen(false);
     setTrayOpen(false);
-    setCasePanelOpen(false);
+    setToolsOpen(false);
+    setMenuOpen(false);
+    setResponseDismissedAt(null);
     if (typingTimer.current) clearTimeout(typingTimer.current);
     if (reactionTimer.current) clearTimeout(reactionTimer.current);
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
@@ -136,10 +155,12 @@ export function CaseChallengeScreen({
         saved.game.phase === "commit" ? cancelCommit(saved.game, caseDefinition) : saved.game;
       setGame(restored);
       setClinicalNotes(saved.notes);
+      setHistorySeen(restored.timeline.length);
       previousEvidenceCount.current = restored.discoveredEvidence.length;
     } else if (!firstMount) {
       setGame(createInitialState(caseDefinition));
       setClinicalNotes("");
+      setHistorySeen(0);
       previousEvidenceCount.current = 0;
     }
     resetEphemeralUi();
@@ -153,6 +174,7 @@ export function CaseChallengeScreen({
       saved.game.phase === "commit" ? cancelCommit(saved.game, caseDefinition) : saved.game;
     setGame(restored);
     setClinicalNotes(saved.notes);
+    setHistorySeen(restored.timeline.length);
     previousEvidenceCount.current = restored.discoveredEvidence.length;
     resetEphemeralUi();
   }
@@ -189,6 +211,11 @@ export function CaseChallengeScreen({
     [],
   );
 
+  // Everything in the history drawer counts as seen while it is open.
+  useEffect(() => {
+    if (historyOpen) setHistorySeen(game.timeline.length);
+  }, [historyOpen, game.timeline.length]);
+
   // Surface a "finding added" toast + unread badge when new evidence is revealed.
   useEffect(() => {
     if (game.caseId !== caseDefinition.id) return;
@@ -219,6 +246,22 @@ export function CaseChallengeScreen({
   );
   const nextHint = caseDefinition.hints[game.hintsUsed.length];
   const commitReadiness = getCommitReadiness(game, caseDefinition);
+  const latestAction = game.completedActions.at(-1);
+  // The response card covers each new action until it is dismissed.
+  const showResponse =
+    game.phase === "investigate" &&
+    (Boolean(typingActionId) ||
+      (latestAction !== undefined && responseDismissedAt !== game.completedActions.length));
+  const latestFinding =
+    latestAction !== undefined &&
+    game.discoveredEvidence.some((evidence) => evidence.actionId === latestAction.actionId);
+  // The history button's dot: deterioration or warnings the student has not
+  // opened the history to read (action results show in the response card).
+  const unseenHistory =
+    !historyOpen &&
+    game.timeline
+      .slice(historySeen)
+      .some((event) => event.type === "deterioration" || event.type === "warning");
 
   function safelyUpdate(updater: (current: GameState) => GameState) {
     setGame((current) => {
@@ -329,10 +372,43 @@ export function CaseChallengeScreen({
     setActiveTool(tool);
     setWorkspaceOpen(true);
     if (tool === "chart") setUnreadFindings(0);
+    // Phones / tablets: the tool opens inside the case-tools drawer.
+    if (compact) {
+      setHistoryOpen(false);
+      setTrayOpen(false);
+      setCoachOpen(false);
+      setMenuOpen(false);
+      setToolsOpen(true);
+    }
   }
 
+  /** Back from a tool: to the tools list in the drawer, or to the ward on desktop. */
   function closeWorkspace() {
     setWorkspaceOpen(false);
+  }
+
+  /** Phones / tablets: the left drawer, opening on the tools list. */
+  function openTools() {
+    setHistoryOpen(false);
+    setTrayOpen(false);
+    setCoachOpen(false);
+    setMenuOpen(false);
+    setWorkspaceOpen(false);
+    setToolsOpen(true);
+  }
+
+  function closeTools() {
+    setToolsOpen(false);
+  }
+
+  /** Phones / tablets: the right drawer; the response card has been read there. */
+  function openHistory() {
+    setToolsOpen(false);
+    setTrayOpen(false);
+    setCoachOpen(false);
+    setMenuOpen(false);
+    setResponseDismissedAt(game.completedActions.length);
+    setHistoryOpen(true);
   }
 
   /** Clear the stage so the tour describes the HUD as a first-timer sees it. */
@@ -340,7 +416,8 @@ export function CaseChallengeScreen({
     setTrayOpen(false);
     setCoachOpen(false);
     setHistoryOpen(false);
-    setCasePanelOpen(false);
+    setToolsOpen(false);
+    setMenuOpen(false);
     setWorkspaceOpen(false);
     setTourOpen(true);
   }
@@ -365,6 +442,13 @@ export function CaseChallengeScreen({
       setTrayOpen(true);
     },
     closeTray: () => setTrayOpen(false),
+    // Phones / tablets keep the patient details and tools in the drawer.
+    openTools: () => {
+      if (!compact) return;
+      setWorkspaceOpen(false);
+      setToolsOpen(true);
+    },
+    closeTools: () => setToolsOpen(false),
   };
 
   /**
@@ -373,7 +457,7 @@ export function CaseChallengeScreen({
    * the student's call.
    */
   function viewTreatments() {
-    setCasePanelOpen(false);
+    setToolsOpen(false);
     setWorkspaceOpen(false);
     setHistoryOpen(false);
     setCoachOpen(false);
@@ -393,6 +477,11 @@ export function CaseChallengeScreen({
 
   /** Tap a dock category to open its tray; tap it again to put the ward back. */
   function selectCategory(category: ActionCategory) {
+    // Phones / tablets: the dock stays usable beside a drawer; acting closes it.
+    setToolsOpen(false);
+    setHistoryOpen(false);
+    setMenuOpen(false);
+    if (compact) setCoachOpen(false);
     if (trayOpen && actionCategory === category) {
       setTrayOpen(false);
       return;
@@ -409,6 +498,8 @@ export function CaseChallengeScreen({
       notes={clinicalNotes}
       draggedDiagnosis={draggedDiagnosis}
       onClose={closeWorkspace}
+      backLabel={compact ? "Back to case tools" : undefined}
+      onDismiss={compact ? closeTools : undefined}
       onNotes={setClinicalNotes}
       onDragStart={setDraggedDiagnosis}
       onDrop={dropDiagnosis}
@@ -447,279 +538,329 @@ export function CaseChallengeScreen({
     );
   }
 
-  const casePanel = (className: string, announceVitals: boolean) => (
+  const casePanel = (variant: "panel" | "drawer", className: string, announceVitals: boolean) => (
     <CasePanel
       caseDefinition={caseDefinition}
       game={game}
-      onOpenWorkspace={(tool) => {
-        setCasePanelOpen(false);
-        openWorkspace(tool);
-      }}
+      onOpenWorkspace={(tool) => openWorkspace(tool)}
       unreadFindings={unreadFindings}
       vitalsFeed={vitalsFeed}
       stability={stability}
       onViewTreatments={viewTreatments}
       announceVitals={announceVitals}
+      variant={variant}
       className={className}
     />
   );
 
-  const historyPanel = (expandControls: boolean, className: string) => (
-    <InteractionHistory
-      caseDefinition={caseDefinition}
+  const typingAction = typingActionId ? actionById.get(typingActionId) : undefined;
+
+  const hintPanel = (
+    <HintPanel
       game={game}
-      actionById={actionById}
-      typingAction={typingActionId ? actionById.get(typingActionId) : undefined}
-      onStart={startCase}
-      expanded={expandControls ? historyExpanded : undefined}
-      onToggleExpand={expandControls ? () => setHistoryExpanded((open) => !open) : undefined}
-      className={className}
+      nextHint={nextHint}
+      onHint={askForHint}
+      critical={stability.level === "critical"}
     />
   );
 
   return (
-    <div className="case-cockpit case-immersive">
-      {/* The ward itself — a static render; everything below floats over it */}
-      <WardBackdrop caseDefinition={caseDefinition} />
+    <HudTipsEnabled.Provider value={compact}>
+      <HudTipProvider delayDuration={350} skipDelayDuration={250}>
+        <div ref={rootRef} className="case-cockpit case-immersive">
+          {/* The ward itself — a static render; everything below floats over it */}
+          <WardBackdrop image={wardImage} framing={framing} />
 
-      <div className="case-immersive-ui" data-history={historyExpanded ? "expanded" : "normal"}>
-        <div className="case-ui-top">
-          <EncounterTopBar
-            caseDefinition={caseDefinition}
-            game={game}
-            commitReady={commitReadiness.ready}
-            onCommit={showCommit}
-            onOpenHistory={() => setHistoryOpen(true)}
-            onToggleCoach={() => setCoachOpen((open) => !open)}
-            coachOpen={coachOpen}
-            onOpenTour={openTour}
-          />
-        </div>
+          <div
+            className="case-immersive-ui"
+            data-history={historyExpanded ? "expanded" : "normal"}
+            data-tray={trayOpen ? "open" : "closed"}
+          >
+            <div className="case-ui-top" data-hud="top">
+              <EncounterTopBar
+                caseDefinition={caseDefinition}
+                game={game}
+                menuOpen={menuOpen}
+                onMenuOpenChange={setMenuOpen}
+                onOpenTour={openTour}
+              />
+            </div>
 
-        {/* Case identity, vitals monitor + tools (desktop) */}
-        <aside className="case-ui-left">{casePanel("min-h-0 overflow-y-auto", true)}</aside>
+            {/* Case identity, vitals monitor + tools (desktop) */}
+            <aside className="case-ui-left">
+              {casePanel("panel", "min-h-0 overflow-y-auto", true)}
+            </aside>
 
-        {/* Over the patient: status, errors, and the phone-sized patient chip */}
-        <div className="case-ui-center">
-          <PatientStatusChips
-            game={game}
-            typing={Boolean(typingActionId)}
-            level={stability.level}
-            cue={stability.cue}
-          />
-          {error && (
-            <div
-              role="alert"
-              className="case-float-panel flex items-center gap-2 px-4 py-3 text-sm font-bold text-[var(--case-critical)]"
-            >
-              <AlertTriangle className="size-4 shrink-0" /> {error}
+            {/* Over the patient: status and errors; below lg also the stage
+                controls (tools, clock, history; hint, commit) and the
+                latest response */}
+            <div className="case-ui-center" data-hud="stage">
+              <StageTopRow
+                game={game}
+                toolsOpen={toolsOpen}
+                historyOpen={historyOpen}
+                unreadFindings={unreadFindings}
+                unseenHistory={unseenHistory}
+                onOpenTools={openTools}
+                onOpenHistory={openHistory}
+              />
+              <PatientStatusChips
+                game={game}
+                typing={Boolean(typingActionId)}
+                level={stability.level}
+                cue={stability.cue}
+              />
+              {error && (
+                <div
+                  role="alert"
+                  className="case-float-panel flex items-center gap-2 px-4 py-3 text-sm font-bold text-[var(--case-critical)]"
+                >
+                  <AlertTriangle className="size-4 shrink-0" /> {error}
+                  <button
+                    type="button"
+                    onClick={() => setError("")}
+                    className="ml-auto"
+                    aria-label="Dismiss"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
+              )}
+              {stability.guidance && (
+                <div className="case-stage-prompt">
+                  <StabilityPrompt
+                    guidance={stability.guidance}
+                    onViewTreatments={viewTreatments}
+                    onHide={stability.hideGuidance}
+                  />
+                </div>
+              )}
+              {showResponse && (
+                <LatestResponse
+                  caseDefinition={caseDefinition}
+                  game={game}
+                  actionById={actionById}
+                  typingAction={typingAction}
+                  findingAdded={latestFinding}
+                  announce={compact && !historyOpen}
+                  onOpenHistory={openHistory}
+                  onOpenChart={() => openWorkspace("chart")}
+                  onDismiss={() => setResponseDismissedAt(game.completedActions.length)}
+                />
+              )}
+              <StageCorner
+                coachOpen={compact && coachOpen}
+                onToggleCoach={() => setCoachOpen((open) => !open)}
+                hintPanel={hintPanel}
+                canCommit={game.phase === "investigate"}
+                commitReady={commitReadiness.ready}
+                onCommit={showCommit}
+              />
+            </div>
+
+            {/* Complete history (desktop) */}
+            <aside className="case-ui-right">
+              <InteractionHistory
+                caseDefinition={caseDefinition}
+                game={game}
+                actionById={actionById}
+                typingAction={typingAction}
+                onStart={startCase}
+                expanded={historyExpanded}
+                onToggleExpand={() => setHistoryExpanded((open) => !open)}
+                className="min-h-0 flex-1"
+              />
+            </aside>
+
+            {/* Phones / tablets: the bedside monitor as a strip above the dock */}
+            <div className="case-ui-vitals">
+              <VitalsMonitor
+                game={game}
+                feed={vitalsFeed}
+                stability={stability}
+                announce
+                layout="strip"
+              />
+            </div>
+
+            {/* Clinical actions */}
+            <div className="case-ui-bottom" data-hud="bottom">
+              <ClinicalDock
+                caseDefinition={caseDefinition}
+                game={game}
+                actions={actions}
+                category={actionCategory}
+                trayOpen={trayOpen}
+                completedIds={completedIds}
+                busy={Boolean(typingActionId)}
+                onSelectCategory={selectCategory}
+                onCloseTray={() => setTrayOpen(false)}
+                onChoose={chooseAction}
+                onStart={startCase}
+              />
+            </div>
+
+            <div className="case-ui-commit">
               <button
                 type="button"
-                onClick={() => setError("")}
-                className="ml-auto"
-                aria-label="Dismiss"
+                data-tour="commit"
+                onClick={showCommit}
+                disabled={game.phase !== "investigate"}
+                className={`case-primary-button px-6 py-3.5 text-base ${commitReadiness.ready ? "case-commit-ready" : ""}`}
               >
-                <X className="size-4" />
+                <span className="grid size-6 place-items-center rounded-full bg-white/20">
+                  <Check className="size-4" />
+                </span>
+                Commit diagnosis
+              </button>
+            </div>
+          </div>
+
+          {/* Stability changes, read once each (the monitor's own region reads
+              individual vitals). The alternating space makes a repeated message
+              count as new. */}
+          <p className="sr-only" aria-live="assertive">
+            {stability.announcement.urgent
+              ? `${stability.announcement.text}${stability.announcement.id % 2 ? "\u00a0" : ""}`
+              : ""}
+          </p>
+          <p className="sr-only" aria-live="polite">
+            {stability.announcement.urgent
+              ? ""
+              : `${stability.announcement.text}${stability.announcement.id % 2 ? "\u00a0" : ""}`}
+          </p>
+
+          {/* Desktop toast; phones / tablets show "Added to chart" on the response card. */}
+          {findingNotice && !compact && (
+            <div className="case-finding-notice" role="status" aria-live="polite">
+              <span className="grid size-8 place-items-center rounded-full bg-[var(--case-mint-soft)] text-[var(--case-mint-ink)]">
+                <Check className="size-4" />
+              </span>
+              <span className="text-sm font-black text-slate-800">Finding added to chart</span>
+              <button type="button" onClick={() => openWorkspace("chart")}>
+                View chart <ChevronRight className="size-4" />
               </button>
             </div>
           )}
-          {/* Phones / tablets: the patient card — who they are, plus the vitals
-              monitor that lives in the case panel on desktop */}
-          <div className="case-float-panel case-patient-chip lg:hidden">
-            <div className="flex items-start gap-2">
-              <button
-                type="button"
-                onClick={() => setCasePanelOpen(true)}
-                className="case-patient-chip-button min-w-0 flex-1"
-                data-tour="patient-chip"
-                aria-label={`Patient ${caseDefinition.patient.name}: open case details`}
-              >
-                <span className="flex items-baseline gap-2">
-                  <span className="font-display text-base font-black text-slate-900">
-                    {caseDefinition.patient.name}
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-500">
-                    {caseDefinition.patient.age} · {caseDefinition.patient.sex}
-                  </span>
-                </span>
-                <span className="mt-0.5 line-clamp-2 block text-[12px] font-bold leading-snug text-slate-600">
-                  {caseDefinition.patient.chiefComplaint}
-                </span>
-              </button>
-              {/* Phones: the top bar has no room, so the tour lives here. */}
-              <button
-                type="button"
-                onClick={openTour}
-                data-tour="tour-button"
-                className="case-tour-trigger inline-flex shrink-0 items-center gap-1 rounded-full bg-white/60 px-2.5 py-1.5 text-[11px] font-black text-[var(--hud-brand)] md:hidden"
-                aria-label="Take the case tour"
-              >
-                <Compass className="size-3.5" />
-                Tour
-              </button>
-            </div>
-            <VitalsMonitor
-              game={game}
-              feed={vitalsFeed}
-              stability={stability}
-              announce
-              className="mt-2"
-            />
-            {stability.guidance && (
-              <StabilityPrompt
-                guidance={stability.guidance}
-                onViewTreatments={viewTreatments}
-                onHide={stability.hideGuidance}
-                className="mt-2"
-              />
+
+          {/* Dr. Ambrose coach — the single home for hints. Desktop: the bottom-
+              left corner; phones / tablets: the stage corner (StageCorner). */}
+          <div className="case-coach-anchor">
+            {coachOpen && !compact && (
+              <div className="case-coach-popover mb-2 !static w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl">
+                {hintPanel}
+              </div>
             )}
+            <button
+              type="button"
+              onClick={() => setCoachOpen((open) => !open)}
+              aria-expanded={coachOpen}
+              aria-label={`Request a hint from ${DR_AMBROSE.name}`}
+              data-tour="hint"
+              className="hidden items-center gap-2 rounded-full border border-[var(--case-yellow)] lg:flex bg-[var(--case-yellow-soft)] py-1 pl-1 pr-2 shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-yellow)] sm:pr-3"
+            >
+              <DrAmbrose expression="thinking" variant="logo" className="w-10 shrink-0" />
+              <span className="hidden text-xs font-black text-[var(--case-yellow-ink)] sm:inline">
+                Request a hint
+              </span>
+            </button>
           </div>
-        </div>
 
-        {/* Complete history (desktop) */}
-        <aside className="case-ui-right">{historyPanel(true, "min-h-0 flex-1")}</aside>
+          {compact && (
+            <>
+              {/* Case tools: the tools list, or one tool, sliding within the drawer */}
+              <HudDrawer
+                id="case-tools-drawer"
+                side="left"
+                open={toolsOpen}
+                label={workspaceOpen ? workspaceToolMeta[activeTool].label : "Case tools"}
+                onClose={closeTools}
+                className="case-drawer-tools"
+              >
+                <div className="case-drawer-views" data-view={workspaceOpen ? "tool" : "list"}>
+                  <div className="case-drawer-view" inert={workspaceOpen}>
+                    <DrawerHeader
+                      icon={<Layers className="size-5" />}
+                      title="Case tools"
+                      subtitle={`${caseDefinition.patient.name}, ${caseDefinition.patient.age} · ${caseDefinition.patient.sex}`}
+                      closeLabel="Close case tools"
+                      closeTip="Close case tools and return to the patient"
+                      onClose={closeTools}
+                    />
+                    <div className="case-drawer-scroll px-3 pb-4">
+                      {casePanel("drawer", "", false)}
+                    </div>
+                  </div>
+                  <div className="case-drawer-view case-drawer-tool" inert={!workspaceOpen}>
+                    {workspacePanel}
+                  </div>
+                </div>
+              </HudDrawer>
 
-        {/* Clinical actions */}
-        <div className="case-ui-bottom">
-          <ClinicalDock
+              {/* Interaction history: opens on the latest entry */}
+              <HudDrawer
+                id="case-history-drawer"
+                side="right"
+                open={historyOpen}
+                label="Interaction history"
+                onClose={() => setHistoryOpen(false)}
+                className="case-drawer-history"
+              >
+                <InteractionHistory
+                  caseDefinition={caseDefinition}
+                  game={game}
+                  actionById={actionById}
+                  typingAction={typingAction}
+                  onStart={startCase}
+                  onClose={() => setHistoryOpen(false)}
+                  active={historyOpen}
+                  className="h-full"
+                />
+              </HudDrawer>
+            </>
+          )}
+
+          {/* Clinical workspace (desktop): one tool at a time, from the right */}
+          {!compact && (
+            <MobileSheet
+              open={workspaceOpen}
+              label={workspaceToolMeta[activeTool].label}
+              onClose={closeWorkspace}
+              withCloseRow={false}
+            >
+              {workspacePanel}
+            </MobileSheet>
+          )}
+
+          <CommitDialog
+            open={commitOpen}
             caseDefinition={caseDefinition}
-            game={game}
-            actions={actions}
-            category={actionCategory}
-            trayOpen={trayOpen}
-            completedIds={completedIds}
-            busy={Boolean(typingActionId)}
-            onSelectCategory={selectCategory}
-            onCloseTray={() => setTrayOpen(false)}
-            onChoose={chooseAction}
-            onStart={startCase}
+            diagnosisId={commitDiagnosis}
+            treatmentIds={commitTreatments}
+            readiness={commitReadiness}
+            onDiagnosis={setCommitDiagnosis}
+            onToggleTreatment={(id) =>
+              setCommitTreatments((current) =>
+                current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+              )
+            }
+            onClose={closeCommit}
+            onSubmit={submitCommit}
+          />
+
+          <CaseTour
+            open={tourOpen}
+            context={{ phase: game.phase }}
+            controls={tourControls}
+            onClose={closeTour}
           />
         </div>
-
-        <div className="case-ui-commit">
-          <button
-            type="button"
-            data-tour="commit"
-            onClick={showCommit}
-            disabled={game.phase !== "investigate"}
-            className={`case-primary-button px-6 py-3.5 text-base ${commitReadiness.ready ? "case-commit-ready" : ""}`}
-          >
-            <span className="grid size-6 place-items-center rounded-full bg-white/20">
-              <Check className="size-4" />
-            </span>
-            Commit diagnosis
-          </button>
-        </div>
-      </div>
-
-      {/* Stability changes, read once each (the monitor's own region reads
-          individual vitals). The alternating space makes a repeated message
-          count as new. */}
-      <p className="sr-only" aria-live="assertive">
-        {stability.announcement.urgent
-          ? `${stability.announcement.text}${stability.announcement.id % 2 ? "\u00a0" : ""}`
-          : ""}
-      </p>
-      <p className="sr-only" aria-live="polite">
-        {stability.announcement.urgent
-          ? ""
-          : `${stability.announcement.text}${stability.announcement.id % 2 ? "\u00a0" : ""}`}
-      </p>
-
-      {findingNotice && (
-        <div className="case-finding-notice" role="status" aria-live="polite">
-          <span className="grid size-8 place-items-center rounded-full bg-[var(--case-mint-soft)] text-[var(--case-mint-ink)]">
-            <Check className="size-4" />
-          </span>
-          <span className="text-sm font-black text-slate-800">Finding added to chart</span>
-          <button type="button" onClick={() => openWorkspace("chart")}>
-            View chart <ChevronRight className="size-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Dr. Ambrose coach — the single home for hints, at every breakpoint */}
-      <div className="case-coach-anchor">
-        {coachOpen && (
-          <div className="case-coach-popover mb-2 !static w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-2xl">
-            <HintPanel
-              game={game}
-              nextHint={nextHint}
-              onHint={askForHint}
-              critical={stability.level === "critical"}
-            />
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setCoachOpen((open) => !open)}
-          aria-expanded={coachOpen}
-          aria-label={`Request a hint from ${DR_AMBROSE.name}`}
-          data-tour="hint"
-          className="hidden items-center gap-2 rounded-full border border-[var(--case-yellow)] lg:flex bg-[var(--case-yellow-soft)] py-1 pl-1 pr-2 shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-yellow)] sm:pr-3"
-        >
-          <DrAmbrose expression="thinking" variant="logo" className="w-10 shrink-0" />
-          <span className="hidden text-xs font-black text-[var(--case-yellow-ink)] sm:inline">
-            Request a hint
-          </span>
-        </button>
-      </div>
-
-      {/* Case panel sheet (tablet / mobile) */}
-      <MobileSheet
-        open={casePanelOpen}
-        label="Case details"
-        onClose={() => setCasePanelOpen(false)}
-      >
-        {casePanel("h-full overflow-y-auto rounded-none border-0 bg-white shadow-none", false)}
-      </MobileSheet>
-
-      {/* History drawer (tablet / mobile) */}
-      <MobileSheet
-        open={historyOpen}
-        label="Interaction history"
-        onClose={() => setHistoryOpen(false)}
-      >
-        {historyPanel(false, "h-full rounded-none border-0 shadow-none")}
-      </MobileSheet>
-
-      {/* Clinical workspace drawer — one tool at a time */}
-      <MobileSheet
-        open={workspaceOpen}
-        label={workspaceToolMeta[activeTool].label}
-        onClose={closeWorkspace}
-        withCloseRow={false}
-      >
-        {workspacePanel}
-      </MobileSheet>
-
-      <CommitDialog
-        open={commitOpen}
-        caseDefinition={caseDefinition}
-        diagnosisId={commitDiagnosis}
-        treatmentIds={commitTreatments}
-        readiness={commitReadiness}
-        onDiagnosis={setCommitDiagnosis}
-        onToggleTreatment={(id) =>
-          setCommitTreatments((current) =>
-            current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-          )
-        }
-        onClose={closeCommit}
-        onSubmit={submitCommit}
-      />
-
-      <CaseTour
-        open={tourOpen}
-        context={{ phase: game.phase }}
-        controls={tourControls}
-        onClose={closeTour}
-      />
-    </div>
+      </HudTipProvider>
+    </HudTipsEnabled.Provider>
   );
 }
 
-/** Accessible bottom-sheet used for the Zone A, Zone C and workspace drawers. */
+/** Accessible sheet for the desktop clinical workspace (a side panel from the right). */
 function MobileSheet({
   open,
   label,
