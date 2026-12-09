@@ -79,7 +79,8 @@ called after every other hook). Styles live in the "OSCE on phones and tablets" 
   while the keyboard is open, which hides the tools and condenses the patient card. Landscape phones
   fall back to normal page scroll with a sticky bar.
 - **Other stages** (setup, voice check, door, debrief) use `OsceAppBar` and a fixed `OsceActionBar`
-  for the primary action.
+  for the primary action. Both are re-exports of the shared `CompactAppBar` / `CompactActionBar`
+  (`src/components/compact-bars.tsx`, `.compact-*` styles), which flashcards use too.
 - The floating Feedback button is hidden below `lg` on every `/osce` page.
 - Tour anchors may be duplicated between the desktop and compact trees, because the tour skips
   hidden anchors. Add `station-hint` only where `tour-steps.ts` has that step.

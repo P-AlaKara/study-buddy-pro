@@ -590,7 +590,7 @@ function CompactTaskRoom({
           type="button"
           onClick={() => onOpenSection(previous.id)}
           aria-label={`Previous: ${previous.label}`}
-          className="osce-icon-button size-12"
+          className="compact-icon-button size-12"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>

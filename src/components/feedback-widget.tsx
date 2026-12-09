@@ -16,12 +16,14 @@ const PROMPT_SEEN_KEY = "jua-feedback-prompt-seen";
 const OPEN_FEEDBACK_EVENT = "jua:open-feedback";
 // How long someone should be actively using the app before we gently ask.
 const PROMPT_AFTER_SECONDS = 150;
-// On phones and tablets the Exam Generator and OSCE stations are focused,
-// full-screen flows with their own bottom action bars, so the floating nudge
-// stays out of them (and the time spent there doesn't count towards it).
+// On phones and tablets the Exam Generator, OSCE stations and flashcards are
+// focused, full-screen flows with their own bottom action bars, so the
+// floating nudge stays out of them (and the time spent there doesn't count
+// towards it).
 const COMPACT_QUERY = "(max-width: 63.99rem)";
+const FOCUSED_SECTIONS = ["/exams", "/osce", "/flashcards"];
 const isFocusedPath = (path: string) =>
-  path === "/exams" || path.startsWith("/exams/") || path === "/osce" || path.startsWith("/osce/");
+  FOCUSED_SECTIONS.some((section) => path === section || path.startsWith(`${section}/`));
 
 const emptyForm = { liked: "", improve: "", wanted: "" };
 

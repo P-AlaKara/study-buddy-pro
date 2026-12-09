@@ -1,50 +1,17 @@
-// Compact (phone / tablet, below `lg`) chrome for OSCE screens: the app bar
-// that replaces the site header, a bottom action bar, and the live-station
+// Compact (phone / tablet, below `lg`) chrome for OSCE screens: the shared app
+// bar and bottom action bar (components/compact-bars), and the live-station
 // shell (fixed top with Quit + timer + tools, scrolling middle, bottom bar).
-// Desktop screens never render these; see the `.osce-*` compact rules in
-// styles.css.
+// Desktop screens never render these; see the `.compact-*` and `.osce-*`
+// compact rules in styles.css.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { QuitStationButton } from "./station-chrome.js";
 
-/**
- * The compact app bar: a back control on the left, a centred title and
- * screen controls on the right. Server-rendered pages (hub, library) can
- * render it unconditionally: it is hidden from `lg` up by the stylesheet.
- */
-export function OsceAppBar({
-  back,
-  title,
-  end,
-}: {
-  back: ReactNode;
-  title: string;
-  end?: ReactNode;
-}) {
-  return (
-    <header className="osce-app-bar">
-      <div className="flex">{back}</div>
-      <p className="osce-app-bar-title">{title}</p>
-      <div className="flex justify-end gap-1.5">{end}</div>
-    </header>
-  );
-}
-
-/**
- * Primary actions anchored to the bottom of a compact screen (with a spacer so
- * the end of the page is never covered). Steps aside while the keyboard is up.
- */
-export function OsceActionBar({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <div className="osce-action-spacer" aria-hidden="true" />
-      <div className="osce-action-bar">
-        <div className="osce-action-bar-inner">{children}</div>
-      </div>
-    </>
-  );
-}
+export {
+  CompactAppBar as OsceAppBar,
+  CompactActionBar as OsceActionBar,
+} from "@/components/compact-bars";
 
 /**
  * Keeps the live shell sized to the visible viewport, so the bottom bar rides

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { z } from "zod";
 import {
   ArrowLeft,
@@ -12,7 +12,9 @@ import {
   Undo2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CompactAppBar } from "@/components/compact-bars";
 import { useActingStudent } from "@/components/study-app";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import { Flashcard, type EnterDir } from "@/components/flashcards/flashcard";
 import { useFlashcardKeys } from "@/components/flashcards/use-flashcard-keys";
 import {
@@ -85,6 +87,9 @@ function ReviewSession() {
   const [enter, setEnter] = useState<EnterDir | null>(null);
   const [nav, setNav] = useState(0);
   const pauseKey = student ? `jua-review-paused-${student.id}-${deck ?? "all"}` : "";
+  // Phones and tablets: an app bar with Pause, and the answer / rating /
+  // Previous / Next controls in a bar that sticks to the bottom of the screen.
+  const compact = useCompactLayout();
 
   useEffect(() => {
     if (!student) return;
@@ -198,11 +203,28 @@ function ReviewSession() {
       <ArrowLeft className="h-4 w-4" /> Back
     </Link>
   );
+  const appBar = (end?: ReactNode) => (
+    <CompactAppBar
+      back={
+        <Link
+          to={deck ? "/flashcards/$deckId" : "/flashcards"}
+          params={{ deckId: deck ?? "" }}
+          aria-label={deck ? "Back to deck" : "Back to your decks"}
+          className="compact-icon-button"
+        >
+          <ChevronLeft className="size-5" aria-hidden />
+        </Link>
+      }
+      title="Review"
+      end={end}
+      centred
+    />
+  );
 
   if (!queue)
     return (
       <div className="mx-auto max-w-2xl space-y-4" aria-busy="true">
-        {backLink}
+        {compact ? appBar() : backLink}
         <div className="h-20 animate-pulse rounded-[22px] bg-card" />
         <div className="h-80 animate-pulse rounded-[28px] bg-yellow-soft" />
       </div>
@@ -223,7 +245,7 @@ function ReviewSession() {
     const uniqueCards = new Set(history.map((h) => h.item.card.id)).size;
     return (
       <div className="mx-auto max-w-2xl space-y-4" style={vars}>
-        {backLink}
+        {compact ? appBar() : backLink}
         <div className="fc-banner grid place-items-center rounded-[28px] px-6 py-14 text-center shadow-[0_14px_30px_-20px_oklch(0.43_0.035_280/30%),inset_0_2px_1px_oklch(1_0_0/85%)]">
           <span className="celebration flex size-20 items-center justify-center rounded-3xl bg-white/80 text-4xl shadow-[inset_0_2px_1px_white]">
             {history.length ? "🎉" : "✨"}
@@ -275,22 +297,139 @@ function ReviewSession() {
     new: queue.filter((i) => !i.review).length,
   };
 
+  const pauseButton = (
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={togglePause}
+      className={compact ? "h-10 bg-lavender-soft px-4 hover:bg-lavender-soft" : undefined}
+    >
+      {paused ? (
+        <>
+          <Play /> Resume
+        </>
+      ) : (
+        <>
+          <Pause /> Pause
+        </>
+      )}
+    </Button>
+  );
+
+  // Primary action: reveal, rate, or (looking back) what you chose.
+  const primaryAction = (
+    <>
+      {done ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-card px-4 py-3 shadow-[0_10px_22px_-14px_oklch(0.43_0.035_280/22%)]">
+          <p className="text-sm font-bold">
+            You rated{" "}
+            <span className={`rounded-full px-2.5 py-0.5 font-black ${RATING_PILL[done.rating]}`}>
+              {RATING_LABEL[done.rating]}
+            </span>
+            {done.next && <span className="text-ink-soft"> · next review {dueIn(done.next)}</span>}
+          </p>
+          <Button
+            size="sm"
+            variant="yellow"
+            className="bg-[var(--fc-accent)]"
+            onClick={backToCurrent}
+          >
+            <Undo2 /> {queue.length ? "Back to current card" : "Finish session"}
+          </Button>
+        </div>
+      ) : !shown ? (
+        <Button
+          variant="yellow"
+          size="lg"
+          className="w-full bg-[var(--fc-accent)]"
+          onClick={() => setShown(true)}
+        >
+          <Eye /> Show answer
+          <kbd className="fc-kbd ml-1 hidden md:inline-block" aria-hidden>
+            Space
+          </kbd>
+        </Button>
+      ) : (
+        <div
+          className={compact ? "grid grid-cols-4 gap-2" : "grid grid-cols-2 gap-2 sm:grid-cols-4"}
+          role="group"
+          aria-label="How well did you recall it?"
+        >
+          {RATINGS.map((x) => (
+            <button
+              key={x.r}
+              type="button"
+              disabled={busy}
+              onClick={() => rate(x.r)}
+              className={`clay-button ${x.cls} relative flex flex-col items-center ${compact ? "min-h-12 justify-center px-1 py-2" : "px-2 py-3"} font-extrabold disabled:opacity-60`}
+            >
+              <kbd
+                className={
+                  compact
+                    ? "hidden"
+                    : "absolute left-2.5 top-2 hidden rounded-md bg-white/60 px-1.5 text-[10px] font-black md:block"
+                }
+                aria-hidden
+              >
+                {x.key}
+              </kbd>
+              <span>{RATING_LABEL[x.r]}</span>
+              <span className="text-[11px] font-bold opacity-80">
+                {previewInterval(item.review, x.r)}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="mt-3 rounded-2xl bg-pink-soft px-4 py-2.5 text-sm font-bold">
+          {error}
+        </p>
+      )}
+    </>
+  );
+
+  const prevNext = (
+    <div className="flex items-center justify-between gap-2">
+      <Button
+        variant="secondary"
+        onClick={prev}
+        disabled={!canPrev}
+        aria-label="Previous card"
+        title="Look back at the cards you've rated"
+      >
+        <ChevronLeft /> Previous
+      </Button>
+      <p className="min-w-0 flex-1 text-center text-xs font-bold text-muted-foreground max-[360px]:hidden">
+        <span className="hidden md:inline">
+          <kbd className="fc-kbd">←</kbd> <kbd className="fc-kbd">→</kbd> move ·{" "}
+          <kbd className="fc-kbd">Space</kbd> flip · <kbd className="fc-kbd">1</kbd>–
+          <kbd className="fc-kbd">4</kbd> rate
+        </span>
+        <span className="md:hidden">{live ? "Swipe to skip or look back" : "Swipe to move"}</span>
+      </p>
+      <Button
+        variant="secondary"
+        onClick={next}
+        disabled={!canNext}
+        aria-label={live ? "Next card (skip this one for now)" : "Next card"}
+        title={live ? "Skip for now. It comes back at the end of this session." : undefined}
+      >
+        Next <ChevronRight />
+      </Button>
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-2xl space-y-4" style={vars}>
-      <div className="flex items-center justify-between">
-        {backLink}
-        <Button size="sm" variant="secondary" onClick={togglePause}>
-          {paused ? (
-            <>
-              <Play /> Resume
-            </>
-          ) : (
-            <>
-              <Pause /> Pause
-            </>
-          )}
-        </Button>
-      </div>
+      {compact ? (
+        appBar(pauseButton)
+      ) : (
+        <div className="flex items-center justify-between">
+          {backLink}
+          {pauseButton}
+        </div>
+      )}
 
       {/* Progress */}
       <div className="rounded-[22px] bg-card px-4 py-3.5 shadow-[0_10px_22px_-14px_oklch(0.43_0.035_280/22%),inset_0_2px_1px_oklch(1_0_0/85%)]">
@@ -367,111 +506,20 @@ function ReviewSession() {
             stack={live ? (queue.length > 2 ? 2 : queue.length > 1 ? 1 : 0) : 0}
           />
 
-          {/* Primary action: reveal, rate, or (looking back) what you chose */}
-          <div className="pt-5">
-            {done ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-card px-4 py-3 shadow-[0_10px_22px_-14px_oklch(0.43_0.035_280/22%)]">
-                <p className="text-sm font-bold">
-                  You rated{" "}
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-black ${RATING_PILL[done.rating]}`}
-                  >
-                    {RATING_LABEL[done.rating]}
-                  </span>
-                  {done.next && (
-                    <span className="text-ink-soft"> · next review {dueIn(done.next)}</span>
-                  )}
-                </p>
-                <Button
-                  size="sm"
-                  variant="yellow"
-                  className="bg-[var(--fc-accent)]"
-                  onClick={backToCurrent}
-                >
-                  <Undo2 /> {queue.length ? "Back to current card" : "Finish session"}
-                </Button>
-              </div>
-            ) : !shown ? (
-              <Button
-                variant="yellow"
-                size="lg"
-                className="w-full bg-[var(--fc-accent)]"
-                onClick={() => setShown(true)}
-              >
-                <Eye /> Show answer
-                <kbd className="fc-kbd ml-1 hidden md:inline-block" aria-hidden>
-                  Space
-                </kbd>
-              </Button>
-            ) : (
-              <div
-                className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                role="group"
-                aria-label="How well did you recall it?"
-              >
-                {RATINGS.map((x) => (
-                  <button
-                    key={x.r}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => rate(x.r)}
-                    className={`clay-button ${x.cls} relative flex flex-col items-center px-2 py-3 font-extrabold disabled:opacity-60`}
-                  >
-                    <kbd
-                      className="absolute left-2.5 top-2 hidden rounded-md bg-white/60 px-1.5 text-[10px] font-black md:block"
-                      aria-hidden
-                    >
-                      {x.key}
-                    </kbd>
-                    <span>{RATING_LABEL[x.r]}</span>
-                    <span className="text-[11px] font-bold opacity-80">
-                      {previewInterval(item.review, x.r)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {error && (
-              <p
-                role="alert"
-                className="mt-3 rounded-2xl bg-pink-soft px-4 py-2.5 text-sm font-bold"
-              >
-                {error}
-              </p>
-            )}
-          </div>
+          {compact ? (
+            <div className="fc-review-bar">
+              <div>{primaryAction}</div>
+              {prevNext}
+            </div>
+          ) : (
+            <>
+              {/* Primary action: reveal, rate, or (looking back) what you chose */}
+              <div className="pt-5">{primaryAction}</div>
 
-          {/* Previous / Next */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              onClick={prev}
-              disabled={!canPrev}
-              aria-label="Previous card"
-              title="Look back at the cards you've rated"
-            >
-              <ChevronLeft /> Previous
-            </Button>
-            <p className="min-w-0 flex-1 text-center text-xs font-bold text-muted-foreground">
-              <span className="hidden md:inline">
-                <kbd className="fc-kbd">←</kbd> <kbd className="fc-kbd">→</kbd> move ·{" "}
-                <kbd className="fc-kbd">Space</kbd> flip · <kbd className="fc-kbd">1</kbd>–
-                <kbd className="fc-kbd">4</kbd> rate
-              </span>
-              <span className="md:hidden">
-                {live ? "Swipe to skip or look back" : "Swipe to move"}
-              </span>
-            </p>
-            <Button
-              variant="secondary"
-              onClick={next}
-              disabled={!canNext}
-              aria-label={live ? "Next card (skip this one for now)" : "Next card"}
-              title={live ? "Skip for now. It comes back at the end of this session." : undefined}
-            >
-              Next <ChevronRight />
-            </Button>
-          </div>
+              {/* Previous / Next */}
+              {prevNext}
+            </>
+          )}
         </>
       )}
     </div>

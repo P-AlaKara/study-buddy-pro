@@ -254,7 +254,7 @@ export function OsceTourButton({
         type="button"
         onClick={context.start}
         aria-label="Take a tour"
-        className={`osce-icon-button ${className}`}
+        className={`compact-icon-button ${className}`}
       >
         <Compass className="size-5" aria-hidden="true" />
       </button>

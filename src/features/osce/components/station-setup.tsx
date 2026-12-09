@@ -111,7 +111,7 @@ export function StationSetup({
               to="/osce/library/$stationType"
               params={{ stationType: station.type }}
               aria-label={`Back to ${meta.label}`}
-              className="osce-icon-button"
+              className="compact-icon-button"
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </Link>

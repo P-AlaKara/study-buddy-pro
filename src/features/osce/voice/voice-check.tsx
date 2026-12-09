@@ -129,7 +129,7 @@ export function VoiceCheck({
               type="button"
               onClick={onBack}
               aria-label="Back to setup"
-              className="osce-icon-button"
+              className="compact-icon-button"
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </button>

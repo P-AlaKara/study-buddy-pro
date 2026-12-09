@@ -31,7 +31,7 @@ function OsceLayout() {
     <StudyApp view="osce" focused={focused} hideCompactFeedback>
       <OsceTourProvider>
         {focused ? (
-          <div className="osce-focus">
+          <div className="compact-focus">
             <Outlet />
           </div>
         ) : (

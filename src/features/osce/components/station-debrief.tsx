@@ -103,7 +103,7 @@ export function StationDebrief({
               to="/osce/library/$stationType"
               params={{ stationType }}
               aria-label={`Back to ${meta.label}`}
-              className="osce-icon-button"
+              className="compact-icon-button"
             >
               <ChevronLeft className="size-5" aria-hidden="true" />
             </Link>

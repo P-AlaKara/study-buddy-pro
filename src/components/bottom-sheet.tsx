@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Drawer } from "vaul";
 import { cn } from "@/lib/utils";
 
 /** A native-style bottom sheet: drag handle, dimmed backdrop, swipe down,
  * tap outside or Escape to dismiss, and it rides above the keyboard. Used by
- * the compact (below `lg`) layouts of the Exam Generator and OSCE stations. */
+ * the compact (below `lg`) layouts of the Exam Generator, OSCE stations and
+ * flashcards. The sheet is portalled, so pass `style` for CSS variables the
+ * page sets (e.g. deck colours). */
 export function BottomSheet({
   open,
   onOpenChange,
@@ -12,6 +14,7 @@ export function BottomSheet({
   icon,
   description,
   bodyClassName,
+  style,
   children,
 }: {
   open: boolean;
@@ -20,6 +23,7 @@ export function BottomSheet({
   icon?: ReactNode;
   description?: ReactNode;
   bodyClassName?: string;
+  style?: CSSProperties | undefined;
   children: ReactNode;
 }) {
   return (
@@ -28,6 +32,7 @@ export function BottomSheet({
         <Drawer.Overlay className="bottom-sheet-overlay" />
         <Drawer.Content
           className="bottom-sheet"
+          style={style}
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <div className="bottom-sheet-handle" aria-hidden="true" />

@@ -3342,21 +3342,20 @@ body:has(.case-immersive) {
   }
 }
 /* ---------------------------------------------------------------------------
-   OSCE on phones and tablets (below lg). Sub-screens swap the site header for
-   an app bar (.osce-app-bar) and put primary actions in a bottom bar
-   (.osce-action-bar). A live station (.osce-live) fills the visible viewport:
-   Quit + timer, tools and the patient stay fixed at the top, the interaction
-   scrolls, and Finish / Send sit at the bottom, above the keyboard. Every rule
-   is inside the max-width query or on a class only the compact layout
-   renders, so desktop is untouched.
+   Compact screens (below lg): shared chrome for focused flows (OSCE,
+   flashcards). The page swaps the site header for an app bar
+   (.compact-app-bar: back, centred title, actions) and anchors primary actions
+   in a bottom bar (.compact-action-bar, with .compact-action-spacer so the
+   end of the page is never covered). See components/compact-bars.tsx. Hidden
+   from lg up, so desktop is untouched.
    --------------------------------------------------------------------------- */
-.osce-app-bar,
-.osce-action-bar,
-.osce-action-spacer {
+.compact-app-bar,
+.compact-action-bar,
+.compact-action-spacer {
   display: none;
 }
 /* Round 44px icon buttons (back, tour) in the compact app bars. */
-.osce-icon-button {
+.compact-icon-button {
   display: grid;
   width: 2.75rem;
   height: 2.75rem;
@@ -3371,10 +3370,107 @@ body:has(.case-immersive) {
   transition: transform 0.16s ease;
   -webkit-tap-highlight-color: transparent;
 }
-.osce-icon-button:active {
+.compact-icon-button:active {
   transform: scale(0.95);
 }
-.osce-icon-button:focus-visible,
+.compact-icon-button:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+@media (max-width: 63.99rem) {
+  /* One readable column on tablets; phones use the full width. */
+  .compact-focus {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .compact-app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: minmax(2.75rem, auto) minmax(0, 1fr) minmax(2.75rem, auto);
+    align-items: center;
+    gap: 0.5rem;
+    /* Full-bleed background, contents aligned with the page column. */
+    margin: 0 calc((100% - 100vw) / 2) 0.75rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) calc((100vw - 100%) / 2) 0.6rem;
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  .compact-app-bar-title {
+    overflow: hidden;
+    font-family: var(--font-display, inherit);
+    font-size: 1.05rem;
+    font-weight: 900;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Equal side columns keep a short title in the middle of the bar. */
+  .compact-app-bar[data-centred] {
+    grid-template-columns: minmax(2.75rem, 1fr) minmax(0, max-content) minmax(2.75rem, 1fr);
+  }
+  .compact-app-bar[data-centred] .compact-app-bar-title {
+    text-align: center;
+  }
+  .compact-action-spacer {
+    display: block;
+    height: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+  .compact-action-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: block;
+    padding: 1.1rem max(1rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    background: linear-gradient(
+      to top,
+      var(--background) 62%,
+      color-mix(in oklab, var(--background) 0%, transparent)
+    );
+    pointer-events: none;
+  }
+  .compact-action-bar-inner {
+    display: flex;
+    gap: 0.6rem;
+    max-width: 38rem;
+    margin-inline: auto;
+    pointer-events: auto;
+  }
+  .compact-action-bar-inner > * {
+    min-height: 3rem;
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
+/* Phones held sideways: the app bar scrolls away and the bottom bar slims. */
+@media (max-width: 63.99rem) and (max-height: 30rem) {
+  .compact-app-bar {
+    position: static;
+  }
+  .compact-action-spacer {
+    height: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+  .compact-action-bar {
+    padding-top: 0.6rem;
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .compact-icon-button {
+    transition: none;
+  }
+}
+/* ---------------------------------------------------------------------------
+   OSCE on phones and tablets (below lg). Sub-screens use the shared compact
+   app bar and bottom action bar (above). A live station (.osce-live) fills the
+   visible viewport: Quit + timer, tools and the patient stay fixed at the top,
+   the interaction scrolls, and Finish / Send sit at the bottom, above the
+   keyboard. Every rule is inside the max-width query or on a class only the
+   compact layout renders, so desktop is untouched.
+   --------------------------------------------------------------------------- */
 .osce-quit-pill:focus-visible,
 .osce-tool:focus-visible,
 .osce-bar-button:focus-visible,
@@ -3402,66 +3498,6 @@ body:has(.case-immersive) {
   transform: scale(0.96);
 }
 @media (max-width: 63.99rem) {
-  /* One readable column on tablets; phones use the full width. */
-  .osce-focus {
-    max-width: 40rem;
-    margin-inline: auto;
-  }
-  .osce-app-bar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: grid;
-    grid-template-columns: minmax(2.75rem, auto) minmax(0, 1fr) minmax(2.75rem, auto);
-    align-items: center;
-    gap: 0.5rem;
-    /* Full-bleed background, contents aligned with the page column. */
-    margin: 0 calc((100% - 100vw) / 2) 0.75rem;
-    padding: max(0.6rem, env(safe-area-inset-top)) calc((100vw - 100%) / 2) 0.6rem;
-    background: color-mix(in oklab, var(--background) 88%, transparent);
-    backdrop-filter: blur(14px);
-  }
-  .osce-app-bar-title {
-    overflow: hidden;
-    font-family: var(--font-display, inherit);
-    font-size: 1.05rem;
-    font-weight: 900;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .osce-action-spacer {
-    display: block;
-    height: calc(5.25rem + env(safe-area-inset-bottom));
-  }
-  .osce-action-bar {
-    position: fixed;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 30;
-    display: block;
-    padding: 1.1rem max(1rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom))
-      max(1rem, env(safe-area-inset-left));
-    background: linear-gradient(
-      to top,
-      var(--background) 62%,
-      color-mix(in oklab, var(--background) 0%, transparent)
-    );
-    pointer-events: none;
-  }
-  .osce-action-bar-inner {
-    display: flex;
-    gap: 0.6rem;
-    max-width: 38rem;
-    margin-inline: auto;
-    pointer-events: auto;
-  }
-  .osce-action-bar-inner > * {
-    min-height: 3rem;
-    flex: 1 1 0;
-    justify-content: center;
-  }
-
   /* Live station shell, sized to the visual viewport (see LiveStation). */
   .osce-live {
     position: fixed;
@@ -3759,9 +3795,6 @@ body:has(.case-immersive) {
 /* Phones held sideways: too short for a fixed top, so the station scrolls as
    one page and the action bar sticks to the bottom. */
 @media (max-width: 63.99rem) and (max-height: 30rem) {
-  .osce-app-bar {
-    position: static;
-  }
   .osce-live {
     position: static;
     height: auto;
@@ -3782,16 +3815,8 @@ body:has(.case-immersive) {
       color-mix(in oklab, var(--background) 0%, transparent)
     );
   }
-  .osce-action-spacer {
-    height: calc(4.25rem + env(safe-area-inset-bottom));
-  }
-  .osce-action-bar {
-    padding-top: 0.6rem;
-    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .osce-icon-button,
   .osce-quit-pill,
   .osce-tool {
     transition: none;
@@ -4418,6 +4443,99 @@ body:has(.case-immersive) {
   /* The global rule below makes these instant; also drop the 3D tilt-in. */
   .fc-scene[data-enter] {
     animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Flashcards on phones and tablets (below lg). Deck screens and review use the
+   shared compact app bar; review keeps its answer / rating / Previous / Next
+   controls in a bar that sits under the card and sticks to the bottom of the
+   screen when the card is long. `.fc-compact` wraps the compact deck screens.
+   Desktop is untouched: every rule is inside the max-width query or on a class
+   only the compact layout renders.
+   --------------------------------------------------------------------------- */
+@media (max-width: 63.99rem) {
+  /* Only the visible side sizes the card: a short question is not stretched
+     to the height of a long answer (and vice versa). The hidden side is laid
+     over the visible one, clipped to its size, and still turns in 3D. */
+  .fc-inner {
+    position: relative;
+  }
+  .fc-scene[data-flipped="false"] .fc-back,
+  .fc-scene[data-flipped="true"] .fc-front {
+    position: absolute;
+    inset: 0;
+  }
+
+  .fc-review-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    gap: 0.75rem;
+    /* Full-bleed backdrop, contents aligned with the page column. */
+    margin-inline: calc((100% - 100vw) / 2);
+    padding: 1.1rem calc((100vw - 100%) / 2) max(0.85rem, env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to top,
+      var(--background) 72%,
+      color-mix(in oklab, var(--background) 0%, transparent)
+    );
+  }
+  .fc-review-bar :is(button, a) {
+    min-height: 2.75rem;
+  }
+
+  /* Card editor sheet: Add / Save stays in reach while the form scrolls. */
+  .bottom-sheet-body.fc-sheet-body {
+    padding-bottom: 0;
+  }
+  .fc-sheet-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.6rem;
+    margin: 1rem -1.25rem 0;
+    padding: 0.9rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to top,
+      var(--card) 78%,
+      color-mix(in oklab, var(--card) 0%, transparent)
+    );
+  }
+
+  /* Comfortable touch targets on the compact deck screens. */
+  .fc-compact .fc-chip {
+    min-height: 2.25rem;
+    padding-inline: 0.9rem;
+  }
+  .fc-compact .fc-tile-action {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  /* One card per row: tablet columns are too narrow for two. */
+  .fc-compact .fc-card-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phones held sideways: answer / rating and Previous / Next share one row so
+   the bar doesn't cover the card. */
+@media (max-width: 63.99rem) and (max-height: 30rem) {
+  .fc-review-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-top: 0.6rem;
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+  .fc-review-bar > :last-child > p {
+    display: none;
+  }
+}
+/* Short phones: a lower floor for the card leaves room for the controls. */
+@media (max-width: 63.99rem) and (max-height: 44rem) {
+  .fc-deck {
+    --fc-min-h: 15rem;
   }
 }
 

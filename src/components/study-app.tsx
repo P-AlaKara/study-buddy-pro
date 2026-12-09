@@ -104,7 +104,7 @@ export function StudyApp({
    * is hidden and the page draws its own app bar. Desktop keeps the header.
    */
   focused?: boolean;
-  /** Below `lg`, leave the feedback button out of the header (OSCE). */
+  /** Below `lg`, leave the feedback button out of the header (OSCE, flashcards). */
   hideCompactFeedback?: boolean;
   children?: ReactNode;
 }) {

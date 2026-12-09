@@ -73,7 +73,7 @@ function ScenarioLibrary() {
     <main className="mx-auto max-w-6xl space-y-4 pb-8">
       <OsceAppBar
         back={
-          <Link to="/osce" aria-label="Back to OSCE" className="osce-icon-button">
+          <Link to="/osce" aria-label="Back to OSCE" className="compact-icon-button">
             <ChevronLeft className="size-5" aria-hidden="true" />
           </Link>
         }
@@ -222,7 +222,7 @@ function ScenarioLibrary() {
                     : "Station type and difficulty filters"
                 }
                 aria-haspopup="dialog"
-                className="osce-icon-button relative size-12"
+                className="compact-icon-button relative size-12"
               >
                 <SlidersHorizontal className="size-5" aria-hidden="true" />
                 {difficulty && (

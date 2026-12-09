@@ -71,7 +71,7 @@ export function QuitStationButton({
           onClick={() => setOpen(true)}
           data-osce-tour="station-quit"
           aria-label="Quit station"
-          className="osce-icon-button"
+          className="compact-icon-button"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
