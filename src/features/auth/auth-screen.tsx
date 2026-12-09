@@ -102,7 +102,7 @@ export function AuthScreen({ mode, redirectTo }: { mode: Mode; redirectTo?: stri
                 </div>
                 <p className="text-xs font-semibold text-muted-foreground">
                   {role === "coach"
-                    ? "Create classes, post announcements and message your students."
+                    ? "Create classes, post announcements and message your students. An admin reviews new coach profiles before students can see them."
                     : "Study cases, OSCE stations and flashcards, and join coaching classes."}
                 </p>
               </div>

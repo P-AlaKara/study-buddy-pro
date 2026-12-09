@@ -4,10 +4,22 @@
 // announcements. All access goes through the service-role client (the browser
 // is locked out of the tables); authorization is enforced here, keyed to the
 // authenticated account's role and profile id.
+//
+// Coach approval: a coach is listed to students only once an admin approves
+// them (see coach-status.ts and /manage/coaches). Everything a student can
+// reach (discovery, profiles, classes, enrollment, reviews, messages) checks
+// that the coach is listed, and a coach who isn't listed can't contact
+// students.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import { AppError, dbError } from "@/lib/errors/app-error";
+import {
+  isCoachListed,
+  LISTED_COACH_STATUS,
+  parseCoachStatus,
+  type CoachStatus,
+} from "./coach-status";
 
 async function adminDb() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -25,8 +37,22 @@ export type CoachProfile = {
   qualifications: string;
   expertise: string[];
   availability: string;
+  /** Whether students can see this coach; only an admin changes it. */
+  status: CoachStatus;
   created_at: string;
 };
+/** What students see of a coach: no account id, email or approval status. */
+export type CoachPublicProfile = Pick<
+  CoachProfile,
+  | "id"
+  | "name"
+  | "headline"
+  | "bio"
+  | "qualifications"
+  | "expertise"
+  | "availability"
+  | "created_at"
+>;
 export type CoachClass = {
   id: string;
   coach_id: string;
@@ -64,18 +90,61 @@ export type ClassAnnouncement = {
 
 const USMLE_STEPS = ["Step 1", "Step 2 CK", "Step 3"] as const;
 
+const COACH_PROFILE_COLUMNS =
+  "id,user_id,name,email,headline,bio,qualifications,expertise,availability,status,created_at";
+
+function toCoachProfile(row: any): CoachProfile {
+  return { ...row, expertise: row.expertise ?? [], status: parseCoachStatus(row.status) };
+}
+
 // --- Shared helpers --------------------------------------------------------
 
 /** Resolve the caller's coach profile, or throw if they are not a coach. */
-async function requireCoach(db: any, context: any): Promise<string> {
+async function requireCoachAccount(
+  db: any,
+  context: any,
+): Promise<{ id: string; status: CoachStatus }> {
   if (context.role !== "coach") throw new AppError("Only coaches can do that.", "forbidden");
-  const { data } = await db
+  const { data, error } = await db
     .from("coaches")
-    .select("id")
+    .select("id,status")
     .eq("user_id", context.userId)
     .maybeSingle();
+  if (error) throw dbError(error);
   if (!data) throw new AppError("Your coach profile is missing. Contact support.", "not_found");
-  return data.id as string;
+  return { id: data.id as string, status: parseCoachStatus(data.status) };
+}
+
+async function requireCoach(db: any, context: any): Promise<string> {
+  return (await requireCoachAccount(db, context)).id;
+}
+
+/** Like requireCoach, for actions that reach students: the coach must be approved. */
+async function requireListedCoach(db: any, context: any): Promise<string> {
+  const coach = await requireCoachAccount(db, context);
+  if (coach.status === "suspended") {
+    throw new AppError(
+      "Your coach profile is suspended, so you can't contact students. Contact support if you think this is a mistake.",
+      "forbidden",
+    );
+  }
+  if (!isCoachListed(coach.status)) {
+    throw new AppError(
+      "You can contact students once an admin approves your coach profile.",
+      "forbidden",
+    );
+  }
+  return coach.id;
+}
+
+/**
+ * For student-facing reads and actions: throw not_found unless the coach
+ * exists and is listed, so an unlisted coach looks the same as a missing one.
+ */
+async function requireListedCoachId(db: any, coachId: string): Promise<void> {
+  const { data, error } = await db.from("coaches").select("status").eq("id", coachId).maybeSingle();
+  if (error) throw dbError(error);
+  if (!data || !isCoachListed(data.status)) throw new AppError("Coach not found.", "not_found");
 }
 
 function requireStudent(context: any) {
@@ -118,11 +187,11 @@ export const getMyCoachProfile = createServerFn({ method: "GET" })
     if (context.role !== "coach") throw new AppError("Not a coach account.", "forbidden");
     const { data, error } = await db
       .from("coaches")
-      .select("id,user_id,name,email,headline,bio,qualifications,expertise,availability,created_at")
+      .select(COACH_PROFILE_COLUMNS)
       .eq("user_id", context.userId)
       .single();
     if (error) throw dbError(error);
-    return data as CoachProfile;
+    return toCoachProfile(data);
   });
 
 const coachProfileSchema = z.object({
@@ -144,10 +213,10 @@ export const updateCoachProfile = createServerFn({ method: "POST" })
       .from("coaches")
       .update(data)
       .eq("user_id", context.userId)
-      .select("id,user_id,name,email,headline,bio,qualifications,expertise,availability,created_at")
+      .select(COACH_PROFILE_COLUMNS)
       .single();
     if (error) throw dbError(error);
-    return row as CoachProfile;
+    return toCoachProfile(row);
   });
 
 export type CoachDashboard = {
@@ -165,13 +234,7 @@ export const getCoachDashboard = createServerFn({ method: "GET" })
     const coachId = await requireCoach(db, context);
 
     const [{ data: coach }, { data: classes }] = await Promise.all([
-      db
-        .from("coaches")
-        .select(
-          "id,user_id,name,email,headline,bio,qualifications,expertise,availability,created_at",
-        )
-        .eq("id", coachId)
-        .single(),
+      db.from("coaches").select(COACH_PROFILE_COLUMNS).eq("id", coachId).single(),
       db
         .from("coach_classes")
         .select("*")
@@ -208,7 +271,7 @@ export const getCoachDashboard = createServerFn({ method: "GET" })
     }
 
     return {
-      coach: coach as CoachProfile,
+      coach: toCoachProfile(coach),
       classes: (classes ?? []).map((c: any) => ({
         ...c,
         enrollments: enrollments
@@ -291,7 +354,7 @@ export const sendAnnouncement = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const db = await adminDb();
-    const coachId = await requireCoach(db, context);
+    const coachId = await requireListedCoach(db, context);
     // Confirm the class belongs to this coach before broadcasting.
     const { data: cls } = await db
       .from("coach_classes")
@@ -333,7 +396,7 @@ export const sendCoachMessage = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }): Promise<UsmleMessage | null> => {
     const db = await adminDb();
-    const coachId = await requireCoach(db, context);
+    const coachId = await requireListedCoach(db, context);
     const enrolled = await studentSharesEnrollment(db, coachId, data.studentId);
     if (!enrolled)
       throw new AppError("You can only message students enrolled in your classes.", "forbidden");
@@ -375,6 +438,7 @@ export const sendStudentMessage = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<UsmleMessage | null> => {
     const db = await adminDb();
     requireStudent(context);
+    await requireListedCoachId(db, data.coachId);
     const enrolled = await studentSharesEnrollment(db, data.coachId, context.profileId);
     if (!enrolled)
       throw new AppError("Enroll in one of this coach's classes to message them.", "forbidden");
@@ -414,6 +478,7 @@ export const listCoaches = createServerFn({ method: "GET" })
       db
         .from("coaches")
         .select("id,name,headline,expertise")
+        .eq("status", LISTED_COACH_STATUS)
         .order("created_at", { ascending: false }),
       db.from("coach_reviews").select("coach_id,rating"),
       db.from("coach_classes").select("coach_id,is_open"),
@@ -434,7 +499,7 @@ export const listCoaches = createServerFn({ method: "GET" })
   });
 
 export type CoachPublic = {
-  coach: CoachProfile;
+  coach: CoachPublicProfile;
   rating: number;
   reviews: CoachReview[];
   classes: (CoachClass & { enrolled: number; isEnrolled: boolean })[];
@@ -453,10 +518,10 @@ export const getCoachPublic = createServerFn({ method: "GET" })
       db
         .from("coaches")
         .select(
-          "id,user_id,name,email,headline,bio,qualifications,expertise,availability,created_at",
+          "id,user_id,name,headline,bio,qualifications,expertise,availability,status,created_at",
         )
         .eq("id", data.coachId)
-        .single(),
+        .maybeSingle(),
       db
         .from("coach_classes")
         .select("*")
@@ -469,7 +534,11 @@ export const getCoachPublic = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false }),
     ]);
     if (error) throw dbError(error, "We couldn't load this coach.");
-    if (!coach) throw new AppError("Coach not found.", "not_found");
+    // A coach can preview their own profile before approval; nobody else can.
+    const isOwnProfile = context.role === "coach" && coach?.user_id === context.userId;
+    if (!coach || (!isCoachListed(coach.status) && !isOwnProfile)) {
+      throw new AppError("Coach not found.", "not_found");
+    }
 
     const classIds = (classes ?? []).map((c: any) => c.id as string);
     const counts: Record<string, number> = {};
@@ -496,7 +565,16 @@ export const getCoachPublic = createServerFn({ method: "GET" })
     const mine = studentId ? reviewRows.find((r) => r.student_id === studentId) : undefined;
 
     return {
-      coach: coach as CoachProfile,
+      coach: {
+        id: coach.id,
+        name: coach.name,
+        headline: coach.headline,
+        bio: coach.bio,
+        qualifications: coach.qualifications,
+        expertise: coach.expertise ?? [],
+        availability: coach.availability,
+        created_at: coach.created_at,
+      },
       rating: ratingSummary(reviewRows).average,
       reviews: reviewRows,
       classes: (classes ?? []).map((c: any) => ({
@@ -515,12 +593,14 @@ export const enrollInClass = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await adminDb();
     requireStudent(context);
-    const { data: cls } = await db
+    const { data: cls, error: classError } = await db
       .from("coach_classes")
-      .select("id,is_open,capacity")
+      .select("id,is_open,capacity,coaches(status)")
       .eq("id", data.classId)
       .maybeSingle();
-    if (!cls) throw new AppError("Class not found.", "not_found");
+    if (classError) throw dbError(classError);
+    if (!cls || !isCoachListed(cls.coaches?.status))
+      throw new AppError("Class not found.", "not_found");
     if (!cls.is_open) throw new AppError("This class is not accepting new students.", "conflict");
     if (cls.capacity != null) {
       const { count } = await db
@@ -565,6 +645,7 @@ export const leaveReview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await adminDb();
     requireStudent(context);
+    await requireListedCoachId(db, data.coachId);
     // Students may only review a coach they have studied with.
     const enrolled = await studentSharesEnrollment(db, data.coachId, context.profileId);
     if (!enrolled)
@@ -600,11 +681,15 @@ export const getStudentHome = createServerFn({ method: "GET" })
       requireStudent(context);
       const { data: enr } = await db
         .from("class_enrollments")
-        .select("class_id,coach_classes(id,title,usmle_step,schedule,coach_id,coaches(name))")
+        .select(
+          "class_id,coach_classes(id,title,usmle_step,schedule,coach_id,coaches(name,status))",
+        )
         .eq("student_id", context.profileId);
+      // Enrollments with a coach who is no longer listed stay in the database
+      // (they come back if the coach is reinstated) but are not shown.
       const enrollments: MyEnrollment[] = (enr ?? [])
         .map((e: any) => e.coach_classes)
-        .filter(Boolean)
+        .filter((c: any) => c && isCoachListed(c.coaches?.status))
         .map((c: any) => ({
           class_id: c.id,
           class_title: c.title,
@@ -666,7 +751,9 @@ export const getClassDetail = createServerFn({ method: "GET" })
     const db = await adminDb();
     const { data: cls } = await db
       .from("coach_classes")
-      .select("id,title,description,usmle_step,schedule,capacity,is_open,coach_id,coaches(name)")
+      .select(
+        "id,title,description,usmle_step,schedule,capacity,is_open,coach_id,coaches(name,status)",
+      )
       .eq("id", data.classId)
       .maybeSingle();
     if (!cls) throw new AppError("Class not found.", "not_found");
@@ -678,6 +765,7 @@ export const getClassDetail = createServerFn({ method: "GET" })
       if (cls.coach_id !== coachId) throw new AppError("This class isn't yours.", "forbidden");
       isOwner = true;
     } else if (context.role === "student") {
+      if (!isCoachListed(cls.coaches?.status)) throw new AppError("Class not found.", "not_found");
       const { data: mine } = await db
         .from("class_enrollments")
         .select("id")

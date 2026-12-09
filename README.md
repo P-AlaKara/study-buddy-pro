@@ -92,6 +92,7 @@ Only text-based documents are supported; scanned or image-only files are clearly
 
 - Register as a student or as a USMLE coach when creating your account.
 - Coaches publish a profile (bio, qualifications, areas of expertise, availability) and run classes.
+- New coaches start pending: students only see coaches an admin has approved at `/manage/coaches` (the `COACH_ADMIN_EMAILS` allowlist), where coaches can also be suspended and reinstated. Every decision is kept in an audit trail.
 - Students browse coaches, read reviews and ratings, and enroll in classes.
 - Coaches manage classes and enrolled students from a dedicated dashboard.
 - Private coach ↔ student direct messaging, plus class-wide announcements from coaches.
@@ -167,7 +168,7 @@ npm install
 npm run dev
 ```
 
-Set the Supabase values in `.env` before starting the app. Never expose `SUPABASE_SECRET_KEY` in client-side code or commit real credentials. `OPENAI_API_KEY` (and the optional `OPENAI_MODEL*` overrides) power the Exam Generator; `GEMINI_API_KEY` and `GEMINI_MODEL` remain server-side settings for OSCE AI features; OSCE live voice uses `OPENAI_API_KEY` (see `src/features/osce/README.md` for the optional OSCE model overrides). All model keys stay server-side. `CONTENT_CREATOR_EMAILS` (comma-separated sign-in emails) opens the case studio at `/manage/cases` to those accounts only; leave it empty to keep the studio closed.
+Set the Supabase values in `.env` before starting the app. Never expose `SUPABASE_SECRET_KEY` in client-side code or commit real credentials. `OPENAI_API_KEY` (and the optional `OPENAI_MODEL*` overrides) power the Exam Generator; `GEMINI_API_KEY` and `GEMINI_MODEL` remain server-side settings for OSCE AI features; OSCE live voice uses `OPENAI_API_KEY` (see `src/features/osce/README.md` for the optional OSCE model overrides). All model keys stay server-side. `CONTENT_CREATOR_EMAILS` (comma-separated sign-in emails) opens the case studio at `/manage/cases` to those accounts only; leave it empty to keep the studio closed. `COACH_ADMIN_EMAILS` works the same way for coach approval at `/manage/coaches`: a new USMLE coach stays hidden from students until one of those accounts approves them, and can be suspended or reinstated there.
 
 The Exam Generator (shown as **Exam Generator** in the navigation) is always enabled. If you ever need to take it offline, set `EXAM_GENERATOR_ENABLED` to `false` in `src/features/exam-generator/feature-flag.ts` and rebuild. It is deliberately a code constant rather than an environment variable so a stale value in a deployment environment can never hide or expose it unexpectedly.
 

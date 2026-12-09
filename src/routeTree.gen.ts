@@ -31,6 +31,7 @@ import { Route as FlashcardsDeckIdRouteImport } from './routes/flashcards.$deckI
 import { Route as FlashcardsReviewRouteImport } from './routes/flashcards.review'
 import { Route as LabsIndexRouteImport } from './routes/labs.index'
 import { Route as ManageCasesRouteImport } from './routes/manage.cases'
+import { Route as ManageCoachesRouteImport } from './routes/manage.coaches'
 import { Route as OsceIndexRouteImport } from './routes/osce.index'
 import { Route as OsceStationIdRouteImport } from './routes/osce.$stationId'
 import { Route as QuizIndexRouteImport } from './routes/quiz.index'
@@ -160,6 +161,11 @@ const ManageCasesRoute = ManageCasesRouteImport.update({
   path: '/manage/cases',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManageCoachesRoute = ManageCoachesRouteImport.update({
+  id: '/manage/coaches',
+  path: '/manage/coaches',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OsceIndexRoute = OsceIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -277,6 +283,7 @@ export interface FileRoutesByFullPath {
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/flashcards/review': typeof FlashcardsReviewRoute
   '/manage/cases': typeof ManageCasesRoute
+  '/manage/coaches': typeof ManageCoachesRoute
   '/osce/$stationId': typeof OsceStationIdRoute
   '/quiz/play': typeof QuizPlayRoute
   '/usmle/$coachId': typeof UsmleCoachIdRoute
@@ -313,6 +320,7 @@ export interface FileRoutesByTo {
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/flashcards/review': typeof FlashcardsReviewRoute
   '/manage/cases': typeof ManageCasesRoute
+  '/manage/coaches': typeof ManageCoachesRoute
   '/osce/$stationId': typeof OsceStationIdRoute
   '/quiz/play': typeof QuizPlayRoute
   '/usmle/$coachId': typeof UsmleCoachIdRoute
@@ -356,6 +364,7 @@ export interface FileRoutesById {
   '/flashcards/$deckId': typeof FlashcardsDeckIdRoute
   '/flashcards/review': typeof FlashcardsReviewRoute
   '/manage/cases': typeof ManageCasesRoute
+  '/manage/coaches': typeof ManageCoachesRoute
   '/osce/$stationId': typeof OsceStationIdRoute
   '/quiz/play': typeof QuizPlayRoute
   '/usmle/$coachId': typeof UsmleCoachIdRoute
@@ -400,6 +409,7 @@ export interface FileRouteTypes {
     | '/flashcards/$deckId'
     | '/flashcards/review'
     | '/manage/cases'
+    | '/manage/coaches'
     | '/osce/$stationId'
     | '/quiz/play'
     | '/usmle/$coachId'
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/flashcards/$deckId'
     | '/flashcards/review'
     | '/manage/cases'
+    | '/manage/coaches'
     | '/osce/$stationId'
     | '/quiz/play'
     | '/usmle/$coachId'
@@ -478,6 +489,7 @@ export interface FileRouteTypes {
     | '/flashcards/$deckId'
     | '/flashcards/review'
     | '/manage/cases'
+    | '/manage/coaches'
     | '/osce/$stationId'
     | '/quiz/play'
     | '/usmle/$coachId'
@@ -516,6 +528,7 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   UsmleRoute: typeof UsmleRouteWithChildren
   ManageCasesRoute: typeof ManageCasesRoute
+  ManageCoachesRoute: typeof ManageCoachesRoute
   LabsIndexRoute: typeof LabsIndexRoute
   LabsAnatomyExploreRoute: typeof LabsAnatomyExploreRoute
   LabsAnatomyIndexRoute: typeof LabsAnatomyIndexRoute
@@ -683,6 +696,13 @@ declare module '@tanstack/react-router' {
       path: '/manage/cases'
       fullPath: '/manage/cases'
       preLoaderRoute: typeof ManageCasesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manage/coaches': {
+      id: '/manage/coaches'
+      path: '/manage/coaches'
+      fullPath: '/manage/coaches'
+      preLoaderRoute: typeof ManageCoachesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/osce/': {
@@ -910,6 +930,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   UsmleRoute: UsmleRouteWithChildren,
   ManageCasesRoute: ManageCasesRoute,
+  ManageCoachesRoute: ManageCoachesRoute,
   LabsIndexRoute: LabsIndexRoute,
   LabsAnatomyExploreRoute: LabsAnatomyExploreRoute,
   LabsAnatomyIndexRoute: LabsAnatomyIndexRoute,

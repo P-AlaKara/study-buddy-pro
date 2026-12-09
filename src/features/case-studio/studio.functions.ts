@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireAuth } from "@/features/auth/middleware";
 import type { MedicalCase } from "@/features/case-challenge/schema";
@@ -23,13 +22,8 @@ export interface StudioCase {
 }
 
 async function requireContentCreator(userId: string): Promise<void> {
-  const { getUserById } = await import("@/server/auth/users.server");
-  const { isContentCreator } = await import("@/server/auth/content-creators.server");
-  const user = await getUserById(userId);
-  if (!user || user.status !== "active" || !isContentCreator(user.email)) {
-    setResponseStatus(403);
-    throw new AppError("Only content creators can change cases.", "forbidden");
-  }
+  const { requireStaffPermission } = await import("@/server/auth/staff-access.server");
+  await requireStaffPermission(userId, "manageCases");
 }
 
 function toStudioCase(row: {

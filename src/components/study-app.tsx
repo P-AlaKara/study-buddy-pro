@@ -15,6 +15,7 @@ import {
   LogOut,
   Medal,
   Stethoscope,
+  UserCheck,
 } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { AppNavDrawer, type AppNavItem } from "@/components/app-nav-drawer";
@@ -26,7 +27,8 @@ import type { CoachProfile } from "@/features/usmle/usmle.functions";
 import { CelebrationLayer, ProgressDashboard } from "@/components/gamification";
 import { FeedbackButton } from "@/components/feedback-widget";
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
-import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
+import { useStaffAccess } from "@/features/auth/use-staff-access";
+import { CoachStatusNotice } from "@/features/usmle/components/coach-status-notice";
 import { HomeDashboard } from "@/features/home/home-dashboard";
 import { handleError, reportBackgroundError } from "@/lib/notify";
 import type { GamificationSummary } from "@/features/gamification/reward";
@@ -62,7 +64,7 @@ type Student = Pick<
 type NavKey = "home" | "exams" | "cases" | "osce" | "flashcards" | "usmle" | "labs";
 // Pages that live in the shell but aren't main-nav destinations (profile is
 // reached from the account menu, leaderboards from the header trophy button,
-// the case studio from the account menu of allow-listed content creators).
+// the staff pages under /manage from the account menu of allow-listed staff).
 type View = NavKey | "profile" | "leaderboards" | "quiz" | "manage";
 // Students get the full study shell; coaches only need their coaching space.
 const studentNav: AppNavItem<NavKey>[] = [
@@ -111,7 +113,7 @@ export function StudyApp({
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { profile, isCoach, isLoading: loading, signOut, refresh } = useAuth();
-  const canManageCases = useCaseStudioAccess();
+  const staffAccess = useStaffAccess();
   const [menuOpen, setMenuOpen] = useState(false);
   // Each account owns exactly one profile; it comes from the auth context.
   const student = profile as Student | undefined;
@@ -252,7 +254,7 @@ export function StudyApp({
                         <Activity size={18} />
                         Your profile
                       </Button>
-                      {canManageCases && (
+                      {staffAccess.manageCases && (
                         <Button
                           variant="ghost"
                           onClick={() => {
@@ -263,6 +265,19 @@ export function StudyApp({
                         >
                           <ClipboardList size={18} />
                           Manage cases
+                        </Button>
+                      )}
+                      {staffAccess.manageCoaches && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            setMenuOpen(false);
+                            void navigate({ to: "/manage/coaches" });
+                          }}
+                          className="w-full justify-start gap-3 rounded-2xl px-3 py-3 text-sm md:py-2"
+                        >
+                          <UserCheck size={18} />
+                          Manage coaches
                         </Button>
                       )}
                       <Button
@@ -323,6 +338,7 @@ export function StudyApp({
               title="Coach profile"
               description="This is how students see you across USMLE Prep."
             />
+            {coach?.status && <CoachStatusNotice status={coach.status} className="mt-6" />}
             <div className="mt-8 grid gap-5 md:grid-cols-2">
               <div className="clay-card bg-card p-6">
                 <div className="flex items-center gap-4">

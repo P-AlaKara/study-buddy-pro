@@ -13,7 +13,7 @@ import { SpecialtyTabs } from "@/components/specialty-tabs";
 import { listPublishedCases } from "@/features/case-challenge/cases.functions";
 import { CaseMascotState, DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
 import { CASE_LIBRARY_INSTRUCTIONS } from "@/features/case-challenge/config";
-import { useCaseStudioAccess } from "@/features/case-studio/use-case-studio-access";
+import { useStaffAccess } from "@/features/auth/use-staff-access";
 import {
   countStudySpecialties,
   matchesStudySpecialty,
@@ -57,7 +57,7 @@ function CaseLibrary() {
   const { specialty, level } = Route.useSearch();
   const navigate = Route.useNavigate();
   const [instructionsExpanded, setInstructionsExpanded] = useState(false);
-  const canManageCases = useCaseStudioAccess();
+  const canManageCases = useStaffAccess().manageCases;
   const cases = Route.useLoaderData();
 
   useEffect(() => {

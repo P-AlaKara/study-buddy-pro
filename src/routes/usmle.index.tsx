@@ -31,6 +31,7 @@ import {
   type ClassAnnouncement,
   type UsmleMessage,
 } from "@/features/usmle/usmle.functions";
+import { CoachStatusNotice } from "@/features/usmle/components/coach-status-notice";
 import { InlineError } from "@/components/errors/inline-error";
 import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
@@ -376,6 +377,8 @@ function CoachDashboardView() {
           ))}
         </div>
       </div>
+
+      <CoachStatusNotice status={data.coach.status} />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {(["classes", "messages", "profile"] as CoachTab[]).map((t) => (
