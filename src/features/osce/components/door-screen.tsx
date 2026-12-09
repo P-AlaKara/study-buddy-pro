@@ -1,8 +1,15 @@
-import { Bell, Clock3, DoorOpen, FileText, Mic, Stethoscope } from "lucide-react";
+import { ArrowRight, Bell, Clock3, DoorOpen, FileText, Mic, Stethoscope } from "lucide-react";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import { formatOsceClock } from "../engine.js";
 import type { OsceInteractionFormat, OsceMode, OsceStationType } from "../schema.js";
-import { useOsceTourPage } from "../tour/osce-tour.js";
-import { FormatChip, StationHeaderTools, StationStepper } from "./station-chrome.js";
+import { OsceTourButton, useOsceTourPage } from "../tour/osce-tour.js";
+import { OsceActionBar, OsceAppBar } from "./compact-chrome.js";
+import {
+  FormatChip,
+  QuitStationButton,
+  StationHeaderTools,
+  StationStepper,
+} from "./station-chrome.js";
 import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta.js";
 
 export interface DoorNote {
@@ -37,6 +44,117 @@ export function DoorScreen({
   const meta = STATION_TYPE_META[note.type];
   const totalMinutes = Math.round((note.taskSeconds + note.vivaSeconds) / 60);
   useOsceTourPage({ page: "door", stationType: note.type, format, mode });
+  const compact = useCompactLayout();
+
+  if (compact) {
+    const TypeIcon = meta.icon;
+    return (
+      <main className="pb-4">
+        <OsceAppBar
+          back={<QuitStationButton variant="back" />}
+          title="Candidate instructions"
+          end={<OsceTourButton variant="icon" />}
+        />
+        <div className="flex flex-col items-center gap-1.5">
+          <div
+            data-osce-tour="door-reading"
+            className={`flex min-h-11 items-center gap-2 rounded-full px-5 shadow-inner ${readingComplete ? "bg-mint-soft" : "bg-yellow-soft"}`}
+            role="timer"
+            aria-live="polite"
+            aria-label={`Reading time ${formatOsceClock(readingSecondsRemaining)}`}
+          >
+            <Clock3 className="size-4" aria-hidden="true" />
+            <span className="font-mono text-xl font-black tabular-nums">
+              {formatOsceClock(readingSecondsRemaining)}
+            </span>
+          </div>
+          {!readingComplete && (
+            <button
+              type="button"
+              onClick={onSkipReading}
+              className="min-h-10 rounded-full px-3 text-xs font-black text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Skip reading
+            </button>
+          )}
+        </div>
+
+        <section className="osce-door-card clay-card mt-3 bg-card p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-lavender-soft px-3 py-1.5 text-[11px] font-extrabold">
+              <DoorOpen className="size-3.5 shrink-0 text-pink" aria-hidden="true" />
+              <span className="truncate">{note.setting}</span>
+            </span>
+          </div>
+          <div data-osce-tour="door-instructions" className="mt-4">
+            <p className="text-[11px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+              Candidate instructions
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-black leading-tight">{note.title}</h1>
+            <p className="mt-3 text-[15px] font-semibold leading-relaxed text-foreground/85">
+              {note.candidateInstructions}
+            </p>
+          </div>
+
+          <div data-osce-tour="door-task" className="mt-4 rounded-[20px] bg-blue-soft p-4">
+            <p className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-foreground/70">
+              <FileText className="size-4" aria-hidden="true" /> Your task
+            </p>
+            <p className="mt-1 text-sm font-black">{note.stationTask}</p>
+            {note.restrictions.length > 0 && (
+              <ul className="mt-2 space-y-1 text-sm font-semibold text-foreground/75">
+                {note.restrictions.map((restriction) => (
+                  <li key={restriction} className="flex gap-2">
+                    <span
+                      className="mt-2 size-1.5 shrink-0 rounded-full bg-pink"
+                      aria-hidden="true"
+                    />
+                    {restriction}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2 text-xs font-extrabold text-muted-foreground">
+            <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              <TypeIcon className="size-3.5" aria-hidden="true" /> {meta.label}
+            </span>
+            <span
+              data-osce-tour="door-duration"
+              className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5"
+            >
+              <Clock3 className="size-3.5" aria-hidden="true" /> {`${totalMinutes}-minute station`}
+            </span>
+            <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              Examiner questions included
+            </span>
+            <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-foreground">
+              {MODE_COPY[mode].label}
+            </span>
+            <FormatChip format={format} />
+          </div>
+        </section>
+        <p className="mt-4 text-center text-xs font-bold text-muted-foreground">
+          Reading time is separate from the station timer.
+        </p>
+
+        <OsceActionBar>
+          <button
+            type="button"
+            data-osce-tour="door-enter"
+            onClick={onEnter}
+            disabled={entering}
+            className={`osce-bar-button clay-button bg-pink text-primary-foreground ${readingComplete ? "osce-enter-ready" : ""}`}
+          >
+            <Bell className="osce-bell size-5" aria-hidden="true" />
+            {entering ? "Preparing the station…" : "Enter the station"}
+            {!entering && <ArrowRight className="size-4" aria-hidden="true" />}
+          </button>
+        </OsceActionBar>
+      </main>
+    );
+  }
 
   return (
     <main className="osce-shell mx-auto max-w-6xl pb-8">

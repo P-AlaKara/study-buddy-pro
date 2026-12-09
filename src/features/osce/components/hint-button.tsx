@@ -1,7 +1,8 @@
 // The station Hint button (Practice) / Coach tip button (Learn). Each press
 // asks the runner for one contextual hint and shows it in a small popover next
 // to the button, so the station stays in view and the clock keeps running. An
-// allowance is only used when a hint is actually given.
+// allowance is only used when a hint is actually given. Below `lg` the same
+// allowance lives in the Tips sheet (HintPanel).
 import { useRef, useState } from "react";
 import { Lightbulb, LoaderCircle, RotateCcw, X } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
@@ -29,6 +30,43 @@ function marks(value: number): string {
   return `${value} mark${value === 1 ? "" : "s"}`;
 }
 
+/** The request / result state behind a hint control (popover or sheet). */
+export function useHintRequest(used: number, onRequest: () => Promise<HintOutcome>) {
+  const [view, setView] = useState<View | null>(null);
+  async function request() {
+    setView({ status: "loading" });
+    const number = used + 1;
+    try {
+      const outcome = await onRequest();
+      setView({ status: "done", outcome, number });
+    } catch (error) {
+      setView({
+        status: "error",
+        message: studentErrorMessage(error, "A hint isn't available right now."),
+      });
+    }
+  }
+  return { view, request };
+}
+
+function hintCopy(mode: OsceMode, used: number, total: number, nextCost: number) {
+  const remaining = Math.max(0, total - used);
+  const learn = mode === "learn";
+  const noun = learn ? "Coach tip" : "Hint";
+  const label =
+    remaining > 0
+      ? `${noun} (${remaining} left)`
+      : learn
+        ? "No coach tips remaining"
+        : "No hints remaining";
+  const title = learn
+    ? "Coach tips suggest a next step and don't affect your marks."
+    : remaining > 0
+      ? `Suggests a next step. Each hint is recorded in your marksheet (next: −${marks(nextCost)}).`
+      : "You've used all three hints for this attempt.";
+  return { remaining, learn, noun, label, title };
+}
+
 export function HintButton({
   mode,
   used,
@@ -46,39 +84,15 @@ export function HintButton({
   onRequest: () => Promise<HintOutcome>;
 }) {
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<View | null>(null);
+  const { view, request: requestHint } = useHintRequest(used, onRequest);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const remaining = Math.max(0, total - used);
-  const learn = mode === "learn";
-  const noun = learn ? "Coach tip" : "Hint";
+  const { remaining, learn, noun, label, title } = hintCopy(mode, used, total, nextCost);
   const loading = view?.status === "loading";
 
   async function request() {
     setOpen(true);
-    setView({ status: "loading" });
-    const number = used + 1;
-    try {
-      const outcome = await onRequest();
-      setView({ status: "done", outcome, number });
-    } catch (error) {
-      setView({
-        status: "error",
-        message: studentErrorMessage(error, "A hint isn't available right now."),
-      });
-    }
+    await requestHint();
   }
-
-  const label =
-    remaining > 0
-      ? `${noun} (${remaining} left)`
-      : learn
-        ? "No coach tips remaining"
-        : "No hints remaining";
-  const title = learn
-    ? "Coach tips suggest a next step and don't affect your marks."
-    : remaining > 0
-      ? `Suggests a next step. Each hint is recorded in your marksheet (next: −${marks(nextCost)}).`
-      : "You've used all three hints for this attempt.";
 
   return (
     <Popover open={open} onOpenChange={(next) => !next && setOpen(false)}>
@@ -109,12 +123,7 @@ export function HintButton({
         className="w-[min(20rem,calc(100vw-1.5rem))] rounded-[22px] border-0 bg-card p-4 shadow-xl"
       >
         <div className="flex items-start justify-between gap-2">
-          <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-violet-800">
-            <Lightbulb className="size-3.5" aria-hidden="true" />
-            {view?.status === "done" && view.outcome.kind === "hint"
-              ? `${noun} ${view.number} of ${total}${view.outcome.focus ? ` · ${view.outcome.focus}` : ""}`
-              : noun}
-          </p>
+          <HintEyebrow view={view} noun={noun} total={total} />
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -124,58 +133,149 @@ export function HintButton({
             <X className="size-3.5" aria-hidden="true" />
           </button>
         </div>
-        <div aria-live="polite" className="mt-2">
-          {view?.status === "loading" && (
-            <p className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Finding a useful
-              next step…
-            </p>
-          )}
-          {view?.status === "error" && (
-            <div>
-              <p className="text-sm font-bold text-rose-900">{view.message}</p>
-              <p className="mt-1 text-[11px] font-bold text-muted-foreground">
-                Your {learn ? "coach tip" : "hint"} allowance hasn't been used.
-              </p>
-              {remaining > 0 && (
-                <button
-                  type="button"
-                  onClick={() => void request()}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-black hover:bg-lavender-soft"
-                >
-                  <RotateCcw className="size-3.5" aria-hidden="true" /> Try again
-                </button>
-              )}
-            </div>
-          )}
-          {view?.status === "done" && view.outcome.kind === "none" && (
-            <div>
-              <p className="text-sm font-bold leading-relaxed">{view.outcome.text}</p>
-              <p className="mt-1 text-[11px] font-bold text-muted-foreground">
-                Your {learn ? "coach tip" : "hint"} allowance hasn't been used.
-              </p>
-            </div>
-          )}
-          {view?.status === "done" && view.outcome.kind === "hint" && (
-            <div>
-              <p className="whitespace-pre-line text-sm font-bold leading-relaxed">
-                {view.outcome.text}
-              </p>
-              {view.outcome.action && (
-                <ActionButton action={view.outcome.action} onDone={() => setOpen(false)} />
-              )}
-              <p className="mt-3 border-t border-border/60 pt-2 text-[11px] font-bold text-muted-foreground">
-                {view.outcome.cost > 0
-                  ? `Recorded in your marksheet: −${marks(view.outcome.cost)}. ${remaining} left.`
-                  : learn
-                    ? `Coach tips don't affect your marks. ${remaining} left.`
-                    : `${remaining} left.`}
-              </p>
-            </div>
-          )}
-        </div>
+        <HintResult
+          view={view}
+          learn={learn}
+          remaining={remaining}
+          onRetry={() => void request()}
+          onActionDone={() => setOpen(false)}
+        />
       </PopoverContent>
     </Popover>
+  );
+}
+
+function HintEyebrow({ view, noun, total }: { view: View | null; noun: string; total: number }) {
+  return (
+    <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.14em] text-violet-800">
+      <Lightbulb className="size-3.5" aria-hidden="true" />
+      {view?.status === "done" && view.outcome.kind === "hint"
+        ? `${noun} ${view.number} of ${total}${view.outcome.focus ? ` · ${view.outcome.focus}` : ""}`
+        : noun}
+    </p>
+  );
+}
+
+function HintResult({
+  view,
+  learn,
+  remaining,
+  onRetry,
+  onActionDone,
+}: {
+  view: View | null;
+  learn: boolean;
+  remaining: number;
+  onRetry: () => void;
+  onActionDone: () => void;
+}) {
+  return (
+    <div aria-live="polite" className="mt-2">
+      {view?.status === "loading" && (
+        <p className="flex items-center gap-2 text-sm font-bold text-muted-foreground">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> Finding a useful next
+          step…
+        </p>
+      )}
+      {view?.status === "error" && (
+        <div>
+          <p className="text-sm font-bold text-rose-900">{view.message}</p>
+          <p className="mt-1 text-[11px] font-bold text-muted-foreground">
+            Your {learn ? "coach tip" : "hint"} allowance hasn't been used.
+          </p>
+          {remaining > 0 && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-xs font-black hover:bg-lavender-soft"
+            >
+              <RotateCcw className="size-3.5" aria-hidden="true" /> Try again
+            </button>
+          )}
+        </div>
+      )}
+      {view?.status === "done" && view.outcome.kind === "none" && (
+        <div>
+          <p className="text-sm font-bold leading-relaxed">{view.outcome.text}</p>
+          <p className="mt-1 text-[11px] font-bold text-muted-foreground">
+            Your {learn ? "coach tip" : "hint"} allowance hasn't been used.
+          </p>
+        </div>
+      )}
+      {view?.status === "done" && view.outcome.kind === "hint" && (
+        <div>
+          <p className="whitespace-pre-line text-sm font-bold leading-relaxed">
+            {view.outcome.text}
+          </p>
+          {view.outcome.action && (
+            <ActionButton action={view.outcome.action} onDone={onActionDone} />
+          )}
+          <p className="mt-3 border-t border-border/60 pt-2 text-[11px] font-bold text-muted-foreground">
+            {view.outcome.cost > 0
+              ? `Recorded in your marksheet: −${marks(view.outcome.cost)}. ${remaining} left.`
+              : learn
+                ? `Coach tips don't affect your marks. ${remaining} left.`
+                : `${remaining} left.`}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The same hint allowance inside the compact layout's Tips sheet: a request
+ * button and the latest hint beneath it. `onActionDone` closes the sheet when
+ * a hint's action (e.g. "Show me") is used.
+ */
+export function HintPanel({
+  mode,
+  used,
+  total,
+  nextCost,
+  disabled = false,
+  hint,
+  onActionDone,
+}: {
+  mode: OsceMode;
+  used: number;
+  total: number;
+  nextCost: number;
+  disabled?: boolean;
+  /** Owned by the screen, so the latest hint survives closing the sheet. */
+  hint: ReturnType<typeof useHintRequest>;
+  onActionDone: () => void;
+}) {
+  const { view, request } = hint;
+  const { remaining, learn, noun, label, title } = hintCopy(mode, used, total, nextCost);
+  const loading = view?.status === "loading";
+  return (
+    <div className="rounded-[22px] bg-lavender-soft/70 p-4">
+      <HintEyebrow view={view} noun={noun} total={total} />
+      <p className="mt-1.5 text-xs font-bold leading-relaxed text-muted-foreground">{title}</p>
+      {view && (
+        <div className="mt-3 rounded-[18px] bg-card p-3.5 shadow-sm">
+          <HintResult
+            view={view}
+            learn={learn}
+            remaining={remaining}
+            onRetry={() => void request()}
+            onActionDone={onActionDone}
+          />
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={disabled || loading || remaining === 0}
+        onClick={() => void request()}
+        className="clay-button mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 bg-card px-4 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Lightbulb className="size-4" aria-hidden="true" />
+        {remaining > 0
+          ? `${view?.status === "done" ? "Another" : "Get a"} ${noun.toLowerCase()} · ${remaining} left`
+          : label}
+      </button>
+    </div>
   );
 }
 

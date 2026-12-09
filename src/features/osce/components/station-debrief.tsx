@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   CircleHelp,
   CloudOff,
@@ -17,6 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { DrAmbrose, type AmbroseExpression } from "@/features/case-challenge/components/dr-ambrose";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import {
   FORMAT_LABELS,
   PRACTICE_BAND_LABELS,
@@ -26,6 +28,7 @@ import {
 } from "../evaluation.js";
 import type { OsceStationType } from "../schema.js";
 import { OsceTourButton, useOsceTourPage } from "../tour/osce-tour.js";
+import { OsceAppBar } from "./compact-chrome.js";
 import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta.js";
 
 export type AttemptSaveState = "saving" | "saved" | "local_only" | "awaiting_marking";
@@ -89,32 +92,50 @@ export function StationDebrief({
     format: evaluation.format,
     mode: evaluation.mode,
   });
+  const compact = useCompactLayout();
 
   return (
     <main className="osce-shell osce-debrief mx-auto max-w-7xl space-y-5 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <nav
-          aria-label="Breadcrumb"
-          className="flex flex-wrap items-center gap-1 text-xs font-black text-muted-foreground"
-        >
-          <Link to="/osce" className="hover:text-foreground">
-            OSCE
-          </Link>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
-          <Link
-            to="/osce/library/$stationType"
-            params={{ stationType }}
-            className="hover:text-foreground"
+      {compact ? (
+        <OsceAppBar
+          back={
+            <Link
+              to="/osce/library/$stationType"
+              params={{ stationType }}
+              aria-label={`Back to ${meta.label}`}
+              className="osce-icon-button"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </Link>
+          }
+          title="Debrief"
+          end={<OsceTourButton variant="icon" />}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1 text-xs font-black text-muted-foreground"
           >
-            {meta.label}
-          </Link>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
-          <span>{evaluation.title}</span>
-          <ChevronRight className="size-3.5" aria-hidden="true" />
-          <span className="text-foreground">Debrief</span>
-        </nav>
-        <OsceTourButton />
-      </div>
+            <Link to="/osce" className="hover:text-foreground">
+              OSCE
+            </Link>
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <Link
+              to="/osce/library/$stationType"
+              params={{ stationType }}
+              className="hover:text-foreground"
+            >
+              {meta.label}
+            </Link>
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <span>{evaluation.title}</span>
+            <ChevronRight className="size-3.5" aria-hidden="true" />
+            <span className="text-foreground">Debrief</span>
+          </nav>
+          <OsceTourButton />
+        </div>
+      )}
 
       <section
         data-osce-tour="debrief-score"

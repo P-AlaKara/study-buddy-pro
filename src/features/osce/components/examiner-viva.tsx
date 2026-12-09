@@ -1,10 +1,11 @@
 // Screen 6: examiner viva led by Dr. Ambrose. Guided attempts answer
 // structured questions; AI attempts answer in their own words and may get one
 // neutral follow-up probe. Exam and Practice modes never reveal answers here.
-import { useEffect, useState } from "react";
-import { ArrowRight, Check, ClipboardCheck, LoaderCircle, Send } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { ArrowRight, Check, CircleCheck, ClipboardCheck, LoaderCircle, Send } from "lucide-react";
 import { DrAmbrose, type AmbroseExpression } from "@/features/case-challenge/components/dr-ambrose";
 import { Textarea } from "@/components/ui/textarea";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import type { ExaminerAnswer } from "../engine.js";
 import {
   examinerQuestionMarks,
@@ -13,7 +14,8 @@ import {
   type OsceMode,
   type OsceStationType,
 } from "../schema.js";
-import { useOsceTourPage } from "../tour/osce-tour.js";
+import { OsceTourButton, useOsceTourPage } from "../tour/osce-tour.js";
+import { BarButton, LiveStation, LiveTopRow } from "./compact-chrome.js";
 import { FinishButton, StationHeader, StationTimer } from "./station-chrome.js";
 
 const MAX_ANSWER = 1200;
@@ -62,6 +64,8 @@ export function ExaminerViva({
   const [followUp, setFollowUp] = useState<string | null>(null);
   const [followUpDraft, setFollowUpDraft] = useState("");
   const [useOptions, setUseOptions] = useState(answerStyle === "options");
+  const compact = useCompactLayout();
+  const formId = useId();
 
   const reviewingIndex = mode === "learn" && acknowledged < answers.length ? acknowledged : null;
   const index = reviewingIndex ?? answers.length;
@@ -140,6 +144,239 @@ export function ExaminerViva({
       allowFollowUp: vivaSecondsRemaining > 25 || mode === "learn",
     });
     if (probe) setFollowUp(probe);
+  }
+
+  const promptText = useOptions
+    ? question.prompt
+    : question.prompt.replace(/\s*(Select all that apply|Choose one)\.?$/i, "");
+
+  if (compact) {
+    return (
+      <LiveStation
+        label={`${stationTitle}: examiner viva`}
+        top={
+          <>
+            <LiveTopRow
+              timerTourId="viva-timer"
+              extra={<OsceTourButton variant="icon" />}
+              timer={
+                <StationTimer
+                  seconds={vivaSecondsRemaining}
+                  label="Viva time"
+                  relaxed={mode === "learn"}
+                />
+              }
+            />
+            <section
+              data-osce-tour="viva-examiner"
+              className="osce-live-patient osce-keyboard-hide bg-gradient-to-br from-yellow-soft to-lavender-soft"
+            >
+              <div className="flex items-center gap-3">
+                <DrAmbrose
+                  expression={expression}
+                  accessory="clipboard"
+                  className="w-16 shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">
+                    Examiner takes over
+                  </p>
+                  <p className="font-display text-base font-black leading-tight">Dr. Ambrose</p>
+                  <span className="mt-1 inline-flex rounded-full bg-card/80 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                    Viva · within station time
+                  </span>
+                </div>
+              </div>
+              <div className="osce-live-bubble is-plain" aria-live="polite">
+                <p className="text-sm font-bold leading-relaxed">{`“${speech}”`}</p>
+              </div>
+            </section>
+          </>
+        }
+        bar={
+          <>
+            <BarButton tone="soft" onClick={onFinishEarly} disabled={pending}>
+              <CircleCheck className="size-[1.1rem]" aria-hidden="true" /> Finish viva
+            </BarButton>
+            {review ? (
+              <BarButton onClick={() => setAcknowledged((value) => value + 1)}>
+                Continue <ArrowRight className="size-4" aria-hidden="true" />
+              </BarButton>
+            ) : useOptions ? (
+              <BarButton
+                disabled={!selected.length || pending}
+                onClick={() => onAnswerOptions(question.id, selected)}
+              >
+                {pending ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="size-4" aria-hidden="true" />
+                )}
+                {pending ? "Saving" : "Submit answer"}
+              </BarButton>
+            ) : (
+              <BarButton type="submit" form={formId} disabled={pending || !draft.trim()}>
+                {pending ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="size-4" aria-hidden="true" />
+                )}
+                {pending ? "Considering…" : followUp ? "Submit both" : "Submit answer"}
+              </BarButton>
+            )}
+          </>
+        }
+      >
+        <section aria-labelledby="viva-question" className="pb-2">
+          <div data-osce-tour="viva-progress">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                {`Question ${index + 1} of ${questions.length}`}
+              </p>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">
+                {useOptions
+                  ? question.type === "single"
+                    ? "Choose one"
+                    : "Select all that apply"
+                  : "Answer in your own words"}
+              </span>
+            </div>
+            <div className="mt-2 flex gap-1.5" aria-hidden="true">
+              {questions.map((entry, position) => (
+                <span
+                  key={entry.id}
+                  className={`h-1.5 flex-1 rounded-full ${position < index ? "bg-mint" : position === index ? "bg-pink" : "bg-muted"}`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div data-osce-tour="viva-question" className="mt-4 flex items-start gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-lavender-soft">
+              <ClipboardCheck className="size-5" aria-hidden="true" />
+            </span>
+            <h1 id="viva-question" className="text-lg font-black leading-snug">
+              {promptText}
+            </h1>
+          </div>
+
+          <div data-osce-tour="viva-responses">
+            {review ? (
+              <LearnReview
+                question={question}
+                answer={review}
+                onNext={() => setAcknowledged((value) => value + 1)}
+                hideNext
+              />
+            ) : useOptions ? (
+              <div
+                className="mt-4 grid gap-2.5"
+                role={question.type === "single" ? "radiogroup" : "group"}
+                aria-label={question.prompt}
+              >
+                {question.options.map((option) => {
+                  const active = selected.includes(option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role={question.type === "single" ? "radio" : "checkbox"}
+                      aria-checked={active}
+                      disabled={pending}
+                      onClick={() => toggle(option.id)}
+                      className={`flex min-h-12 items-start gap-3 rounded-[20px] border p-3.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink active:scale-[0.99] ${
+                        active
+                          ? "border-pink bg-pink-soft shadow-sm"
+                          : "border-transparent bg-muted"
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 grid size-5 shrink-0 place-items-center ${question.type === "single" ? "rounded-full" : "rounded-md"} ${active ? "bg-pink text-white" : "bg-card shadow-inner"}`}
+                        aria-hidden="true"
+                      >
+                        {active && <Check className="size-3.5" />}
+                      </span>
+                      <span className="text-sm font-bold leading-relaxed">{option.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <form
+                id={formId}
+                className="mt-4 space-y-3"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void submitText();
+                }}
+              >
+                <label className="sr-only" htmlFor="viva-answer">
+                  Your answer
+                </label>
+                <Textarea
+                  id="viva-answer"
+                  value={draft}
+                  maxLength={MAX_ANSWER}
+                  disabled={pending || Boolean(followUp)}
+                  onChange={(event) => setDraft(event.target.value)}
+                  rows={5}
+                  placeholder="Answer as you would speak to the examiner…"
+                  className="min-h-32 rounded-[20px] border-0 bg-muted/70 px-4 py-3 text-base font-semibold leading-relaxed focus-visible:ring-2 focus-visible:ring-pink"
+                />
+                <p className="text-right text-[11px] font-bold tabular-nums text-muted-foreground">
+                  {`${draft.length}/${MAX_ANSWER}`}
+                </p>
+                {followUp && (
+                  <div className="rounded-[20px] bg-lavender-soft p-4">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-violet-800">
+                      Dr. Ambrose asks
+                    </p>
+                    <p className="mt-1 text-sm font-black">{followUp}</p>
+                    <label className="sr-only" htmlFor="viva-follow-up">
+                      Your follow-up answer
+                    </label>
+                    <Textarea
+                      id="viva-follow-up"
+                      value={followUpDraft}
+                      maxLength={MAX_ANSWER}
+                      disabled={pending}
+                      onChange={(event) => setFollowUpDraft(event.target.value)}
+                      rows={4}
+                      placeholder="Your answer…"
+                      className="mt-3 min-h-24 rounded-[16px] border-0 bg-card px-4 py-3 text-base font-semibold focus-visible:ring-2 focus-visible:ring-pink"
+                    />
+                  </div>
+                )}
+              </form>
+            )}
+          </div>
+
+          {error && (
+            <div
+              className="mt-4 rounded-2xl bg-pink-soft p-3 text-sm font-bold text-rose-900"
+              role="alert"
+            >
+              <p>{`${error} Your answer is still here — submit again to retry.`}</p>
+              {!useOptions && (
+                <button
+                  type="button"
+                  onClick={() => setUseOptions(true)}
+                  className="mt-2 min-h-11 rounded-full bg-card px-4 text-xs font-black"
+                >
+                  Answer with structured options instead
+                </button>
+              )}
+            </div>
+          )}
+
+          <p className="mt-5 border-t border-border/60 pt-3 text-xs font-bold text-muted-foreground">
+            {mode === "learn"
+              ? "Teaching points appear after each answer in Learn mode."
+              : "Examiner rationale and marks appear in your debrief."}
+          </p>
+        </section>
+      </LiveStation>
+    );
   }
 
   return (
@@ -378,10 +615,13 @@ function LearnReview({
   question,
   answer,
   onNext,
+  hideNext = false,
 }: {
   question: ExaminerQuestion;
   answer: ExaminerAnswer;
   onNext: () => void;
+  /** Compact layout: Continue lives in the bottom bar. */
+  hideNext?: boolean;
 }) {
   const marks = examinerQuestionMarks(question);
   return (
@@ -413,13 +653,15 @@ function LearnReview({
           <p className="mt-2 text-xs font-semibold text-muted-foreground">{question.explanation}</p>
         )}
       </div>
-      <button
-        type="button"
-        onClick={onNext}
-        className="clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground"
-      >
-        Continue <ArrowRight className="size-4" aria-hidden="true" />
-      </button>
+      {!hideNext && (
+        <button
+          type="button"
+          onClick={onNext}
+          className="clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 font-black text-primary-foreground"
+        >
+          Continue <ArrowRight className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

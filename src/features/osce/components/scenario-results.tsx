@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock3 } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Clock3 } from "lucide-react";
 import { studySpecialtyLabel } from "@/lib/study-specialties";
 import { stationTiming, type AnyOsceStation } from "../catalog";
 import { FORMAT_LABELS } from "../evaluation";
@@ -9,7 +9,7 @@ import { OSCE_DIFFICULTIES, type OsceDifficulty, type OsceMode } from "../schema
 import { useLocalOsceProgress, useOsceAttemptSummaries } from "../use-osce-data";
 import { MODE_COPY, STATION_TYPE_META } from "./station-type-meta";
 
-const DIFFICULTY_LABEL: Record<OsceDifficulty, string> = {
+export const DIFFICULTY_LABEL: Record<OsceDifficulty, string> = {
   beginner: "Beginner",
   intermediate: "Intermediate",
   advanced: "Advanced",
@@ -26,6 +26,8 @@ export function OsceScenarioResults({
   difficulty,
   onDifficultyChange,
   showStationType = false,
+  compactFilters,
+  compactEnd,
 }: {
   id?: string;
   eyebrow?: string;
@@ -40,6 +42,13 @@ export function OsceScenarioResults({
   difficulty: OsceDifficulty | undefined;
   onDifficultyChange: (difficulty?: OsceDifficulty) => void;
   showStationType?: boolean;
+  /**
+   * Phones and tablets (below `lg`): replaces `tabs` and the filter row, e.g.
+   * a specialty picker and a filters button that opens a sheet.
+   */
+  compactFilters?: ReactNode;
+  /** Below `lg`: shown at the end of the results count row. */
+  compactEnd?: ReactNode;
 }) {
   const titleId = useId();
   const local = useLocalOsceProgress();
@@ -53,16 +62,27 @@ export function OsceScenarioResults({
       {eyebrow && (
         <p className="text-[10px] font-black uppercase tracking-[0.18em] text-pink">{eyebrow}</p>
       )}
-      <h2 id={titleId} className={`font-black ${eyebrow ? "mt-1 text-2xl" : "text-xl"}`}>
+      <h2
+        id={titleId}
+        className={`font-black ${eyebrow ? "mt-1 text-2xl" : "text-xl"}${compactFilters ? " max-lg:sr-only" : ""}`}
+      >
         {title}
       </h2>
-      {tabs && <div className="mt-3">{tabs}</div>}
+      {tabs && <div className={compactFilters ? "mt-3 max-lg:hidden" : "mt-3"}>{tabs}</div>}
+      {compactFilters && <div className="lg:hidden">{compactFilters}</div>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm font-bold text-muted-foreground" role="status">
           {visible.length} {specialty ? `${specialty} ` : ""}
           {visible.length === 1 ? "scenario" : "scenarios"}
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        {compactEnd && <div className="lg:hidden">{compactEnd}</div>}
+        <div
+          className={
+            compactFilters
+              ? "flex flex-wrap items-center gap-2 max-lg:hidden"
+              : "flex flex-wrap items-center gap-2"
+          }
+        >
           {filters}
           {(scenarios.length > 0 || difficulty) && (
             <div
@@ -106,12 +126,55 @@ export function OsceScenarioResults({
             best && best.result.bestPercent >= (server?.bestPercent ?? -1)
               ? best.key.split(":")
               : [server?.bestMode, server?.bestFormat];
+          const minutes = Math.round(stationTiming(station).totalSeconds / 60);
+          const meta = STATION_TYPE_META[station.type];
+          const TypeIcon = meta.icon;
           return (
             <li key={station.id} data-osce-tour={position === 0 ? "library-card" : undefined}>
+              {/* Phones and tablets: a compact, fully tappable row. */}
               <Link
                 to="/osce/$stationId"
                 params={{ stationId: station.id }}
-                className="clay-card group grid gap-3 bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-5"
+                className="clay-card flex items-center gap-3 bg-card p-3.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink active:scale-[0.99] lg:hidden"
+              >
+                <span
+                  className={`grid size-12 shrink-0 place-items-center self-start rounded-2xl ${meta.tile}`}
+                  aria-hidden="true"
+                >
+                  <TypeIcon className="size-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-black leading-snug">{station.title}</span>
+                  <span className="mt-0.5 block text-xs font-bold text-muted-foreground">
+                    {`${studySpecialtyLabel(station.scenario.specialty)} · ${DIFFICULTY_LABEL[station.scenario.difficulty]}`}
+                  </span>
+                  <span className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-black">
+                    {showStationType && (
+                      <span className="rounded-full bg-pink-soft px-2.5 py-1">{meta.label}</span>
+                    )}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1">
+                      <Clock3 className="size-3" aria-hidden="true" />
+                      {` ${minutes} min`}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-mint-soft px-2.5 py-1 text-emerald-800">
+                      <Check className="size-3" aria-hidden="true" /> Viva included
+                    </span>
+                  </span>
+                  {attempts > 0 && (
+                    <span className="mt-1.5 block text-[11px] font-black text-muted-foreground">
+                      {`Best ${bestPercent}%${bestMode ? ` · ${MODE_COPY[bestMode as OsceMode]?.label ?? ""}` : ""}${bestFormat && bestFormat !== "legacy" ? ` · ${FORMAT_LABELS[bestFormat as keyof typeof FORMAT_LABELS] ?? ""}` : ""} · ${attempts} attempt${attempts === 1 ? "" : "s"}`}
+                    </span>
+                  )}
+                </span>
+                <ChevronRight
+                  className="size-5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                to="/osce/$stationId"
+                params={{ stationId: station.id }}
+                className="clay-card group grid gap-3 bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:p-5 max-lg:hidden"
               >
                 <div className="min-w-0">
                   <h3 className="text-base font-black">{station.title}</h3>

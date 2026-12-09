@@ -26,7 +26,8 @@ debrief). An in-progress attempt is kept in `sessionStorage` (`run-storage.ts`) 
 ## Hints (`hints.ts`)
 
 Practice mode: up to three hints per attempt (Learn: three free coach tips; Exam: none), via one
-`HintButton` in the station header with a small popover. A hint is only recorded when one is given.
+`HintButton` in the station header with a small popover (on phones, in the Tips sheet). A hint is only
+recorded when one is given.
 
 - Conversation: `conversationHint` suggests the next useful card — a pending patient question, an
   open cue, then the model consultation order — skipping anything done or already hinted (the card
@@ -51,6 +52,37 @@ highlighted control clickable and advance when the page changes; "interactive" s
 - Every runner clock checks `useOsceTourClockPaused()`, so reading, task, voice and viva time stop
   while the tour is open on a timed page. Starting the tour by hand during an Exam-mode station
   shows a notice instead (opening it would pause the clock).
+
+## Phones and tablets (compact layout)
+
+Below `lg` (64rem) the OSCE screens use a native-app layout; desktop JSX is unchanged. The hub and
+library are server-rendered, so they switch with CSS (`lg:hidden` / `max-lg:hidden`). The station
+stages are client-only and branch in JS with `useCompactLayout()` (`src/hooks/use-compact-layout.ts`,
+called after every other hook). Styles live in the "OSCE on phones and tablets" block of `styles.css`.
+
+- **Live stations** (consultation room, task room, voice room, viva) render inside `LiveStation`
+  (`compact-chrome.tsx`), a fixed full-viewport shell. The top row holds the Quit pill and the station
+  timer; it replaces the Door → Station → Viva stepper. Beneath it, `StationTools` tiles each open a
+  `BottomSheet` (`src/components/bottom-sheet.tsx`):
+  - Conversation: Checklist · Notes · History · Tips.
+  - Task: Checklist · Notes · Materials · Tips.
+  - Voice: Task · Notes · History · Tips.
+
+  The patient card stays pinned while the prompt cards scroll under it. Guided categories sit in one
+  horizontal chip row. The bottom bar puts Finish task on the left and Send (typing formats only) on
+  the right.
+
+- **Tips sheet** (`TipsSheetContent` in `room-parts.tsx`) holds the hint (`HintPanel`, sharing
+  `useHintRequest` with the desktop `HintButton`), mode and format details, the station rules and the
+  Tour button.
+- **Keyboard**: `useVisualViewportBox` sizes the shell to the visual viewport and sets `data-keyboard`
+  while the keyboard is open, which hides the tools and condenses the patient card. Landscape phones
+  fall back to normal page scroll with a sticky bar.
+- **Other stages** (setup, voice check, door, debrief) use `OsceAppBar` and a fixed `OsceActionBar`
+  for the primary action.
+- The floating Feedback button is hidden below `lg` on every `/osce` page.
+- Tour anchors may be duplicated between the desktop and compact trees, because the tour skips
+  hidden anchors. Add `station-hint` only where `tour-steps.ts` has that step.
 
 ## Content
 

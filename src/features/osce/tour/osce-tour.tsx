@@ -242,11 +242,24 @@ export function OsceTourButton({
   variant = "pill",
   className = "",
 }: {
-  variant?: "pill" | "compact" | "hero";
+  /** `icon`: the round 44px button in the compact (below `lg`) app bars. */
+  variant?: "pill" | "compact" | "hero" | "icon";
   className?: string;
 }) {
   const context = useContext(OsceTourContext);
   if (!context) return null;
+  if (variant === "icon") {
+    return (
+      <button
+        type="button"
+        onClick={context.start}
+        aria-label="Take a tour"
+        className={`osce-icon-button ${className}`}
+      >
+        <Compass className="size-5" aria-hidden="true" />
+      </button>
+    );
+  }
   if (variant === "compact") {
     return (
       <button

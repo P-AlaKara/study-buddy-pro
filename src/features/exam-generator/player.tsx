@@ -24,8 +24,9 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { logProblem } from "@/lib/log-problem";
-import { Bar, Chip, ExamMobileHeader, ExamSheet, MobileActionBar } from "./ui";
-import { useCompactLayout } from "./use-compact-layout";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
+import { Bar, Chip, ExamMobileHeader, MobileActionBar } from "./ui";
 import {
   addExamQuestionToDeck,
   listExamDecks,
@@ -710,7 +711,7 @@ function CompactExam({
         }}
         onSubmit={onSubmit}
       />
-      <ExamSheet
+      <BottomSheet
         open={deckOpen}
         onOpenChange={setDeckOpen}
         title="Add to flashcards"
@@ -736,7 +737,7 @@ function CompactExam({
             );
           }}
         />
-      </ExamSheet>
+      </BottomSheet>
     </div>
   );
 }
@@ -768,7 +769,7 @@ function NavigatorSheet({
 }) {
   const flaggedCount = questions.filter((q) => answers[q.id]?.flagged).length;
   return (
-    <ExamSheet
+    <BottomSheet
       open={open}
       onOpenChange={onOpenChange}
       title="Questions"
@@ -822,7 +823,7 @@ function NavigatorSheet({
       >
         {submitting ? <Loader2 className="animate-spin" /> : null} Submit exam
       </Button>
-    </ExamSheet>
+    </BottomSheet>
   );
 }
 

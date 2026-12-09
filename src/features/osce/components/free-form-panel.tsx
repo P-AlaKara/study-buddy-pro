@@ -13,6 +13,7 @@ export function FreeFormPanel({
   onRetry,
   onEdit,
   compact = false,
+  liveFormId,
 }: {
   value: string;
   pending: boolean;
@@ -22,15 +23,21 @@ export function FreeFormPanel({
   onRetry: () => void;
   onEdit: () => void;
   compact?: boolean;
+  /**
+   * Compact live-station layout: the field fills the space it's given and the
+   * Send button lives in the bottom action bar (`<button form={liveFormId}>`).
+   */
+  liveFormId?: string;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const live = liveFormId !== undefined;
 
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    if (!textarea || live) return;
     textarea.style.height = "0px";
     textarea.style.height = `${Math.min(textarea.scrollHeight, 176)}px`;
-  }, [value]);
+  }, [live, value]);
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -39,10 +46,19 @@ export function FreeFormPanel({
 
   return (
     <form
+      id={liveFormId}
       onSubmit={submit}
-      className={compact ? "space-y-3" : "clay-card space-y-3 bg-card p-4 md:p-5"}
+      className={
+        live
+          ? "osce-free-form-live"
+          : compact
+            ? "space-y-3"
+            : "clay-card space-y-3 bg-card p-4 md:p-5"
+      }
     >
-      <div className="rounded-[22px] border border-white/80 bg-pink-soft/55 p-3 shadow-inner">
+      <div
+        className={`rounded-[22px] border border-white/80 bg-pink-soft/55 p-3 shadow-inner ${live ? "osce-free-form-field" : ""}`}
+      >
         <Textarea
           ref={textareaRef}
           value={value}
@@ -58,10 +74,17 @@ export function FreeFormPanel({
           }}
           placeholder="Ask the patient a question or explain what you would do..."
           aria-describedby="osce-free-form-help osce-free-form-count"
-          className="max-h-44 min-h-28 resize-none border-0 bg-card/90 px-4 py-3 text-sm font-semibold leading-relaxed shadow-sm focus-visible:ring-2 focus-visible:ring-pink"
+          enterKeyHint={live ? "send" : undefined}
+          className={
+            live
+              ? "min-h-24 flex-1 resize-none border-0 bg-card/90 px-4 py-3 text-base font-semibold leading-relaxed shadow-sm focus-visible:ring-2 focus-visible:ring-pink"
+              : "max-h-44 min-h-28 resize-none border-0 bg-card/90 px-4 py-3 text-sm font-semibold leading-relaxed shadow-sm focus-visible:ring-2 focus-visible:ring-pink"
+          }
         />
         <div className="mt-2 flex items-center justify-between gap-3 px-1 text-[10px] font-bold text-muted-foreground">
-          <span id="osce-free-form-help">Enter to send · Shift+Enter for a new line</span>
+          <span id="osce-free-form-help" className={live ? "sr-only" : undefined}>
+            Enter to send · Shift+Enter for a new line
+          </span>
           <span id="osce-free-form-count" className="tabular-nums">
             {value.length}/{MAX_INPUT_LENGTH}
           </span>
@@ -90,7 +113,7 @@ export function FreeFormPanel({
         </div>
       )}
 
-      <div className="flex justify-end">
+      <div className={live ? "hidden" : "flex justify-end"}>
         <button
           type="submit"
           disabled={pending || !value.trim() || Boolean(error)}

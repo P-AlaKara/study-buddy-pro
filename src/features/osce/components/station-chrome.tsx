@@ -6,6 +6,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import {
   ArrowRight,
   Check,
+  ChevronLeft,
   Clock3,
   LogOut,
   Mic,
@@ -41,24 +42,52 @@ export const StationControlsProvider = StationControlsContext.Provider;
 /**
  * Quit Station: visible but quiet, and always confirmed. The runner discards
  * the attempt, ends any voice connection and returns to station selection.
+ * Below `lg` it is the "Quit" pill at the top of a live station (`pill`), or
+ * the app bar's back arrow before the station starts (`back`); both ask first.
  */
-export function QuitStationButton() {
+export function QuitStationButton({
+  variant = "default",
+}: {
+  variant?: "default" | "pill" | "back";
+}) {
   const controls = useContext(StationControlsContext);
   const [open, setOpen] = useState(false);
   if (!controls) return null;
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        data-osce-tour="station-quit"
-        aria-label="Quit station"
-        title="Quit station"
-        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-black text-muted-foreground transition-colors hover:bg-pink-soft hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink"
-      >
-        <LogOut className="size-4" aria-hidden="true" />
-        <span className="hidden sm:inline">Quit</span>
-      </button>
+      {variant === "pill" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          data-osce-tour="station-quit"
+          className="osce-quit-pill"
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          Quit
+        </button>
+      ) : variant === "back" ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          data-osce-tour="station-quit"
+          aria-label="Quit station"
+          className="osce-icon-button"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          data-osce-tour="station-quit"
+          aria-label="Quit station"
+          title="Quit station"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-xs font-black text-muted-foreground transition-colors hover:bg-pink-soft hover:text-rose-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink"
+        >
+          <LogOut className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Quit</span>
+        </button>
+      )}
       <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-md rounded-[28px] border-0 bg-card p-6 shadow-2xl sm:rounded-[28px]">
         <AlertDialogHeader>
           <AlertDialogTitle className="font-display text-xl font-black">
@@ -303,8 +332,51 @@ export interface ProgressItem {
   done: boolean;
 }
 
-export function ProgressChecklist({ items, caption }: { items: ProgressItem[]; caption: string }) {
+export function ProgressChecklist({
+  items,
+  caption,
+  bare = false,
+}: {
+  items: ProgressItem[];
+  caption: string;
+  /** Inside a bottom sheet, which supplies its own card and title. */
+  bare?: boolean;
+}) {
   const done = items.filter((entry) => entry.done).length;
+  if (bare) {
+    return (
+      <div className="mt-4">
+        <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div
+            className="progress-gradient h-full rounded-full transition-[width] duration-500"
+            style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }}
+          />
+        </div>
+        <p className="mt-2 text-xs font-bold text-muted-foreground">
+          {done} of {items.length} {caption}
+        </p>
+        <ul className="mt-3 space-y-2">
+          {items.map((entry) => (
+            <li
+              key={entry.id}
+              className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-sm font-bold ${entry.done ? "bg-mint-soft/70" : "bg-muted/60"}`}
+            >
+              <span
+                className={`grid size-5 shrink-0 place-items-center rounded-full ${entry.done ? "bg-mint text-white" : "border border-border bg-background"}`}
+                aria-hidden="true"
+              >
+                {entry.done && <Check className="size-3" />}
+              </span>
+              <span className={entry.done ? "text-foreground" : "text-muted-foreground"}>
+                {entry.label}
+              </span>
+              <span className="sr-only">{entry.done ? "touched" : "not yet touched"}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <section className="clay-card bg-card p-4" aria-labelledby="station-progress-title">
       <p className="text-[10px] font-black uppercase tracking-[0.16em] text-pink">Your station</p>
@@ -349,7 +421,14 @@ function readNotes(key: string): string {
 }
 
 /** Private scratch notes for the current attempt (never sent or marked). */
-export function ScratchNotes({ storageKey }: { storageKey: string }) {
+export function ScratchNotes({
+  storageKey,
+  bare = false,
+}: {
+  storageKey: string;
+  /** Inside a bottom sheet, which supplies its own card and title. */
+  bare?: boolean;
+}) {
   const [value, setValue] = useState("");
   useEffect(() => setValue(readNotes(storageKey)), [storageKey]);
   useEffect(() => {
@@ -362,6 +441,27 @@ export function ScratchNotes({ storageKey }: { storageKey: string }) {
     }, 300);
     return () => clearTimeout(timer);
   }, [storageKey, value]);
+  if (bare) {
+    return (
+      <div className="mt-4">
+        <label htmlFor={`notes-${storageKey}`} className="sr-only">
+          Scratch notes
+        </label>
+        <textarea
+          id={`notes-${storageKey}`}
+          value={value}
+          onChange={(event) => setValue(event.target.value.slice(0, 4000))}
+          placeholder="Write private notes here…"
+          rows={7}
+          className="w-full resize-none rounded-[20px] border-0 bg-yellow-soft p-4 text-base font-semibold leading-relaxed shadow-inner placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow"
+        />
+        <p className="mt-2 flex justify-between gap-3 text-xs font-bold text-muted-foreground">
+          <span>Private to you. Notes are never marked.</span>
+          <span className="tabular-nums">{value.length}/4000</span>
+        </p>
+      </div>
+    );
+  }
   return (
     <section className="clay-card bg-card p-4">
       <label htmlFor={`notes-${storageKey}`} className="flex items-center gap-2 text-sm font-black">
@@ -386,10 +486,13 @@ export function StationRules({
   mode,
   taskSeconds,
   vivaSeconds,
+  bare = false,
 }: {
   mode: OsceMode;
   taskSeconds: number;
   vivaSeconds: number;
+  /** Inside the Tips sheet: a lighter panel without the card. */
+  bare?: boolean;
 }) {
   const rules = [
     `Task + viva = ${Math.round((taskSeconds + vivaSeconds) / 60)} minutes`,
@@ -401,7 +504,7 @@ export function StationRules({
         : "No hints; feedback after the station",
   ];
   return (
-    <section className="clay-card bg-card p-4">
+    <section className={bare ? "rounded-[22px] bg-muted/60 p-4" : "clay-card bg-card p-4"}>
       <h2 className="flex items-center gap-2 text-sm font-black">
         <ShieldCheck className="size-4 text-mint" aria-hidden="true" /> Station rules
       </h2>

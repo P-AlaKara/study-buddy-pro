@@ -16,15 +16,16 @@ const PROMPT_SEEN_KEY = "jua-feedback-prompt-seen";
 const OPEN_FEEDBACK_EVENT = "jua:open-feedback";
 // How long someone should be actively using the app before we gently ask.
 const PROMPT_AFTER_SECONDS = 150;
-// On phones and tablets the Exam Generator is a focused, full-screen flow with
-// its own bottom action bar, so the floating nudge stays out of it (and the
-// time spent there doesn't count towards showing it).
+// On phones and tablets the Exam Generator and OSCE stations are focused,
+// full-screen flows with their own bottom action bars, so the floating nudge
+// stays out of them (and the time spent there doesn't count towards it).
 const COMPACT_QUERY = "(max-width: 63.99rem)";
-const isExamPath = (path: string) => path === "/exams" || path.startsWith("/exams/");
+const isFocusedPath = (path: string) =>
+  path === "/exams" || path.startsWith("/exams/") || path === "/osce" || path.startsWith("/osce/");
 
 const emptyForm = { liked: "", improve: "", wanted: "" };
 
-export function FeedbackButton() {
+export function FeedbackButton({ className = "" }: { className?: string }) {
   return (
     <TooltipProvider delayDuration={300}>
       <Tooltip>
@@ -34,7 +35,7 @@ export function FeedbackButton() {
             onClick={() => window.dispatchEvent(new Event(OPEN_FEEDBACK_EVENT))}
             aria-label="Give feedback"
             aria-haspopup="dialog"
-            className="clay-button flex size-11 shrink-0 items-center justify-center bg-card sm:size-10"
+            className={`clay-button flex size-11 shrink-0 items-center justify-center bg-card sm:size-10 ${className}`}
           >
             <MessageSquarePlus size={18} aria-hidden="true" />
           </button>
@@ -56,9 +57,9 @@ export function FeedbackWidget() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const activeSeconds = useRef(0);
-  const onExams = useRouterState({ select: (s) => isExamPath(s.location.pathname) });
-  const onExamsRef = useRef(onExams);
-  onExamsRef.current = onExams;
+  const onFocusedFlow = useRouterState({ select: (s) => isFocusedPath(s.location.pathname) });
+  const onFocusedFlowRef = useRef(onFocusedFlow);
+  onFocusedFlowRef.current = onFocusedFlow;
 
   // Gentle, one-time nudge after a few minutes of active use.
   useEffect(() => {
@@ -71,7 +72,7 @@ export function FeedbackWidget() {
     }
     const tick = () => {
       if (document.visibilityState !== "visible") return;
-      if (onExamsRef.current && window.matchMedia(COMPACT_QUERY).matches) return;
+      if (onFocusedFlowRef.current && window.matchMedia(COMPACT_QUERY).matches) return;
       activeSeconds.current += 1;
       if (activeSeconds.current >= PROMPT_AFTER_SECONDS) {
         window.clearInterval(timer);
@@ -154,7 +155,7 @@ export function FeedbackWidget() {
         <div
           role="dialog"
           aria-label="Quick check-in"
-          className={`mobile-sheet sheet-scrim fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-[22px] bg-card p-4 shadow-xl sm:inset-x-auto sm:right-6 sm:w-[22rem] lg:bottom-6 ${onExams ? "max-lg:hidden" : ""}`}
+          className={`mobile-sheet sheet-scrim fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 rounded-[22px] bg-card p-4 shadow-xl sm:inset-x-auto sm:right-6 sm:w-[22rem] lg:bottom-6 ${onFocusedFlow ? "max-lg:hidden" : ""}`}
         >
           <button
             type="button"

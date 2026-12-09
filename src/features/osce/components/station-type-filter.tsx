@@ -64,3 +64,47 @@ export function OsceStationTypeFilter({
     </DropdownMenu>
   );
 }
+
+/** The same choices as a list, for the compact (below `lg`) filters sheet. */
+export function OsceStationTypeList({
+  scenarios,
+  current,
+}: {
+  scenarios: readonly AnyOsceStation[];
+  current: OsceStationType;
+}) {
+  if (!scenarios.length) return null;
+  const types = STATION_TYPE_ORDER.map((type) => ({
+    type,
+    count: scenarios.filter((station) => station.type === type).length,
+  })).filter(({ type, count }) => count > 0 || type === current);
+  return (
+    <ul className="space-y-1.5">
+      {types.map(({ type, count }) => {
+        const meta = STATION_TYPE_META[type];
+        const Icon = meta.icon;
+        const selected = type === current;
+        return (
+          <li key={type}>
+            <Link
+              to="/osce/library/$stationType"
+              params={{ stationType: type }}
+              aria-current={selected ? "page" : undefined}
+              className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 text-sm ${selected ? "bg-pink-soft font-black" : "bg-muted/60 font-bold"}`}
+            >
+              <span
+                className={`grid size-8 shrink-0 place-items-center rounded-xl ${meta.tile}`}
+                aria-hidden="true"
+              >
+                <Icon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1">{meta.label}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+              {selected && <Check className="size-4 shrink-0" aria-hidden="true" />}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

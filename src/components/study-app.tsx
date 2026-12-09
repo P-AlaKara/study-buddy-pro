@@ -95,6 +95,7 @@ export const useActingStudent = () => useContext(StudentContext);
 export function StudyApp({
   view,
   focused = false,
+  hideCompactFeedback = false,
   children,
 }: {
   view: View;
@@ -103,6 +104,8 @@ export function StudyApp({
    * is hidden and the page draws its own app bar. Desktop keeps the header.
    */
   focused?: boolean;
+  /** Below `lg`, leave the feedback button out of the header (OSCE). */
+  hideCompactFeedback?: boolean;
   children?: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -207,7 +210,7 @@ export function StudyApp({
             >
               <Medal size={18} />
             </Link>
-            <FeedbackButton />
+            <FeedbackButton className={hideCompactFeedback ? "max-lg:hidden" : ""} />
             <div className="relative min-w-0">
               <Button
                 variant="secondary"

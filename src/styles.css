@@ -495,14 +495,14 @@
 }
 
 /* Bottom sheets (vaul): clay surface, handle, room for the home indicator. */
-.exam-sheet-overlay {
+.bottom-sheet-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
   background: oklch(0.29 0.035 274 / 32%);
   backdrop-filter: blur(3px);
 }
-.exam-sheet {
+.bottom-sheet {
   position: fixed;
   right: 0;
   bottom: 0;
@@ -518,7 +518,7 @@
   box-shadow: 0 -18px 40px -24px oklch(0.29 0.035 274 / 45%);
   outline: none;
 }
-.exam-sheet-handle {
+.bottom-sheet-handle {
   width: 2.6rem;
   height: 0.3rem;
   flex: none;
@@ -526,7 +526,7 @@
   border-radius: 999px;
   background: var(--border);
 }
-.exam-sheet-body {
+.bottom-sheet-body {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0.75rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
@@ -3339,6 +3339,462 @@ body:has(.case-immersive) {
   }
   95% {
     transform: rotate(5deg);
+  }
+}
+/* ---------------------------------------------------------------------------
+   OSCE on phones and tablets (below lg). Sub-screens swap the site header for
+   an app bar (.osce-app-bar) and put primary actions in a bottom bar
+   (.osce-action-bar). A live station (.osce-live) fills the visible viewport:
+   Quit + timer, tools and the patient stay fixed at the top, the interaction
+   scrolls, and Finish / Send sit at the bottom, above the keyboard. Every rule
+   is inside the max-width query or on a class only the compact layout
+   renders, so desktop is untouched.
+   --------------------------------------------------------------------------- */
+.osce-app-bar,
+.osce-action-bar,
+.osce-action-spacer {
+  display: none;
+}
+/* Round 44px icon buttons (back, tour) in the compact app bars. */
+.osce-icon-button {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow:
+    0 6px 12px -6px oklch(0.42 0.065 280 / 26%),
+    inset 0 2px 1px oklch(1 0 0 / 60%);
+  transition: transform 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.osce-icon-button:active {
+  transform: scale(0.95);
+}
+.osce-icon-button:focus-visible,
+.osce-quit-pill:focus-visible,
+.osce-tool:focus-visible,
+.osce-bar-button:focus-visible,
+.osce-segmented button:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 2px;
+}
+/* "Quit" at the top left of a live station: soft, but clearly a way out. */
+.osce-quit-pill {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: var(--pink-soft);
+  color: oklch(0.45 0.16 10);
+  font-size: 0.875rem;
+  font-weight: 900;
+  box-shadow: inset 0 2px 1px oklch(1 0 0 / 55%);
+  transition: transform 0.14s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.osce-quit-pill:active {
+  transform: scale(0.96);
+}
+@media (max-width: 63.99rem) {
+  /* One readable column on tablets; phones use the full width. */
+  .osce-focus {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .osce-app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: minmax(2.75rem, auto) minmax(0, 1fr) minmax(2.75rem, auto);
+    align-items: center;
+    gap: 0.5rem;
+    /* Full-bleed background, contents aligned with the page column. */
+    margin: 0 calc((100% - 100vw) / 2) 0.75rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) calc((100vw - 100%) / 2) 0.6rem;
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  .osce-app-bar-title {
+    overflow: hidden;
+    font-family: var(--font-display, inherit);
+    font-size: 1.05rem;
+    font-weight: 900;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .osce-action-spacer {
+    display: block;
+    height: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+  .osce-action-bar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: block;
+    padding: 1.1rem max(1rem, env(safe-area-inset-right)) max(0.85rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+    background: linear-gradient(
+      to top,
+      var(--background) 62%,
+      color-mix(in oklab, var(--background) 0%, transparent)
+    );
+    pointer-events: none;
+  }
+  .osce-action-bar-inner {
+    display: flex;
+    gap: 0.6rem;
+    max-width: 38rem;
+    margin-inline: auto;
+    pointer-events: auto;
+  }
+  .osce-action-bar-inner > * {
+    min-height: 3rem;
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  /* Live station shell, sized to the visual viewport (see LiveStation). */
+  .osce-live {
+    position: fixed;
+    top: var(--vv-top, 0px);
+    right: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    height: var(--vv-height, 100dvh);
+    flex-direction: column;
+    background: var(--background);
+  }
+  .osce-live-top,
+  .osce-live-scroll,
+  .osce-live-bar {
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+  .osce-live-top {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: max(0.6rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.6rem
+      max(1rem, env(safe-area-inset-left));
+  }
+  .osce-live-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.15rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
+    /* Soft edge where cards slide under the fixed top. */
+    mask-image: linear-gradient(to bottom, transparent 0, #000 0.6rem);
+  }
+  .osce-live-bar {
+    display: flex;
+    flex: none;
+    gap: 0.6rem;
+    padding: 0.6rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+  }
+  .osce-live-toprow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .osce-live-toprow [role="timer"] {
+    min-height: 2.75rem;
+    border-radius: 999px;
+    padding-inline: 1rem;
+  }
+
+  /* Checklist · Notes · History · Tips */
+  .osce-tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .osce-tool {
+    position: relative;
+    display: flex;
+    min-height: 3.6rem;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    border-radius: 18px;
+    background: var(--card);
+    color: var(--foreground);
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow:
+      0 8px 16px -12px oklch(0.43 0.035 280 / 30%),
+      inset 0 2px 1px oklch(1 0 0 / 85%);
+    transition: transform 0.14s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .osce-tool:active {
+    transform: scale(0.96);
+  }
+  .osce-tool-badge {
+    position: absolute;
+    top: 0.3rem;
+    right: 0.4rem;
+    display: grid;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    place-items: center;
+    padding: 0 0.3rem;
+    border-radius: 999px;
+    background: var(--mint-soft);
+    color: oklch(0.42 0.1 160);
+    font-size: 10px;
+    font-weight: 900;
+  }
+
+  /* Patient card: avatar, who they are, and their latest reply. */
+  .osce-live-patient {
+    padding: 0.7rem;
+    border-radius: 24px;
+    background-color: var(--card);
+    box-shadow:
+      0 10px 22px -14px oklch(0.43 0.035 280 / 22%),
+      inset 0 2px 1px oklch(1 0 0 / 85%);
+  }
+  .osce-live-patient-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .osce-live-avatar {
+    width: 4.75rem;
+    flex: none;
+    overflow: hidden;
+    padding-top: 0.25rem;
+    border-radius: 20px;
+    background: linear-gradient(160deg, var(--blue-soft), var(--lavender-soft));
+  }
+  .osce-live-station-chip {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 12px;
+    background: var(--pink-soft);
+    color: oklch(0.42 0.13 10);
+    font-size: 11px;
+    font-weight: 900;
+  }
+  .osce-live-bubble {
+    max-height: 7.25rem;
+    overflow-y: auto;
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid rgb(255 255 255 / 0.85);
+    border-radius: 18px;
+    background: color-mix(in oklab, var(--mint-soft) 55%, var(--card));
+    overscroll-behavior: contain;
+  }
+  .osce-live-bubble.is-plain {
+    background: var(--card);
+  }
+  .osce-live-examiner {
+    display: flex;
+    max-height: 6rem;
+    align-items: flex-start;
+    gap: 0.6rem;
+    overflow-y: auto;
+    margin-top: 0.5rem;
+    padding: 0.45rem 0.75rem 0.45rem 0.5rem;
+    border-radius: 18px;
+    background: var(--yellow-soft);
+  }
+
+  .osce-live-panel-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .osce-live-panel-title {
+    font-size: 1rem;
+    font-weight: 900;
+  }
+  /* "Type freely | Guided prompts" */
+  .osce-segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.25rem;
+    border-radius: 999px;
+    background: var(--muted);
+    box-shadow: inset 0 2px 5px oklch(0.43 0.035 280 / 10%);
+  }
+  .osce-segmented.is-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .osce-segmented.is-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .osce-segmented button {
+    min-height: 2.5rem;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 0.8rem;
+    font-weight: 900;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+  .osce-segmented button[aria-pressed="true"],
+  .osce-segmented button[aria-checked="true"] {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: 0 4px 10px -6px oklch(0.29 0.035 274 / 60%);
+  }
+  .osce-segmented button:disabled {
+    opacity: 0.5;
+  }
+  /* One horizontally scrolling row of section chips, edge to edge. */
+  .osce-chip-row {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    margin-inline: calc(-1 * max(1rem, env(safe-area-inset-left)));
+    padding: 0.1rem max(1rem, env(safe-area-inset-left)) 0.2rem;
+    scroll-padding-inline: 1rem;
+    scrollbar-width: none;
+  }
+  .osce-chip-row::-webkit-scrollbar {
+    display: none;
+  }
+  .osce-chip-row > button {
+    min-height: 2.5rem;
+    white-space: nowrap;
+  }
+
+  /* Free-form: the field fills the space between the top and the bar. */
+  .osce-live-typing .osce-live-scroll {
+    display: flex;
+    flex-direction: column;
+  }
+  .osce-live-typing .osce-live-interaction {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+  .osce-free-form-live {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .osce-free-form-field {
+    display: flex;
+    min-height: 8.5rem;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  /* Bottom bar buttons: Finish task on the left, Send / Next on the right. */
+  .osce-bar-button {
+    display: inline-flex;
+    min-height: 3rem;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0 1rem;
+    font-size: 0.9rem;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .osce-bar-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    box-shadow: none;
+  }
+
+  /* While the keyboard is up, the top condenses to the patient's reply. */
+  .osce-live[data-keyboard] :is(.osce-tools, .osce-live-panel-head, .osce-live-avatar) {
+    display: none;
+  }
+  .osce-live[data-keyboard] :is(.osce-live-station-chip, .osce-keyboard-hide) {
+    display: none;
+  }
+  .osce-live[data-keyboard] .osce-live-bubble {
+    max-height: 4.5rem;
+  }
+  .osce-live[data-keyboard] .osce-live-bar {
+    padding-bottom: 0.6rem;
+  }
+}
+/* Short phones: a smaller patient card leaves room for the prompts. */
+@media (max-width: 63.99rem) and (max-height: 44rem) {
+  .osce-live-avatar {
+    width: 3.75rem;
+  }
+  .osce-live-bubble {
+    max-height: 5rem;
+  }
+  .osce-live-examiner {
+    max-height: 3.9rem;
+  }
+  .osce-live-panel-title {
+    display: none;
+  }
+  .osce-tool {
+    min-height: 3.1rem;
+  }
+}
+/* Phones held sideways: too short for a fixed top, so the station scrolls as
+   one page and the action bar sticks to the bottom. */
+@media (max-width: 63.99rem) and (max-height: 30rem) {
+  .osce-app-bar {
+    position: static;
+  }
+  .osce-live {
+    position: static;
+    height: auto;
+    min-height: 100dvh;
+  }
+  .osce-live-scroll {
+    overflow: visible;
+    mask-image: none;
+  }
+  .osce-live-bar {
+    position: sticky;
+    bottom: 0;
+    padding-top: 0.6rem;
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to top,
+      var(--background) 70%,
+      color-mix(in oklab, var(--background) 0%, transparent)
+    );
+  }
+  .osce-action-spacer {
+    height: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+  .osce-action-bar {
+    padding-top: 0.6rem;
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .osce-icon-button,
+  .osce-quit-pill,
+  .osce-tool {
+    transition: none;
   }
 }
 

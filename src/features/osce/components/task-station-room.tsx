@@ -1,10 +1,23 @@
 // Active Data Interpretation, Clinical Reasoning and Handover stations: the
 // clinical material is the focus, with structured task sections beneath.
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Lightbulb, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  CircleCheck,
+  ClipboardCheck,
+  ClipboardList,
+  FileStack,
+  Lightbulb,
+  NotebookPen,
+  X,
+} from "lucide-react";
 import { DrAmbrose } from "@/features/case-challenge/components/dr-ambrose";
 import { PatientAvatar } from "@/features/case-challenge/components/patient-avatar";
 import { Textarea } from "@/components/ui/textarea";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import type { OsceMode } from "../schema.js";
 import {
   guidedItemFraction,
@@ -15,8 +28,10 @@ import {
 } from "../task-engine.js";
 import type { OsceTaskStation, TaskRubricItem } from "../task-schema.js";
 import { useOsceTourPage } from "../tour/osce-tour.js";
-import { HintButton, type HintOutcome } from "./hint-button.js";
+import { BarButton, LiveStation, LiveTopRow, StationTools } from "./compact-chrome.js";
+import { HintButton, HintPanel, useHintRequest, type HintOutcome } from "./hint-button.js";
 import { MaterialsPanel } from "./materials-panel.js";
+import { TipsSheetContent } from "./room-parts.js";
 import {
   FinishButton,
   MeetExaminerBar,
@@ -90,6 +105,27 @@ export function TaskStationRoom({
   }, [drafts, onSaveText, state.freeText]);
 
   const finish = () => onFinish(drafts);
+  const compact = useCompactLayout();
+
+  if (compact) {
+    return (
+      <CompactTaskRoom
+        station={station}
+        state={state}
+        mode={mode}
+        sectionId={section.id}
+        touched={touched}
+        drafts={drafts}
+        onDraftChange={(sectionId, text) =>
+          setDrafts((current) => ({ ...current, [sectionId]: text }))
+        }
+        onOpenSection={onOpenSection}
+        onAnswer={onAnswer}
+        onHint={() => onHint(drafts)}
+        onFinish={finish}
+      />
+    );
+  }
 
   return (
     <main className="osce-shell osce-room mx-auto max-w-7xl pb-8">
@@ -181,27 +217,7 @@ export function TaskStationRoom({
             <h2 id="workspace-title" className="text-base font-black md:text-lg">
               {station.workspaceTitle}
             </h2>
-            {station.summary && (
-              <div className="mt-3 rounded-[20px] bg-blue-soft/60 p-3.5">
-                <p className="text-xs font-black">{station.summary.title}</p>
-                <p className="mt-1 text-xs font-semibold leading-relaxed text-foreground/80">
-                  {station.summary.body}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {station.summary.chips.map((chip) => (
-                    <span
-                      key={chip}
-                      className="rounded-full bg-card px-2.5 py-1 text-[10px] font-black shadow-sm"
-                    >
-                      {chip}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-            <div className="mt-4">
-              <MaterialsPanel materials={station.materials} />
-            </div>
+            <Workspace station={station} />
           </section>
 
           <section
@@ -350,16 +366,334 @@ export function TaskStationRoom({
   );
 }
 
+/** The workspace summary and clinical material (desktop card / compact sheet). */
+function Workspace({ station }: { station: OsceTaskStation }) {
+  return (
+    <>
+      {station.summary && (
+        <div className="mt-3 rounded-[20px] bg-blue-soft/60 p-3.5">
+          <p className="text-xs font-black">{station.summary.title}</p>
+          <p className="mt-1 text-xs font-semibold leading-relaxed text-foreground/80">
+            {station.summary.body}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {station.summary.chips.map((chip) => (
+              <span
+                key={chip}
+                className="rounded-full bg-card px-2.5 py-1 text-[10px] font-black shadow-sm"
+              >
+                {chip}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="mt-4">
+        <MaterialsPanel materials={station.materials} />
+      </div>
+    </>
+  );
+}
+
+/**
+ * Below `lg`: Quit + task timer, tools (Checklist, Notes, Materials, Tips),
+ * the clinician or clinical file with the section tabs fixed at the top; the
+ * current section scrolls beneath, with Finish task and Next in the bottom bar.
+ */
+function CompactTaskRoom({
+  station,
+  state,
+  mode,
+  sectionId,
+  touched,
+  drafts,
+  onDraftChange,
+  onOpenSection,
+  onAnswer,
+  onHint,
+  onFinish,
+}: {
+  station: OsceTaskStation;
+  state: TaskState;
+  mode: OsceMode;
+  sectionId: string;
+  touched: Set<string>;
+  drafts: Record<string, string>;
+  onDraftChange: (sectionId: string, text: string) => void;
+  onOpenSection: (sectionId: string) => void;
+  onAnswer: (itemId: string, optionIds: string[]) => void;
+  onHint: () => Promise<HintOutcome>;
+  onFinish: () => void;
+}) {
+  const hint = useHintRequest(state.hintsUsed.length, onHint);
+  const section = station.sections.find((entry) => entry.id === sectionId)!;
+  const sectionIndex = station.sections.indexOf(section);
+  const previous = station.sections[sectionIndex - 1];
+  const next = station.sections[sectionIndex + 1];
+  const items = station.rubric.items.filter((item) => item.sectionId === section.id);
+  const sectionHint = state.hintsUsed.some((entry) => entry.sectionId === section.id);
+  const clinician = station.actor.kind === "clinician" ? station.actor : null;
+  const actorLine = clinician ? (section.actorLine ?? station.openingLine) : station.openingLine;
+  const typing = state.format !== "guided";
+
+  const top = (
+    <>
+      <LiveTopRow
+        timer={
+          <StationTimer
+            seconds={state.taskSecondsRemaining}
+            overtimeSeconds={state.overtimeSeconds}
+            label="Task time"
+            relaxed={mode === "learn"}
+          />
+        }
+      />
+      <StationTools
+        tools={[
+          {
+            id: "checklist",
+            label: "Checklist",
+            icon: ClipboardCheck,
+            title: "Progress checklist",
+            content: () => (
+              <ProgressChecklist
+                bare
+                caption="task sections touched"
+                items={station.sections.map((entry) => ({
+                  id: entry.id,
+                  label: entry.label,
+                  done: touched.has(entry.id),
+                }))}
+              />
+            ),
+          },
+          {
+            id: "notes",
+            label: "Notes",
+            icon: NotebookPen,
+            title: "Scratch notes",
+            content: () => <ScratchNotes storageKey={`jua-osce-notes:${station.id}`} bare />,
+          },
+          {
+            id: "materials",
+            label: "Materials",
+            icon: FileStack,
+            title: station.workspaceTitle,
+            description: station.workspaceEyebrow,
+            tourId: "station-materials",
+            content: () => <Workspace station={station} />,
+          },
+          {
+            id: "tips",
+            label: "Tips",
+            icon: Lightbulb,
+            title: "Tips",
+            tourId: mode === "practice" ? "station-hint" : undefined,
+            content: (close) => (
+              <TipsSheetContent
+                mode={mode}
+                format={state.format}
+                taskSeconds={station.taskSeconds}
+                vivaSeconds={station.vivaSeconds}
+                close={close}
+                note={
+                  mode === "learn"
+                    ? "In Learn mode, each section shows a teaching point."
+                    : undefined
+                }
+                hint={
+                  mode === "practice" ? (
+                    <HintPanel
+                      mode={mode}
+                      used={state.hintsUsed.length}
+                      total={MAX_TASK_HINTS}
+                      nextCost={station.hintCost}
+                      hint={hint}
+                      onActionDone={close}
+                    />
+                  ) : null
+                }
+              />
+            ),
+          },
+        ]}
+      />
+      <section className="osce-live-patient">
+        <div className="osce-live-patient-head">
+          {clinician?.avatar ? (
+            <div className="osce-live-avatar">
+              <PatientAvatar
+                patient={{ name: clinician.name, sex: clinician.sex, avatar: clinician.avatar }}
+                expression="neutral"
+                respiratoryRate={14}
+                decorative
+              />
+            </div>
+          ) : (
+            <div className="osce-live-avatar grid aspect-square place-items-center">
+              <ClipboardList className="size-8 text-pink" aria-hidden="true" />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">
+              {clinician ? "Receiving clinician" : "Clinical file"}
+            </p>
+            <p className="truncate font-display text-base font-black leading-tight">
+              {clinician ? clinician.name : station.workspaceTitle}
+            </p>
+            <p className="truncate text-xs font-bold text-muted-foreground">
+              {clinician ? clinician.title : station.workspaceEyebrow}
+            </p>
+          </div>
+        </div>
+        <div className="osce-live-bubble" aria-live="polite">
+          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-mint">
+            {clinician ? `Receiving clinician · ${clinician.name}` : "Station materials · Ready"}
+          </p>
+          <p className="mt-1 text-sm font-bold leading-relaxed">{`“${actorLine}”`}</p>
+        </div>
+      </section>
+      <div className="osce-live-panel-head">
+        <div className="osce-chip-row" role="tablist" aria-label="Station task sections">
+          {station.sections.map((entry) => {
+            const selected = entry.id === section.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => onOpenSection(entry.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-black transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink ${
+                  selected
+                    ? "bg-foreground text-background shadow-md"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {touched.has(entry.id) && <Check className="size-3.5" aria-hidden="true" />}
+                {entry.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
+  );
+
+  const bar = (
+    <>
+      <BarButton onClick={onFinish} data-osce-tour="station-finish">
+        <CircleCheck className="size-[1.1rem]" aria-hidden="true" /> Finish task
+      </BarButton>
+      {previous && (
+        <button
+          type="button"
+          onClick={() => onOpenSection(previous.id)}
+          aria-label={`Previous: ${previous.label}`}
+          className="osce-icon-button size-12"
+        >
+          <ChevronLeft className="size-5" aria-hidden="true" />
+        </button>
+      )}
+      {next && (
+        <BarButton tone="soft" onClick={() => onOpenSection(next.id)}>
+          <span className="truncate">{`Next: ${next.label}`}</span>
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </BarButton>
+      )}
+    </>
+  );
+
+  return (
+    <LiveStation
+      label={station.title}
+      top={top}
+      bar={bar}
+      className={`osce-room ${typing ? "osce-live-typing" : ""}`}
+    >
+      <section
+        data-osce-tour="station-sections"
+        className="osce-live-interaction"
+        role="tabpanel"
+        aria-label={section.title}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="text-base font-black">{section.title}</h2>
+          <span
+            className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${state.format === "guided" ? "bg-lavender-soft text-violet-800" : "bg-blue-soft text-sky-800"}`}
+          >
+            {state.format === "guided" ? "Structured choices" : "Written answers"}
+          </span>
+        </div>
+        <p className="mt-1 text-sm font-semibold leading-relaxed text-muted-foreground">
+          {section.prompt}
+        </p>
+        {mode === "learn" && (
+          <p className="mt-3 rounded-2xl bg-mint-soft p-3 text-sm font-bold leading-relaxed">
+            <span className="font-black">Teaching point: </span>
+            {section.teachingPoint}
+          </p>
+        )}
+        {sectionHint && mode === "practice" && (
+          <p className="mt-3 flex gap-2 rounded-2xl bg-lavender-soft p-3 text-sm font-bold leading-relaxed">
+            <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="font-black">Hint: </span>
+              {section.hint}
+            </span>
+          </p>
+        )}
+        {typing ? (
+          <div className="osce-free-form-live mt-3">
+            <div className="osce-free-form-field">
+              <label htmlFor={`section-${section.id}`} className="sr-only">
+                {section.title}
+              </label>
+              <Textarea
+                id={`section-${section.id}`}
+                value={drafts[section.id] ?? ""}
+                maxLength={MAX_SECTION_TEXT}
+                onChange={(event) => onDraftChange(section.id, event.target.value)}
+                placeholder={section.placeholder}
+                className="min-h-36 flex-1 resize-none rounded-[20px] border-0 bg-muted/60 px-4 py-3 text-base font-semibold leading-relaxed focus-visible:ring-2 focus-visible:ring-pink"
+              />
+              <p className="mt-1.5 text-right text-[11px] font-bold tabular-nums text-muted-foreground">
+                {`${(drafts[section.id] ?? "").length}/${MAX_SECTION_TEXT} · saved as you type`}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3">
+            {items.map((item) => (
+              <GuidedItemCard
+                key={item.id}
+                item={item}
+                answer={state.guidedAnswers[item.id]?.optionIds ?? null}
+                showFeedback={mode === "learn"}
+                onConfirm={(ids) => onAnswer(item.id, ids)}
+                compact
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </LiveStation>
+  );
+}
+
 function GuidedItemCard({
   item,
   answer,
   showFeedback,
   onConfirm,
+  compact = false,
 }: {
   item: TaskRubricItem;
   answer: string[] | null;
   showFeedback: boolean;
   onConfirm: (optionIds: string[]) => void;
+  /** Compact layout: larger text and touch targets. */
+  compact?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>(answer ?? []);
   const locked = answer !== null;
@@ -400,7 +734,7 @@ function GuidedItemCard({
               aria-checked={active}
               disabled={locked}
               onClick={() => toggle(option.id)}
-              className={`flex w-full items-start gap-2 rounded-2xl px-3 py-2 text-left text-xs font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink ${
+              className={`flex w-full items-start gap-2 rounded-2xl px-3 text-left font-bold transition-all ${compact ? "min-h-11 py-2.5 text-sm" : "py-2 text-xs"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink ${
                 active ? "bg-card shadow-sm ring-2 ring-pink/40" : "bg-card/60 hover:bg-card"
               } ${reveal && option.correct ? "ring-2 ring-mint" : ""}`}
             >
@@ -436,7 +770,7 @@ function GuidedItemCard({
           type="button"
           disabled={!selected.length}
           onClick={() => onConfirm(selected)}
-          className="clay-button mt-3 inline-flex items-center gap-1.5 bg-foreground px-4 py-2 text-xs font-black text-background disabled:opacity-40"
+          className={`clay-button mt-3 inline-flex items-center gap-1.5 bg-foreground font-black text-background disabled:opacity-40 ${compact ? "min-h-11 px-5 text-sm" : "px-4 py-2 text-xs"}`}
         >
           Confirm <ArrowRight className="size-3.5" aria-hidden="true" />
         </button>

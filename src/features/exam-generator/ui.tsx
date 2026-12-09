@@ -4,7 +4,6 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft } from "lucide-react";
-import { Drawer } from "vaul";
 
 export type StepKey = 1 | 2 | 3;
 
@@ -156,50 +155,6 @@ export function MobileActionBar({ children }: { children: ReactNode }) {
         <div className="exam-action-bar-inner">{children}</div>
       </div>
     </>
-  );
-}
-
-/** A native-style bottom sheet: drag handle, dimmed backdrop, swipe down,
- * tap outside or Escape to dismiss, and it rides above the keyboard. */
-export function ExamSheet({
-  open,
-  onOpenChange,
-  title,
-  icon,
-  description,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  icon?: ReactNode;
-  description?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="exam-sheet-overlay" />
-        <Drawer.Content
-          className="exam-sheet"
-          {...(description ? {} : { "aria-describedby": undefined })}
-        >
-          <div className="exam-sheet-handle" aria-hidden="true" />
-          <div className="exam-sheet-body">
-            <Drawer.Title className="flex items-center gap-2.5 font-display text-xl font-black">
-              {icon}
-              {title}
-            </Drawer.Title>
-            {description && (
-              <Drawer.Description className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                {description}
-              </Drawer.Description>
-            )}
-            {children}
-          </div>
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
   );
 }
 

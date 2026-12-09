@@ -1,16 +1,9 @@
 // Active History Taking / Counselling station (Guided and Free-form).
 // The patient's latest line stays in focus; the transcript opens on demand.
-import { Check, ChevronUp, MessageCircleMore } from "lucide-react";
-import { useEffect, useState } from "react";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { MessageCircleMore } from "lucide-react";
 import { DrAmbrose, type AmbroseExpression } from "@/features/case-challenge/components/dr-ambrose";
 import { PatientAvatar } from "@/features/case-challenge/components/patient-avatar";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import type { OsceState } from "../engine.js";
 import type {
   OsceCard,
@@ -21,11 +14,13 @@ import type {
   OsceStation,
 } from "../schema.js";
 import { useOsceTourPage } from "../tour/osce-tour.js";
+import { CompactConsultationRoom } from "./consultation-room-compact.js";
 import { ConversationHistoryButton, ConversationHistorySheet } from "./conversation-history.js";
 import { conversationTranscript, useConversationHistory } from "./transcript.js";
 import { FreeFormPanel } from "./free-form-panel.js";
 import { HintButton, type HintOutcome } from "./hint-button.js";
 import { QuestionMenu } from "./question-menu.js";
+import { EXPRESSION_LABEL, LearnChecklist, useSpeakingPulse } from "./room-parts.js";
 import {
   FinishButton,
   MeetExaminerBar,
@@ -36,53 +31,7 @@ import {
   StationTimer,
 } from "./station-chrome.js";
 
-const EXPRESSION_LABEL: Record<string, string> = {
-  neutral: "Calm",
-  guarded: "Guarded",
-  anxious: "Anxious",
-  in_pain: "In pain",
-  relieved: "Relieved",
-  tearful: "Tearful",
-  worried: "Worried",
-  irritated: "Irritated",
-};
-
-/** Animate the patient's mouth briefly while a new reply is "spoken". */
-function useSpeakingPulse(line: string, busy: boolean): boolean {
-  const [speaking, setSpeaking] = useState(false);
-  useEffect(() => {
-    if (busy || !line) return;
-    setSpeaking(true);
-    const timer = setTimeout(() => setSpeaking(false), Math.min(4200, 600 + line.length * 38));
-    return () => clearTimeout(timer);
-  }, [busy, line]);
-  return speaking;
-}
-
-export function ConsultationRoom({
-  game,
-  station,
-  mode,
-  format,
-  interactionMode,
-  category,
-  pendingCardId,
-  freeFormPending,
-  freeFormDraft,
-  freeFormError,
-  examinerExpression,
-  examinerMessage,
-  onCategoryChange,
-  onInteractionModeChange,
-  onChoose,
-  onFreeFormDraftChange,
-  onFreeFormSubmit,
-  onFreeFormRetry,
-  onFreeFormEdit,
-  onEnd,
-  onHint,
-  onActivity,
-}: {
+export type ConsultationRoomProps = {
   game: OsceState;
   station: OsceStation;
   mode: OsceMode;
@@ -106,18 +55,48 @@ export function ConsultationRoom({
   /** Request one contextual hint (Practice) or coach tip (Learn). */
   onHint: () => Promise<HintOutcome>;
   onActivity: () => void;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const history = useConversationHistory();
-  const nextNudge = station.nudges[game.nudgesUsed.length];
-  const busy = pendingCardId !== null || freeFormPending;
+};
+
+/** Below `lg` the room is the compact live layout; desktop keeps the full room. */
+export function ConsultationRoom(props: ConsultationRoomProps) {
+  const compact = useCompactLayout();
   useOsceTourPage({
     page: "station",
     stationKind: "conversation",
-    stationType: station.type,
-    format: interactionMode === "free_form" ? "free_form" : "guided",
-    mode,
+    stationType: props.station.type,
+    format: props.interactionMode === "free_form" ? "free_form" : "guided",
+    mode: props.mode,
   });
+  return compact ? <CompactConsultationRoom {...props} /> : <DesktopConsultationRoom {...props} />;
+}
+
+function DesktopConsultationRoom({
+  game,
+  station,
+  mode,
+  format,
+  interactionMode,
+  category,
+  pendingCardId,
+  freeFormPending,
+  freeFormDraft,
+  freeFormError,
+  examinerExpression,
+  examinerMessage,
+  onCategoryChange,
+  onInteractionModeChange,
+  onChoose,
+  onFreeFormDraftChange,
+  onFreeFormSubmit,
+  onFreeFormRetry,
+  onFreeFormEdit,
+  onEnd,
+  onHint,
+  onActivity,
+}: ConsultationRoomProps) {
+  const history = useConversationHistory();
+  const nextNudge = station.nudges[game.nudgesUsed.length];
+  const busy = pendingCardId !== null || freeFormPending;
   const warning =
     game.remainingSeconds <= 30 ? "final" : game.remainingSeconds <= 120 ? "warning" : "default";
   const transcript = conversationTranscript(game);
@@ -150,7 +129,7 @@ export function ConsultationRoom({
       />
     ) : null;
 
-  const panel = (compact: boolean) => (
+  const panel = (
     <InteractionPanel
       game={game}
       station={station}
@@ -171,15 +150,11 @@ export function ConsultationRoom({
         onActivity();
         onCategoryChange(nextCategory);
       }}
-      onChoose={(card) => {
-        if (compact) setMenuOpen(false);
-        onChoose(card);
-      }}
+      onChoose={onChoose}
       onFreeFormDraftChange={onFreeFormDraftChange}
       onFreeFormSubmit={onFreeFormSubmit}
       onFreeFormRetry={onFreeFormRetry}
       onFreeFormEdit={onFreeFormEdit}
-      compact={compact}
     />
   );
 
@@ -294,7 +269,7 @@ export function ConsultationRoom({
             </div>
           </section>
 
-          <div className="hidden lg:block">{panel(false)}</div>
+          <div className="hidden lg:block">{panel}</div>
           <div className="hidden lg:block">
             <MeetExaminerBar vivaSeconds={station.vivaSeconds} onFinish={onEnd} disabled={busy} />
           </div>
@@ -321,46 +296,6 @@ export function ConsultationRoom({
           />
         </aside>
       </div>
-
-      <button
-        type="button"
-        data-osce-tour="station-interaction"
-        onClick={() => {
-          onActivity();
-          setMenuOpen(true);
-        }}
-        className="osce-mobile-launcher clay-button fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-center justify-between bg-pink px-5 py-3.5 text-primary-foreground shadow-xl lg:hidden"
-      >
-        <span className="flex items-center gap-2 text-sm font-black">
-          <MessageCircleMore className="size-5" aria-hidden="true" />
-          {interactionMode === "guided" ? "Choose what to say or do" : "Type what you would say"}
-        </span>
-        <ChevronUp className="size-5" aria-hidden="true" />
-      </button>
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent
-          side="bottom"
-          className="max-h-[78dvh] overflow-y-auto rounded-t-[28px] border-0 bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] lg:hidden"
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>What will you say or do?</SheetTitle>
-            <SheetDescription>Choose what to say or do next.</SheetDescription>
-          </SheetHeader>
-          <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-muted" />
-          {panel(true)}
-          <div className="mt-4 flex justify-end">
-            <FinishButton
-              label="Finish task · Meet examiner"
-              onClick={() => {
-                setMenuOpen(false);
-                onEnd();
-              }}
-              disabled={busy}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
 
       <ConversationHistorySheet
         open={history.open}
@@ -398,7 +333,6 @@ function InteractionPanel({
   onFreeFormSubmit,
   onFreeFormRetry,
   onFreeFormEdit,
-  compact = false,
 }: {
   game: OsceState;
   station: OsceStation;
@@ -421,13 +355,12 @@ function InteractionPanel({
   onFreeFormSubmit: () => void;
   onFreeFormRetry: () => void;
   onFreeFormEdit: () => void;
-  compact?: boolean;
 }) {
   return (
     <section
-      className={compact ? "" : "clay-card bg-card p-4 md:p-5"}
+      className="clay-card bg-card p-4 md:p-5"
       aria-label="What will you say or do?"
-      data-osce-tour={compact ? undefined : "station-interaction"}
+      data-osce-tour="station-interaction"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -461,7 +394,7 @@ function InteractionPanel({
               ))}
             </div>
           )}
-          <span data-osce-tour={compact ? undefined : "station-history"} className="inline-flex">
+          <span data-osce-tour="station-history" className="inline-flex">
             <ConversationHistoryButton count={historyCount} onOpen={onOpenHistory} compact />
           </span>
         </div>
@@ -476,7 +409,6 @@ function InteractionPanel({
           onCategoryChange={onCategoryChange}
           onChoose={onChoose}
           pendingCardId={pendingCardId}
-          compact={compact}
           showHeading={false}
         />
       ) : (
@@ -494,49 +426,5 @@ function InteractionPanel({
         </div>
       )}
     </section>
-  );
-}
-
-function LearnChecklist({ game, station }: { game: OsceState; station: OsceStation }) {
-  const penalties = new Set(game.checklistPenalties.map((penalty) => penalty.checklistItemId));
-  return (
-    <aside className="clay-card h-fit bg-mint-soft p-4">
-      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-800">
-        Learn checklist
-      </p>
-      <h2 className="mt-1 text-sm font-black">Your live structure</h2>
-      <p className="mt-1 text-[11px] font-bold text-muted-foreground">
-        A crossed item was undermined by poor technique.
-      </p>
-      <div className="mt-3 max-h-[52dvh] space-y-1.5 overflow-y-auto pr-1">
-        {station.checklist.map((item) => {
-          const found = Boolean(game.checklistAchievements[item.id]);
-          const penalised = penalties.has(item.id);
-          return (
-            <div
-              key={item.id}
-              className={`flex items-start gap-2 rounded-2xl p-2 text-[11px] font-bold ${
-                found && !penalised
-                  ? "bg-card text-foreground shadow-sm"
-                  : "bg-background/55 text-muted-foreground"
-              }`}
-            >
-              <span
-                className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ${
-                  found && !penalised ? "bg-mint text-white" : "bg-muted"
-                }`}
-                aria-hidden="true"
-              >
-                {found && !penalised && <Check className="size-3" />}
-              </span>
-              <span className={penalised ? "line-through" : ""}>{item.label}</span>
-              <span className="sr-only">
-                {found && !penalised ? "Completed" : penalised ? "Penalised" : "Not completed"}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </aside>
   );
 }

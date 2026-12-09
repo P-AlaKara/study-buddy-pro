@@ -6,6 +6,7 @@ import {
   ArrowRight,
   Captions,
   Check,
+  ChevronLeft,
   History,
   Mic,
   MicOff,
@@ -14,6 +15,8 @@ import {
   Volume2,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
+import { OsceActionBar, OsceAppBar } from "../components/compact-chrome.js";
 import { OsceTourButton, useOsceTourPage } from "../tour/osce-tour.js";
 
 type MicState = "unknown" | "requesting" | "granted" | "denied" | "missing" | "unsupported";
@@ -115,12 +118,30 @@ export function VoiceCheck({
 
   const blocked = micState === "denied" || micState === "missing" || micState === "unsupported";
   useOsceTourPage({ page: "voice_check", stationKind: "conversation", format: "voice" });
+  const compact = useCompactLayout();
 
   return (
     <main className="mx-auto max-w-4xl space-y-4 pb-8">
-      <div className="flex justify-end">
-        <OsceTourButton />
-      </div>
+      {compact ? (
+        <OsceAppBar
+          back={
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Back to setup"
+              className="osce-icon-button"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </button>
+          }
+          title="Voice check"
+          end={<OsceTourButton variant="icon" />}
+        />
+      ) : (
+        <div className="flex justify-end">
+          <OsceTourButton />
+        </div>
+      )}
       <section
         data-osce-tour="voice-check"
         className="clay-card overflow-hidden bg-card"
@@ -294,35 +315,59 @@ export function VoiceCheck({
             Your voice is streamed to our AI provider to play the patient and is not recorded by
             Jua. A text transcript is saved with your attempt so it can be marked.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={finish}
-              disabled={micState !== "granted"}
-              className="clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 text-sm font-black text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Continue to candidate instructions{" "}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="rounded-full px-3 py-2 text-xs font-black text-muted-foreground hover:text-foreground"
-            >
-              Back to setup
-            </button>
-            {!blocked && (
+          {compact ? (
+            !blocked && (
               <button
                 type="button"
                 onClick={onUseGuided}
-                className="rounded-full px-3 py-2 text-xs font-black text-pink underline-offset-4 hover:underline"
+                className="mt-2 min-h-10 rounded-full text-xs font-black text-pink underline-offset-4 hover:underline"
               >
                 Use Guided instead
               </button>
-            )}
-          </div>
+            )
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={finish}
+                disabled={micState !== "granted"}
+                className="clay-button inline-flex items-center gap-2 bg-pink px-6 py-3 text-sm font-black text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Continue to candidate instructions{" "}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="rounded-full px-3 py-2 text-xs font-black text-muted-foreground hover:text-foreground"
+              >
+                Back to setup
+              </button>
+              {!blocked && (
+                <button
+                  type="button"
+                  onClick={onUseGuided}
+                  className="rounded-full px-3 py-2 text-xs font-black text-pink underline-offset-4 hover:underline"
+                >
+                  Use Guided instead
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </section>
+      {compact && (
+        <OsceActionBar>
+          <button
+            type="button"
+            onClick={finish}
+            disabled={micState !== "granted"}
+            className="osce-bar-button clay-button bg-pink text-primary-foreground"
+          >
+            Continue to candidate instructions
+          </button>
+        </OsceActionBar>
+      )}
     </main>
   );
 }

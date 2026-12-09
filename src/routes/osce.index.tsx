@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowRight,
   Bell,
+  ChevronRight,
   ClipboardCheck,
   DoorOpen,
   MessageSquareQuote,
@@ -65,15 +66,39 @@ function OsceOverview() {
         aria-labelledby="osce-title"
       >
         {/* Right padding keeps the copy clear of Dr. Ambrose where he's shown. */}
-        <div className="relative z-10 sm:pr-40 md:pr-52">
+        <div className="relative z-10 lg:pr-52">
           <h1 id="osce-title" className="max-w-3xl text-3xl font-black leading-tight md:text-4xl">
             Practise OSCE stations, from history taking to handover.
           </h1>
-          <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-foreground/75">
+          {/* Phones and tablets: the intro sits beside Dr. Ambrose, then one
+              full-width call to action. */}
+          <div className="mt-2 flex items-end gap-3 lg:hidden">
+            <p className="flex-1 pb-3 text-sm font-semibold leading-relaxed text-foreground/75">
+              Five station types, each with a door note, a timed task, an examiner viva and a
+              rubric-based marksheet.
+            </p>
+            <div
+              className="pointer-events-none -mb-1 w-24 shrink-0 min-[400px]:w-28 sm:w-32"
+              aria-hidden="true"
+            >
+              <DrAmbrose expression="encouraging" />
+            </div>
+          </div>
+          <a
+            href="#station-types"
+            className="clay-button mt-3 flex min-h-12 items-center justify-center gap-2 bg-foreground px-5 text-sm font-black text-background lg:hidden"
+          >
+            Explore stations <ArrowRight className="size-4" aria-hidden="true" />
+          </a>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 lg:hidden">
+            <OsceTourButton className="min-h-11 bg-card/80 px-4" />
+            <BrowseCasesLink />
+          </div>
+          <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-foreground/75 max-lg:hidden">
             Five station types, each with a door note, a timed task, an examiner viva and a
             rubric-based marksheet.
           </p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="mt-5 flex flex-wrap items-center gap-3 max-lg:hidden">
             <a
               href="#station-types"
               className="clay-button inline-flex items-center gap-2 bg-foreground px-5 py-3 text-sm font-black text-background"
@@ -85,7 +110,7 @@ function OsceOverview() {
           </div>
         </div>
         <div
-          className="pointer-events-none absolute -bottom-4 right-3 hidden w-36 sm:block md:w-44"
+          className="pointer-events-none absolute -bottom-4 right-3 hidden w-36 md:w-44 lg:block"
           aria-hidden="true"
         >
           <DrAmbrose expression="encouraging" />
@@ -99,7 +124,59 @@ function OsceOverview() {
         <h2 id="station-types-title" className="mt-1 text-2xl font-black">
           Choose what to practise
         </h2>
-        <div data-osce-tour="hub-types" className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {/* Phones and tablets: one tappable row per station type. */}
+        <ul data-osce-tour="hub-types" className="clay-card mt-3 space-y-1.5 bg-card p-2 lg:hidden">
+          {STATION_TYPE_ORDER.map((type) => {
+            const meta = STATION_TYPE_META[type];
+            const Icon = meta.icon;
+            const scenarios = scenariosOfType(type);
+            const done = scenarios.filter((station) => attempted.has(station.id)).length;
+            return (
+              <li key={type}>
+                <Link
+                  to="/osce/library/$stationType"
+                  params={{ stationType: type }}
+                  className="flex min-h-16 items-center gap-3 rounded-[18px] bg-background/70 p-2.5 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink active:scale-[0.99]"
+                >
+                  <span
+                    className={`grid size-12 shrink-0 place-items-center rounded-2xl ${meta.tile}`}
+                    aria-hidden="true"
+                  >
+                    <Icon className="size-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-black leading-snug">{meta.label}</span>
+                    <span className="mt-0.5 block truncate text-xs font-semibold text-muted-foreground">
+                      {meta.description}
+                    </span>
+                    <span className="mt-1.5 flex items-center gap-2">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">
+                        {`${scenarios.length} scenarios · Viva included`}
+                      </span>
+                      <span
+                        className="h-1.5 w-12 shrink-0 overflow-hidden rounded-full bg-muted"
+                        aria-label={`${done} of ${scenarios.length} attempted`}
+                      >
+                        <span
+                          className="progress-gradient block h-full rounded-full"
+                          style={{ width: `${(done / Math.max(1, scenarios.length)) * 100}%` }}
+                        />
+                      </span>
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="size-5 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <div
+          data-osce-tour="hub-types"
+          className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 max-lg:hidden"
+        >
           {STATION_TYPE_ORDER.map((type) => {
             const meta = STATION_TYPE_META[type];
             const Icon = meta.icon;
