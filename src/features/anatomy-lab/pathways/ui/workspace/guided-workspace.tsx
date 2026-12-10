@@ -52,8 +52,9 @@ import {
   LabMenu,
   LabMenuItem,
   LabMenuNote,
+  LabHints,
   LabTip,
-  LabTipsHint,
+  revealingActions,
   LabTipsScope,
   stepSize,
   useSheetDrag,
@@ -145,6 +146,16 @@ function currentVisual(
     if (l) return { visual: l.visual, key: visualKey(step.id, l.id) };
   }
   return { visual: step.visual, key: visualKey(step.id) };
+}
+
+/** Scroll the lesson so `el` is visible (only the lesson's own scroll area moves). */
+function scrollIntoSheet(el: Element) {
+  const box = el.closest(".gw-lesson-scroll");
+  if (!(box instanceof HTMLElement)) return;
+  const r = el.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom + 12;
+  else if (r.top < b.top) box.scrollTop -= b.top - r.top + 12;
 }
 
 /** Lesson sheet heights on phones and tablets (drag the handle between them). */
@@ -412,6 +423,30 @@ function GuidedWorkspaceView({
     const stop = step.activity.stops[viewIndex];
     if (stop && !attempt.visited.includes(stop.id)) act({ type: "visit", stopId: stop.id });
   }, [step, viewIndex, mode, unavailable, attempt.visited, act]);
+
+  // Phones and tablets: a full lesson sheet covers the model. When something in the lesson changes
+  // the picture (a camera stop, a revealed layer, markers, the answer shown on the model), lower
+  // the sheet so the change is seen, keeping what was tapped in view. Moving to another step
+  // leaves the sheet as it is.
+  const pictureKey = [
+    viewKey,
+    markersOn,
+    q.template === "identify_3d" && (qa.phase === "correct" || qa.solutionShown),
+  ].join("|");
+  const lastPicture = useRef({ stepId: step.id, key: pictureKey });
+  const lastTouched = useRef<Element | null>(null);
+  useEffect(() => {
+    const last = lastPicture.current;
+    lastPicture.current = { stepId: step.id, key: pictureKey };
+    if (!isMobile || mode !== "guided" || last.stepId !== step.id || last.key === pictureKey)
+      return;
+    if (sheet !== "full") return;
+    setSheet("peek");
+    const touched = lastTouched.current;
+    const t = window.setTimeout(() => touched?.isConnected && scrollIntoSheet(touched), 260);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the picture changes
+  }, [isMobile, mode, step.id, pictureKey]);
 
   // Orientation challenges: validated from the live camera, only in guided mode.
   useEffect(() => {
@@ -913,6 +948,12 @@ function GuidedWorkspaceView({
     else if (mode === "explore") exitExplore();
     else enterExplore();
   };
+  // In explore mode a full sheet holds the structure's information: its buttons lower the sheet
+  // first so their effect on the model can be seen.
+  const sheetExploreActions = useMemo(
+    () => revealingActions(exploreActions, () => setSheet((s) => (s === "full" ? "peek" : s))),
+    [exploreActions],
+  );
   const lessonDrag = useSheetDrag(lessonSheet, {
     zone: ".gw-sheet-bar",
     minHeight: 120,
@@ -1363,6 +1404,9 @@ function GuidedWorkspaceView({
             data-size={sheet}
             aria-label={mode === "explore" ? "Explore" : "Lesson"}
             {...lessonDrag}
+            onPointerDownCapture={(e) => {
+              lastTouched.current = e.target instanceof Element ? e.target : null;
+            }}
           >
             <div className="gw-sheet-bar">
               <button
@@ -1405,7 +1449,7 @@ function GuidedWorkspaceView({
               <InfoPanel
                 catalog={catalog}
                 state={ws}
-                actions={exploreActions}
+                actions={sheetExploreActions}
                 onCollapse={() => setSheet("min")}
                 mobile
               />
@@ -1472,7 +1516,17 @@ function GuidedWorkspaceView({
           )}
         </>
       )}
-      <LabTipsHint show={isMobile && !!nav && !outlineSheet} />
+      <LabHints
+        show={isMobile && !!nav && !outlineSheet && sheet !== "full"}
+        tap={
+          mode === "explore"
+            ? {
+                text: "Tap any structure on the model to see its details.",
+                selectedId: ws.selectedId ?? null,
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

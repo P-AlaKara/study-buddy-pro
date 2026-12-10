@@ -194,8 +194,13 @@ the Histology Lab:
   then sits beside the information panel and the mode dock hides while it is open, as it does
   under the sheet in portrait. Guided pathways and the Histology Lab use the same test.
 - **Icon names**: every icon-only control names itself on press-and-hold (`LabTip`, built on
-  `components/icon-tip.tsx`, also used by the case HUD). A one-time hint says so
-  (`jua:lab-icon-tips-hint` in localStorage), and the tour gains a compact-only step.
+  `components/icon-tip.tsx`, also used by the case HUD). One-time hints (`LabHints`) say so, one
+  at a time: first "tap a structure to see its details" (`jua:lab-tap-hint`, gone once the user
+  selects one), then press-and-hold (`jua:lab-icon-tips-hint`). They wait while a full sheet or
+  menu covers the workspace. The tour gains a compact-only step.
+- **Sheets never hide a change**: when a full sheet covers the model, its buttons that change the
+  model (focus, isolate, hide, opacity, related structures) lower it first (`revealingActions`).
+  Guided lessons and the Histology Lab follow the same rule.
 - **Body map**: a search field on top, figure and region list side by side.
 
 ## Known limitations

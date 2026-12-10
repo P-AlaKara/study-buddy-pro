@@ -288,7 +288,9 @@ credits and exit), the mode row under it, a tool strip floating above a draggabl
 (stacked; side by side when sideways), and the pane tools wrap under the specimen picker when a
 pane is too narrow for both. On a phone held sideways (`hlSideways`) the sheet docks to the right
 as a full-height panel; `--hl-side-r` is the room it leaves, and the tool strip, zoom readout,
-minimap and pane switch centre or align within the rest. The landing page moves stain, preparation and the two
+minimap and pane switch centre or align within the rest. Picking a structure from a list (or a
+guided discovery card) while the sheet is full lowers it to half, and closes the specimen drawer,
+so the zoom to it can be seen. The landing page moves stain, preparation and the two
 checkboxes into a Filters sheet and shows topic and specimen cards as rows on phones; topic,
 pathway and module pages draw their own app bar (back + title) like other focused pages.
 

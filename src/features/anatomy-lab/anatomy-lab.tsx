@@ -57,8 +57,9 @@ import { BodyMap } from "./ui/body-map";
 import {
   LabMenu,
   LabMenuItem,
+  LabHints,
   LabTip,
-  LabTipsHint,
+  revealingActions,
   LabTipsScope,
   stepSize,
   useSheetDrag,
@@ -497,6 +498,13 @@ function AnatomyLabWorkspace({ isMobile }: { isMobile: boolean }) {
     </p>
   );
 
+  // A full information sheet covers the model: its buttons (focus, isolate, hide, opacity, related
+  // structures) lower it first so their effect can be seen.
+  const sheetActions = useMemo(
+    () => revealingActions(actions, () => setInfoSize((v) => (v === "full" ? "peek" : v))),
+    [actions],
+  );
+
   return (
     <div
       className="anatomy-lab"
@@ -895,7 +903,7 @@ function AnatomyLabWorkspace({ isMobile }: { isMobile: boolean }) {
           <InfoPanel
             catalog={catalog}
             state={state}
-            actions={actions}
+            actions={sideSheets ? actions : sheetActions}
             onCollapse={() => setSheet(null)}
             mobile
           />
@@ -910,7 +918,19 @@ function AnatomyLabWorkspace({ isMobile }: { isMobile: boolean }) {
           </span>
         </button>
       )}
-      <LabTipsHint show={isMobile && !!state.scene && !tour} />
+      <LabHints
+        show={
+          isMobile &&
+          !!state.scene &&
+          !tour &&
+          sheet !== "explore" &&
+          !(sheet === "info" && infoSize === "full" && !sideSheets)
+        }
+        tap={{
+          text: "Tap any structure on the model to see its details.",
+          selectedId: selected ?? null,
+        }}
+      />
 
       <AnatomyCredits open={credits} onOpenChange={setCredits} atlas={atlas} />
       <AnatomyTour open={tour} onClose={() => setTour(false)} compact={isMobile} />

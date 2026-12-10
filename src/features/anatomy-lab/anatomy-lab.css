@@ -2130,6 +2130,24 @@ button.lab-bar-title {
 .anatomy-lab[data-sideways] .lab-tips-hint {
   top: calc(env(safe-area-inset-top) + 60px);
 }
+/* Below the lesson's "Exploring" banner and the histology mode row. */
+.gw[data-mobile="true"][data-mode="explore"] .lab-tips-hint {
+  top: calc(env(safe-area-inset-top) + 118px);
+  left: 10px;
+  translate: none;
+  max-width: calc(100% - 84px);
+}
+.gw[data-mobile="true"][data-sideways][data-mode="explore"] .lab-tips-hint {
+  top: calc(env(safe-area-inset-top) + 104px);
+  max-width: calc(100% - var(--gw-side-r) - 150px);
+}
+/* (The Histology Lab's root is also .gw, so this out-ranks the lesson rules above.) */
+.anatomy-lab.hl[data-mobile="true"][data-mode] .lab-tips-hint {
+  top: calc(var(--hl-top) + 40px);
+  left: 50%;
+  translate: -50% 0;
+  max-width: calc(100% - 96px);
+}
 
 @media (max-width: 1100px) {
   .anatomy-lab .al-left {

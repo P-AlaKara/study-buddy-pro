@@ -7,7 +7,9 @@
  *  - `LabTip`: press-and-hold tip naming an icon-only control (see components/icon-tip.tsx).
  *  - `LabMenu`: an in-workspace menu (dark, keyboard and touch friendly).
  *  - `useSheetDrag`: drag a bottom sheet's handle to resize it between snap sizes.
- *  - `LabTipsHint`: a one-time note that icons can be pressed and held for their names.
+ *  - `LabHints`: one-time notes, one at a time: tap a structure for its details, then press and
+ *    hold an icon for its name.
+ *  - `revealingActions`: wraps a panel's actions so a sheet covering the model lowers first.
  */
 import {
   createContext,
@@ -23,7 +25,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Hand, X } from "lucide-react";
+import { Hand, Pointer, X } from "lucide-react";
 import { IconTip, IconTipProvider, IconTipsEnabled } from "@/components/icon-tip";
 
 // ------------------------------------------------------------------------------------ tips
@@ -55,49 +57,113 @@ export function LabTip({
   );
 }
 
-const HINT_KEY = "jua:lab-icon-tips-hint";
+const HINT_KEYS = { tap: "jua:lab-tap-hint", tips: "jua:lab-icon-tips-hint" } as const;
+type HintId = keyof typeof HINT_KEYS;
+
+function hintSeen(id: HintId) {
+  try {
+    return window.localStorage.getItem(HINT_KEYS[id]) === "1";
+  } catch {
+    return true;
+  }
+}
 
 /**
- * One line, once per device: icons can be pressed and held to see what they do. Dismissed by its
- * close button or automatically after a while; never shown again afterwards.
+ * One-time hints for new users, one at a time and once per device. First (where the workspace
+ * passes `tap`) how to see a structure's details, then that icons name themselves on
+ * press-and-hold. Each goes away with its close button or after a while; the tap hint also goes
+ * once the user selects a structure while it is showing.
  */
-export function LabTipsHint({ show, className = "" }: { show: boolean; className?: string }) {
+export function LabHints({
+  show,
+  tap,
+}: {
+  show: boolean;
+  /** Where structures can be tapped: what to say, and the structure selected right now. */
+  tap?: { text: string; selectedId: string | null } | undefined;
+}) {
+  // Read on the client only (localStorage); `null` until then.
+  const [seen, setSeen] = useState<Record<HintId, boolean> | null>(null);
   const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    if (!show) return;
-    let seen = false;
-    try {
-      seen = window.localStorage.getItem(HINT_KEY) === "1";
-    } catch {
-      seen = true;
-    }
-    if (seen) return;
-    const t = window.setTimeout(() => setVisible(true), 900);
-    return () => window.clearTimeout(t);
-  }, [show]);
-  const dismiss = useCallback(() => {
+  const shownOne = useRef(false);
+  useEffect(() => setSeen({ tap: hintSeen("tap"), tips: hintSeen("tips") }), []);
+
+  const current: HintId | null = !seen
+    ? null
+    : tap && !seen.tap
+      ? "tap"
+      : !seen.tips
+        ? "tips"
+        : null;
+  const blocked = !show || !current;
+
+  const dismiss = useCallback((id: HintId) => {
     setVisible(false);
+    setSeen((v) => (v ? { ...v, [id]: true } : v));
     try {
-      window.localStorage.setItem(HINT_KEY, "1");
+      window.localStorage.setItem(HINT_KEYS[id], "1");
     } catch {
       /* private mode: the hint may show again */
     }
   }, []);
+
+  // Something covers the workspace (a full sheet, a menu): step aside without counting as seen.
   useEffect(() => {
-    if (!visible) return;
-    const t = window.setTimeout(dismiss, 9000);
+    if (blocked) setVisible(false);
+  }, [blocked]);
+  // Appear a moment after the workspace settles; a later hint waits longer than the first.
+  useEffect(() => {
+    if (blocked) return;
+    const t = window.setTimeout(
+      () => {
+        shownOne.current = true;
+        setVisible(true);
+      },
+      shownOne.current ? 2500 : 900,
+    );
     return () => window.clearTimeout(t);
-  }, [visible, dismiss]);
-  if (!visible || !show) return null;
+  }, [blocked, current]);
+  useEffect(() => {
+    if (!visible || !current) return;
+    const t = window.setTimeout(() => dismiss(current), 9000);
+    return () => window.clearTimeout(t);
+  }, [visible, current, dismiss]);
+  // Selecting a structure while the tap hint is up means it has been learned.
+  const selectedId = tap?.selectedId ?? null;
+  const lastSelected = useRef(selectedId);
+  useEffect(() => {
+    const before = lastSelected.current;
+    lastSelected.current = selectedId;
+    if (visible && current === "tap" && selectedId && selectedId !== before) dismiss("tap");
+  }, [visible, current, selectedId, dismiss]);
+
+  if (!visible || blocked || !current) return null;
   return (
-    <div className={`lab-tips-hint ${className}`} role="status">
-      <Hand size={16} aria-hidden />
-      <span>Press and hold any icon to see what it does.</span>
-      <button type="button" onClick={dismiss} aria-label="Dismiss tip">
+    <div className="lab-tips-hint" role="status">
+      {current === "tap" ? <Pointer size={16} aria-hidden /> : <Hand size={16} aria-hidden />}
+      <span>{current === "tap" ? tap!.text : "Press and hold any icon to see what it does."}</span>
+      <button type="button" onClick={() => dismiss(current)} aria-label="Dismiss tip">
         <X size={15} />
       </button>
     </div>
   );
+}
+
+/**
+ * The same actions, each lowering a sheet that covers the model before it runs, so the change
+ * it makes to the model (focus, isolate, hide, opacity, another structure) can be seen.
+ */
+export function revealingActions<T extends object>(actions: T, reveal: () => void): T {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(actions))
+    out[k] =
+      typeof v === "function"
+        ? (...args: unknown[]) => {
+            reveal();
+            return (v as (...a: unknown[]) => unknown)(...args);
+          }
+        : v;
+  return out as T;
 }
 
 // ------------------------------------------------------------------------------------ menu

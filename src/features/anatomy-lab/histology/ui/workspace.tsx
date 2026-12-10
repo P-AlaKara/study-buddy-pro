@@ -32,7 +32,7 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-logo";
 import { useCompactLayout } from "@/hooks/use-compact-layout";
-import { LabMenuItem, LabTip, LabTipsHint, LabTipsScope } from "../../ui/compact-chrome";
+import { LabHints, LabMenuItem, LabTip, LabTipsScope } from "../../ui/compact-chrome";
 import {
   attemptReducer,
   initialAttempt,
@@ -279,8 +279,22 @@ function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMob
     if (!card?.focus?.length || status !== "ready" || !v) return;
     v.highlight(card.focus);
     v.focusRegion(card.focus);
+    // A full sheet covers the micrograph: lower it so the card's structure can be seen.
+    if (isMobile) setSheet((s) => (s === "full" ? "half" : s));
     return () => v.clearHighlights();
-  }, [card, status]);
+  }, [card, status, isMobile]);
+
+  // Select a structure from a list and bring it into view. On phones and tablets the specimen
+  // list (a drawer) closes and a full sheet lowers, since both cover the micrograph.
+  const focusStructure = (id: string | null) => {
+    setSelected(id);
+    if (!id) return;
+    viewer.current?.focusRegion([id]);
+    if (isMobile) {
+      setDrawer(false);
+      setSheet((s) => (s === "full" ? "half" : s));
+    }
+  };
 
   // ---------------------------------------------------------------- overlay
   const anns = annotationsOf(specimenId);
@@ -369,10 +383,7 @@ function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMob
       onOpen={openSpecimen}
       annotations={policy.annotations ? anns : []}
       selected={selected}
-      onSelect={(id) => {
-        setSelected(id);
-        if (id) viewer.current?.focusRegion([id]);
-      }}
+      onSelect={focusStructure}
     />
   );
 
@@ -447,10 +458,7 @@ function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMob
         <SpecimenInfo
           specimen={specimen}
           selected={selected ? (getAnnotation(selected) ?? null) : null}
-          onSelect={(id) => {
-            setSelected(id);
-            if (id) viewer.current?.focusRegion([id]);
-          }}
+          onSelect={focusStructure}
         />
       </>
     );
@@ -487,13 +495,7 @@ function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMob
     structuresTab && sheetTab === "structures" ? (
       <>
         {selected && getAnnotation(selected) && (
-          <StructureCard
-            annotation={getAnnotation(selected)!}
-            onSelect={(id) => {
-              setSelected(id);
-              if (id) viewer.current?.focusRegion([id]);
-            }}
-          />
+          <StructureCard annotation={getAnnotation(selected)!} onSelect={focusStructure} />
         )}
         <ul className="hl-structs">
           {anns.map((an, i) => (
@@ -502,11 +504,7 @@ function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMob
                 type="button"
                 className="hl-struct"
                 aria-pressed={selected === an.id}
-                onClick={() => {
-                  const id = selected === an.id ? null : an.id;
-                  setSelected(id);
-                  if (id) viewer.current?.focusRegion([id]);
-                }}
+                onClick={() => focusStructure(selected === an.id ? null : an.id)}
               >
                 <span className="hl-num" aria-hidden>
                   {i + 1}
@@ -967,7 +965,17 @@ function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMob
       )}
 
       {credits && <CreditsPanel onClose={() => setCredits(false)} />}
-      <LabTipsHint show={isMobile && mode !== "compare"} />
+      <LabHints
+        show={isMobile && mode !== "compare" && !drawer && (sheet !== "full" || sideways)}
+        tap={
+          mode === "explore" && !g && policy.annotations && annotationsOn && anns.length > 0
+            ? {
+                text: "Tap a numbered structure on the image to see its details.",
+                selectedId: selected,
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }
