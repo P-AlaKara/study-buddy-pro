@@ -535,8 +535,9 @@ function Tray(p: LessonPanelProps & { q: ActivityDef | CaseQuestion; qa: Attempt
           className="al-action"
           disabled={!p.onPrev}
           onClick={() => p.onPrev?.()}
+          aria-label="Previous step"
         >
-          <ArrowLeft size={15} /> Previous
+          <ArrowLeft size={15} /> <span className="gw-tray-label">Previous</span>
         </button>
         {p.onSkip && (
           <button type="button" className="al-action" onClick={p.onSkip}>

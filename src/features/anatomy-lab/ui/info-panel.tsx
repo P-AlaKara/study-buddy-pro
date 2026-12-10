@@ -32,6 +32,7 @@ import {
   selectionStructures,
   structureOpacityOf,
 } from "../state/workspace";
+import { LabTip } from "./compact-chrome";
 import type { PanelProps } from "./types";
 
 export function InfoPanel({
@@ -72,7 +73,18 @@ export function InfoPanel({
         <div className="al-info-toprow">
           <span className="al-eyebrow">{STRUCTURE_TYPE_LABELS[type]}</span>
           <span className="al-info-headbtns">
-            {!mobile && (
+            {mobile ? (
+              <LabTip label="Minimise">
+                <button
+                  type="button"
+                  className="al-icon-btn"
+                  onClick={onCollapse}
+                  aria-label="Minimise information"
+                >
+                  <ChevronDown size={19} />
+                </button>
+              </LabTip>
+            ) : (
               <button
                 type="button"
                 className="al-icon-btn"
@@ -83,15 +95,17 @@ export function InfoPanel({
                 <PanelRightClose size={17} />
               </button>
             )}
-            <button
-              type="button"
-              className="al-icon-btn"
-              onClick={() => dispatch({ type: "select", id: null })}
-              aria-label="Close and clear selection"
-              title="Clear selection"
-            >
-              <X size={17} />
-            </button>
+            <LabTip label="Clear selection" align="end">
+              <button
+                type="button"
+                className="al-icon-btn"
+                onClick={() => dispatch({ type: "select", id: null })}
+                aria-label="Close and clear selection"
+                title="Clear selection"
+              >
+                <X size={mobile ? 19 : 17} />
+              </button>
+            </LabTip>
           </span>
         </div>
         <h2 id="al-info-title" className="structure-title">

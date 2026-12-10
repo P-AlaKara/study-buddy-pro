@@ -278,6 +278,20 @@ pipeline exists, a reviewer should:
 - Have the media register confirmed legally (licences were checked by retrieving each source
   page's licence field, not by a lawyer).
 
+## Phones and tablets
+
+Below `lg` (`useIsMobile` in `ui/workspace.tsx` now follows the app-wide compact breakpoint) the
+microscope, Compare and Practice use `ui/compact.tsx` (desktop unchanged): a top bar (back, the
+specimen as a title that opens the specimen list, ⋯ menu with specimens, reset, full screen,
+credits and exit), the mode row under it, a tool strip floating above a draggable sheet
+(peek, half, full), and Information / Structures tabs in Explore. Compare shows A, B or both
+(stacked; side by side when sideways), and the pane tools wrap under the specimen picker when a
+pane is too narrow for both. On a phone held sideways (`hlSideways`) the sheet docks to the right
+as a full-height panel; `--hl-side-r` is the room it leaves, and the tool strip, zoom readout,
+minimap and pane switch centre or align within the rest. The landing page moves stain, preparation and the two
+checkboxes into a Filters sheet and shows topic and specimen cards as rows on phones; topic,
+pathway and module pages draw their own app bar (back + title) like other focused pages.
+
 ## QA
 
 - `npm run test:histology` — 32 tests (storage-hosted media, no reused source image, a practice item for every topic, plus): content validation on the real catalogue; validator

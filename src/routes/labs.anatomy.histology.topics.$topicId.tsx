@@ -16,9 +16,13 @@ export const Route = createFileRoute("/labs/anatomy/histology/topics/$topicId")(
 
 function TopicRoute() {
   const { topicId } = Route.useParams();
+  const found = !!getTopic(topicId);
   return (
-    <StudyApp view="labs">
-      <HistologyTopicPage topicId={topicId} />
+    // Phones and tablets: the topic draws its own app bar (back + title).
+    <StudyApp view="labs" focused={found} hideCompactFeedback={found}>
+      <div className="compact-focus">
+        <HistologyTopicPage topicId={topicId} />
+      </div>
     </StudyApp>
   );
 }

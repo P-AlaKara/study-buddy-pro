@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Eye, EyeOff, Info, Link2, Shrink, ZoomIn, ZoomOut } from "lucide-react";
 import {
   initialAttempt,
@@ -27,6 +27,8 @@ import {
 } from "../viewer/microscope-viewer";
 import { isResolved } from "./activity-overlay";
 import { ActivityPanel, type ActivityPanelProps } from "./activity-panel";
+import { hlSheetHeight, HlSheet, hlSideways, useViewport, type HlSheetSize } from "./compact";
+import { LabTip } from "../../ui/compact-chrome";
 import { SourceCredit } from "./specimen-info";
 import { AppErrorBoundary } from "@/components/errors/error-boundary";
 
@@ -77,7 +79,12 @@ export function CompareView(p: Props) {
   );
   const [ann, setAnn] = useState({ a: true, b: true });
   const [sync, setSync] = useState(false);
-  const [pane, setPane] = useState<"a" | "b">("a");
+  // Phones and tablets: one microscope at a time, or both stacked.
+  const [pane, setPane] = useState<"a" | "b" | "both">("a");
+  const [sheet, setSheet] = useState<HlSheetSize>("peek");
+  const viewport = useViewport();
+  // Room the sheet takes under the panes (none when it docks to the side on a sideways phone).
+  const cmpBottom = hlSideways(p.isMobile, viewport) ? 0 : hlSheetHeight(sheet, viewport.h) + 8;
   const [prompt, setPrompt] = useState<string | null>(null);
   const va = useRef<MicroscopeHandle>(null);
   const vb = useRef<MicroscopeHandle>(null);
@@ -148,7 +155,7 @@ export function CompareView(p: Props) {
     return (
       <section
         className="hl-pane"
-        data-hidden={p.isMobile && pane !== side ? "true" : undefined}
+        data-hidden={p.isMobile && pane !== "both" && pane !== side ? "true" : undefined}
         aria-label={`Specimen ${side.toUpperCase()}`}
       >
         <AppErrorBoundary
@@ -201,40 +208,48 @@ export function CompareView(p: Props) {
             </span>
           )}
           <span className="hl-pane-tools">
-            <button
-              type="button"
-              className="al-icon-btn sm"
-              aria-label={`Zoom out ${side.toUpperCase()}`}
-              onClick={() => h.current?.zoomBy(0.7)}
-            >
-              <ZoomOut size={15} />
-            </button>
-            <button
-              type="button"
-              className="al-icon-btn sm"
-              aria-label={`Zoom in ${side.toUpperCase()}`}
-              onClick={() => h.current?.zoomBy(1.4)}
-            >
-              <ZoomIn size={15} />
-            </button>
-            <button
-              type="button"
-              className="al-icon-btn sm"
-              aria-label={`Fit ${side.toUpperCase()}`}
-              onClick={() => h.current?.fit()}
-            >
-              <Shrink size={15} />
-            </button>
-            {policy.annotations && annotationsOf(id).length > 0 && (
+            <LabTip label="Zoom out" align="end">
               <button
                 type="button"
                 className="al-icon-btn sm"
-                aria-pressed={ann[side]}
-                aria-label={`${ann[side] ? "Hide" : "Show"} annotations on ${side.toUpperCase()}`}
-                onClick={() => setAnn((v) => ({ ...v, [side]: !v[side] }))}
+                aria-label={`Zoom out ${side.toUpperCase()}`}
+                onClick={() => h.current?.zoomBy(0.7)}
               >
-                {ann[side] ? <Eye size={15} /> : <EyeOff size={15} />}
+                <ZoomOut size={15} />
               </button>
+            </LabTip>
+            <LabTip label="Zoom in" align="end">
+              <button
+                type="button"
+                className="al-icon-btn sm"
+                aria-label={`Zoom in ${side.toUpperCase()}`}
+                onClick={() => h.current?.zoomBy(1.4)}
+              >
+                <ZoomIn size={15} />
+              </button>
+            </LabTip>
+            <LabTip label="Fit to view" align="end">
+              <button
+                type="button"
+                className="al-icon-btn sm"
+                aria-label={`Fit ${side.toUpperCase()}`}
+                onClick={() => h.current?.fit()}
+              >
+                <Shrink size={15} />
+              </button>
+            </LabTip>
+            {policy.annotations && annotationsOf(id).length > 0 && (
+              <LabTip label={ann[side] ? "Hide annotations" : "Show annotations"} align="end">
+                <button
+                  type="button"
+                  className="al-icon-btn sm"
+                  aria-pressed={ann[side]}
+                  aria-label={`${ann[side] ? "Hide" : "Show"} annotations on ${side.toUpperCase()}`}
+                  onClick={() => setAnn((v) => ({ ...v, [side]: !v[side] }))}
+                >
+                  {ann[side] ? <Eye size={15} /> : <EyeOff size={15} />}
+                </button>
+              </LabTip>
             )}
           </span>
         </div>
@@ -258,168 +273,179 @@ export function CompareView(p: Props) {
       </div>
     );
 
+  const modeSeg = !p.locked && (
+    <div className="hl-seg-sm" role="group" aria-label="Comparison mode">
+      {(["free", "guided", "independent"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          onClick={() => {
+            setMode(m);
+            if (m !== "free" && !cmp) choosePair(pairs[0]);
+          }}
+        >
+          {m === "free" ? "Free" : m === "guided" ? "Guided" : "Independent"}
+        </button>
+      ))}
+    </div>
+  );
+  const body = (
+    <>
+      <label className="hl-check" style={{ marginBottom: 10 }}>
+        <input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} />
+        <Link2 size={14} aria-hidden /> Synchronise digital zoom
+      </label>
+      <p className="hl-note">
+        <Info size={15} aria-hidden />
+        <span>
+          Synchronised zoom matches screen enlargement only. These images were taken at different,
+          uncalibrated magnifications, so cells may still differ in apparent size.
+        </span>
+      </p>
+
+      {mode !== "free" && !p.locked && (
+        <label className="gw-field-label" style={{ display: "block" }}>
+          Pair
+          <select
+            className="gw-select"
+            style={{ display: "block", width: "100%", marginTop: 4 }}
+            value={cmp?.id ?? ""}
+            onChange={(e) => choosePair(getComparison(e.target.value))}
+          >
+            {pairs.map((c, i) => (
+              <option key={c.id} value={c.id}>
+                {mode === "independent" && !resolved ? `Pair ${i + 1}` : c.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {mode === "free" && (
+        <>
+          {[a, b].map((id, i) => {
+            const s = getSpecimen(id)!;
+            return (
+              <div key={i} className="hl-card">
+                <p className="al-eyebrow">Specimen {i ? "B" : "A"}</p>
+                <strong>{s.title}</strong>
+                <p className="hl-text" style={{ marginTop: 6 }}>
+                  {s.description}
+                </p>
+                <SourceCredit specimen={s} revealTitle />
+              </div>
+            );
+          })}
+        </>
+      )}
+
+      {mode === "guided" && cmp && (
+        <>
+          <h2 className="hl-h2">{cmp.title}</h2>
+          <p className="hl-text">{cmp.summary}</p>
+          <ol className="hl-activity-list">
+            {cmp.prompts.map((pr, i) => (
+              <li key={pr.id}>
+                <button
+                  type="button"
+                  className="hl-activity-item"
+                  aria-pressed={prompt === pr.id}
+                  onClick={() => showPrompt(pr.id)}
+                >
+                  <span className="hl-num" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <span>
+                    <strong>{pr.text}</strong>
+                    {prompt === pr.id && <small style={{ marginTop: 4 }}>{pr.significance}</small>}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          <p className="hl-text" style={{ marginTop: 10 }}>
+            {getTopic(cmp.topicA)?.title} (A) · {getTopic(cmp.topicB)?.title} (B)
+          </p>
+        </>
+      )}
+
+      {mode === "independent" && cmp && activity && attempt && (
+        <ActivityPanel
+          key={activity.id}
+          def={activity.def}
+          seed={activity.id}
+          attempt={attempt}
+          act={(x) => p.run(activity.id, activity.def, x)}
+          independent
+          numbered={false}
+          setNumbered={() => undefined}
+          pendingTerm={null}
+          setPendingTerm={() => undefined}
+          header={<p className="al-eyebrow">Independent comparison</p>}
+          {...(p.nav ? { nav: p.nav } : {})}
+          footer={
+            resolved ? (
+              <div className="hl-card">
+                <p className="hl-text">
+                  <strong>A:</strong> {getSpecimen(a)?.title}
+                  <br />
+                  <strong>B:</strong> {getSpecimen(b)?.title}
+                </p>
+                {!p.locked && (
+                  <button type="button" className="al-link-btn" onClick={() => setMode("guided")}>
+                    Review this pair with guided prompts
+                  </button>
+                )}
+              </div>
+            ) : null
+          }
+        />
+      )}
+      {mode !== "free" && !pairs.length && (
+        <p className="hl-text">No comparison pairs for this topic yet — use free comparison.</p>
+      )}
+    </>
+  );
+
   return (
     <>
-      <div className="hl-compare">
+      <div
+        className="hl-compare"
+        data-pane={p.isMobile ? pane : undefined}
+        style={p.isMobile ? ({ "--hl-cmp-bottom": `${cmpBottom}px` } as CSSProperties) : undefined}
+      >
         {Pane({ side: "a" })}
         {Pane({ side: "b" })}
       </div>
-      <aside
-        className={p.isMobile ? "hl-bsheet al-panel" : "hl-right al-panel"}
-        data-size="half"
-        aria-label="Comparison"
-      >
-        <div className="hl-panel-head">
-          {!p.locked && (
-            <div className="hl-seg-sm" role="group" aria-label="Comparison mode">
-              {(["free", "guided", "independent"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  aria-pressed={mode === m}
-                  onClick={() => {
-                    setMode(m);
-                    if (m !== "free" && !cmp) choosePair(pairs[0]);
-                  }}
-                >
-                  {m === "free" ? "Free" : m === "guided" ? "Guided" : "Independent"}
-                </button>
-              ))}
-            </div>
-          )}
-          {p.isMobile && (
-            <div className="hl-seg-sm" role="group" aria-label="Show specimen">
-              <button type="button" aria-pressed={pane === "a"} onClick={() => setPane("a")}>
-                A
+      {p.isMobile ? (
+        <>
+          <div
+            className="hl-pane-switch al-panel"
+            role="group"
+            aria-label="Show specimens"
+            style={
+              {
+                "--hl-cmp-bottom": `${cmpBottom}px`,
+              } as CSSProperties
+            }
+          >
+            {(["a", "b", "both"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={pane === v} onClick={() => setPane(v)}>
+                {v === "both" ? "A + B" : v.toUpperCase()}
               </button>
-              <button type="button" aria-pressed={pane === "b"} onClick={() => setPane("b")}>
-                B
-              </button>
-            </div>
-          )}
-        </div>
-        <div className="hl-scroll">
-          <label className="hl-check" style={{ marginBottom: 10 }}>
-            <input type="checkbox" checked={sync} onChange={(e) => setSync(e.target.checked)} />
-            <Link2 size={14} aria-hidden /> Synchronise digital zoom
-          </label>
-          <p className="hl-note">
-            <Info size={15} aria-hidden />
-            <span>
-              Synchronised zoom matches screen enlargement only. These images were taken at
-              different, uncalibrated magnifications, so cells may still differ in apparent size.
-            </span>
-          </p>
-
-          {mode !== "free" && !p.locked && (
-            <label className="gw-field-label" style={{ display: "block" }}>
-              Pair
-              <select
-                className="gw-select"
-                style={{ display: "block", width: "100%", marginTop: 4 }}
-                value={cmp?.id ?? ""}
-                onChange={(e) => choosePair(getComparison(e.target.value))}
-              >
-                {pairs.map((c, i) => (
-                  <option key={c.id} value={c.id}>
-                    {mode === "independent" && !resolved ? `Pair ${i + 1}` : c.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {mode === "free" && (
-            <>
-              {[a, b].map((id, i) => {
-                const s = getSpecimen(id)!;
-                return (
-                  <div key={i} className="hl-card">
-                    <p className="al-eyebrow">Specimen {i ? "B" : "A"}</p>
-                    <strong>{s.title}</strong>
-                    <p className="hl-text" style={{ marginTop: 6 }}>
-                      {s.description}
-                    </p>
-                    <SourceCredit specimen={s} revealTitle />
-                  </div>
-                );
-              })}
-            </>
-          )}
-
-          {mode === "guided" && cmp && (
-            <>
-              <h2 className="hl-h2">{cmp.title}</h2>
-              <p className="hl-text">{cmp.summary}</p>
-              <ol className="hl-activity-list">
-                {cmp.prompts.map((pr, i) => (
-                  <li key={pr.id}>
-                    <button
-                      type="button"
-                      className="hl-activity-item"
-                      aria-pressed={prompt === pr.id}
-                      onClick={() => showPrompt(pr.id)}
-                    >
-                      <span className="hl-num" aria-hidden>
-                        {i + 1}
-                      </span>
-                      <span>
-                        <strong>{pr.text}</strong>
-                        {prompt === pr.id && (
-                          <small style={{ marginTop: 4 }}>{pr.significance}</small>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-              <p className="hl-text" style={{ marginTop: 10 }}>
-                {getTopic(cmp.topicA)?.title} (A) · {getTopic(cmp.topicB)?.title} (B)
-              </p>
-            </>
-          )}
-
-          {mode === "independent" && cmp && activity && attempt && (
-            <ActivityPanel
-              key={activity.id}
-              def={activity.def}
-              seed={activity.id}
-              attempt={attempt}
-              act={(x) => p.run(activity.id, activity.def, x)}
-              independent
-              numbered={false}
-              setNumbered={() => undefined}
-              pendingTerm={null}
-              setPendingTerm={() => undefined}
-              header={<p className="al-eyebrow">Independent comparison</p>}
-              {...(p.nav ? { nav: p.nav } : {})}
-              footer={
-                resolved ? (
-                  <div className="hl-card">
-                    <p className="hl-text">
-                      <strong>A:</strong> {getSpecimen(a)?.title}
-                      <br />
-                      <strong>B:</strong> {getSpecimen(b)?.title}
-                    </p>
-                    {!p.locked && (
-                      <button
-                        type="button"
-                        className="al-link-btn"
-                        onClick={() => setMode("guided")}
-                      >
-                        Review this pair with guided prompts
-                      </button>
-                    )}
-                  </div>
-                ) : null
-              }
-            />
-          )}
-          {mode !== "free" && !pairs.length && (
-            <p className="hl-text">No comparison pairs for this topic yet — use free comparison.</p>
-          )}
-        </div>
-      </aside>
+            ))}
+          </div>
+          <HlSheet size={sheet} onSize={setSheet} label="Comparison" head={modeSeg || undefined}>
+            {body}
+          </HlSheet>
+        </>
+      ) : (
+        <aside className="hl-right al-panel" data-size="half" aria-label="Comparison">
+          <div className="hl-panel-head">{modeSeg}</div>
+          <div className="hl-scroll">{body}</div>
+        </aside>
+      )}
     </>
   );
 }

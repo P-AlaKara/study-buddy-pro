@@ -825,25 +825,33 @@
   color: var(--al-muted);
 }
 
-/* Mobile ------------------------------------------------------------------- */
+/* Phones and tablets (compact, below lg) ------------------------------------- */
+/* Top bar (compact-chrome), mode row, the specimen, a tool strip and a draggable sheet. */
 .hl[data-mobile="true"] {
-  --hl-top: 64px;
+  --hl-top: calc(env(safe-area-inset-top) + 116px);
 }
-.hl[data-mobile="true"] .hl-header {
-  left: 8px;
-  right: 8px;
-  gap: 6px;
+.hl[data-mobile="true"][data-practice] {
+  --hl-top: calc(env(safe-area-inset-top) + 72px);
+}
+.hl[data-mobile="true"] .hl-center {
+  padding-top: var(--hl-top);
 }
 .hl[data-mobile="true"] .hl-modes {
   position: absolute;
-  top: 52px;
-  left: 0;
-  right: 0;
+  z-index: 25;
+  top: calc(env(safe-area-inset-top) + 64px);
+  left: 10px;
+  right: 10px;
+  margin: 0;
   justify-content: center;
+  border-radius: 16px;
+  box-shadow: 0 10px 22px -14px oklch(0.1 0.02 280 / 85%);
 }
 .hl[data-mobile="true"] .hl-modes button {
   flex: 1;
   justify-content: center;
+  min-height: 38px;
+  border-radius: 12px;
 }
 .hl[data-mobile="true"] .hl-drawer {
   position: absolute;
@@ -851,8 +859,8 @@
   top: 0;
   bottom: 0;
   z-index: 30;
-  width: min(330px, 88vw);
-  border-radius: 0 20px 20px 0;
+  width: min(340px, 88vw);
+  border-radius: 0 22px 22px 0;
   display: flex;
   flex-direction: column;
   padding-top: env(safe-area-inset-top);
@@ -865,9 +873,9 @@
   z-index: 26;
   display: flex;
   flex-direction: column;
-  border-radius: 20px 20px 0 0;
+  border-radius: 22px 22px 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-  transition: height 0.2s ease;
+  transition: height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .hl[data-mobile="true"] .hl-bsheet[data-size="peek"] {
   height: 168px;
@@ -876,37 +884,193 @@
   height: 52dvh;
 }
 .hl[data-mobile="true"] .hl-bsheet[data-size="full"] {
-  height: calc(100dvh - 120px);
+  height: calc(100dvh - 72px - env(safe-area-inset-top));
 }
+.hl .hl-sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 8px;
+  touch-action: none;
+}
+.hl .hl-sheet-tabs {
+  display: flex;
+  width: 100%;
+}
+.hl .hl-sheet-tabs button,
+.hl .hl-sheet-head .hl-seg-sm button {
+  flex: 1;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+.hl .hl-sheet-head .hl-seg-sm {
+  display: flex;
+  flex: 1;
+}
+.hl[data-mobile="true"] .hl-struct {
+  min-height: 44px;
+  font-size: 13.5px;
+}
+/* Tool strip: floats just above the sheet, centred. */
 .hl[data-mobile="true"] .hl-toolbar {
-  bottom: auto;
-  top: 112px;
-  left: auto;
-  right: 8px;
-  transform: none;
-  flex-direction: column;
+  top: auto;
+  bottom: calc(var(--hl-sheet-h, 168px) + 10px);
+  left: calc((100% - var(--hl-side-r, 0px)) / 2);
+  right: auto;
+  transform: translateX(-50%);
+  flex-direction: row;
+  max-width: calc(100% - var(--hl-side-r, 0px) - 16px);
+  border-radius: 18px;
+  box-shadow: 0 14px 30px -16px oklch(0.1 0.02 280 / 80%);
+}
+.hl[data-mobile="true"] .hl-toolbar .al-icon-btn {
+  width: 42px;
+  height: 42px;
+}
+.hl[data-mobile="true"] .hl-toolbar .al-icon-btn[aria-disabled="true"] {
+  opacity: 0.4;
 }
 .hl[data-mobile="true"] .hl-toolbar .sep {
-  width: 22px;
-  height: 1px;
-  margin: 3px 0;
+  width: 1px;
+  height: 22px;
+  margin: 0 3px;
 }
+/* Zoom readout and minimap move to the top so the tools never cover them. */
+.hl[data-mobile="true"] .hl-zoom {
+  top: calc(var(--hl-top) + 8px);
+  bottom: auto;
+  right: calc(var(--hl-side-r, 0px) + 10px);
+}
+.hl[data-mobile="true"] .hl-minimap {
+  top: calc(var(--hl-top) + 42px);
+  bottom: auto;
+  left: auto;
+  right: calc(var(--hl-side-r, 0px) + 10px);
+}
+.hl[data-mobile="true"] .hl-pane .hl-zoom {
+  top: auto;
+  bottom: 8px;
+  right: 8px;
+}
+/* Compare: A, B, or both stacked (side by side when the phone is sideways). */
 .hl[data-mobile="true"] .hl-compare {
   grid-template-columns: 1fr;
-  padding: 112px 8px 180px;
+  padding: var(--hl-top) calc(var(--hl-side-r, 0px) + 8px) calc(var(--hl-cmp-bottom, 176px) + 52px)
+    8px;
+}
+.hl[data-mobile="true"] .hl-compare[data-pane="both"] {
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
 }
 .hl[data-mobile="true"] .hl-pane[data-hidden="true"] {
   visibility: hidden;
   position: absolute;
-  inset: 112px 8px 180px;
+  inset: var(--hl-top) calc(var(--hl-side-r, 0px) + 8px) calc(var(--hl-cmp-bottom, 176px) + 52px)
+    8px;
+}
+@media (orientation: landscape) {
+  .hl[data-mobile="true"] .hl-compare[data-pane="both"] {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+  }
+}
+.hl .hl-pane-switch {
+  position: absolute;
+  z-index: 24;
+  left: calc((100% - var(--hl-side-r, 0px)) / 2);
+  translate: -50% 0;
+  bottom: calc(var(--hl-cmp-bottom, 176px) + 2px);
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 14px;
+}
+.hl .hl-pane-switch button {
+  min-width: 56px;
+  white-space: nowrap;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--al-muted);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.hl .hl-pane-switch button[aria-pressed="true"] {
+  background: var(--al-accent-soft);
+  color: var(--foreground);
+  box-shadow: inset 0 0 0 1px var(--al-accent);
+}
+.hl[data-mobile="true"] .hl-pane-bar .al-icon-btn {
+  width: 36px;
+  height: 36px;
+}
+/* The specimen picker gives way so the pane tools fit beside it down to 320px phones; in narrower
+   panes (both side by side on a sideways phone) the tools wrap under it. */
+.hl[data-mobile="true"] .hl-pane-bar {
+  flex-wrap: wrap;
+}
+.hl[data-mobile="true"] .hl-pane-bar > label {
+  flex: 1 1 96px;
+  min-width: 0;
+}
+.hl[data-mobile="true"] .hl-pane-bar select {
+  width: 100%;
+  min-width: 0;
+}
+.hl[data-mobile="true"] .hl-pane-tools {
+  flex-shrink: 0;
+}
+@media (max-width: 22.5rem) {
+  .hl[data-mobile="true"] .hl-pane-bar .al-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
+/* Phones held sideways: the sheet docks to the right as a full-height side panel and the
+   specimen takes the rest (--hl-side-r is the room it leaves). */
+.hl[data-mobile="true"][data-sideways] .hl-modes {
+  top: calc(env(safe-area-inset-top) + 58px);
+  right: calc(var(--hl-side-r) + 2px);
+}
+.hl[data-mobile="true"][data-sideways] .hl-bsheet {
+  top: calc(env(safe-area-inset-top) + 60px);
+  bottom: 8px;
+  left: auto;
+  right: calc(env(safe-area-inset-right) + 8px);
+  width: calc(var(--hl-side-r) - 16px);
+  height: auto;
+  padding-top: 10px;
+  border-radius: 20px;
+}
+.hl[data-mobile="true"][data-sideways] .hl-grip {
+  display: none;
+}
+.hl[data-mobile="true"][data-sideways] .hl-toolbar .al-icon-btn {
+  width: 38px;
+  height: 38px;
+}
+.hl[data-mobile="true"][data-sideways] .hl-pane-switch {
+  bottom: 8px;
+}
+.hl[data-mobile="true"][data-sideways] .hl-compare {
+  padding-bottom: 56px;
+}
+.hl[data-mobile="true"][data-sideways] .hl-pane[data-hidden="true"] {
+  bottom: 56px;
 }
 .hl .hl-grip {
   display: flex;
   justify-content: center;
-  padding: 8px 0 2px;
+  flex-shrink: 0;
+  padding: 9px 0 8px;
   border: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

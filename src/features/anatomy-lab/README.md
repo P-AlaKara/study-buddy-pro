@@ -176,6 +176,28 @@ exact; timings are pessimistic compared with a real GPU.
 The anatomy UI chunk grew from 14 kB to 38 kB gzipped (catalogue, content and panels).
 Physical-device GPU performance has not been measured.
 
+## Phones and tablets
+
+Below `lg` (64rem, `useCompactLayout`) the explorer switches to a compact layout; desktop is
+unchanged. The shared pieces live in `ui/compact-chrome.tsx` and are reused by guided pathways and
+the Histology Lab:
+
+- **Top bar** (`.lab-bar`): back (body map, or the Anatomy Lab from the map), the current scene as
+  a title that opens navigation, and a ⋯ menu (`LabMenu`) for the body map, search, tour, credits
+  and exit.
+- **Tool rail**: reset camera, focus, isolate, hide and labels stay on the rail; restore hidden,
+  auto-rotate, reset scene and the camera buttons sit in its "More tools" menu.
+- **Sheets**: navigation is a modal sheet; structure information is a non-modal sheet (peek or
+  full) so the model stays live above it. Both are dragged by their header (`useSheetDrag`).
+  Closing the information sheet leaves a pill naming the selection. Phones held sideways
+  (wider than tall and under 560px high) get side panels instead (`data-sideways`); the tool rail
+  then sits beside the information panel and the mode dock hides while it is open, as it does
+  under the sheet in portrait. Guided pathways and the Histology Lab use the same test.
+- **Icon names**: every icon-only control names itself on press-and-hold (`LabTip`, built on
+  `components/icon-tip.tsx`, also used by the case HUD). A one-time hint says so
+  (`jua:lab-icon-tips-hint` in localStorage), and the tour gains a compact-only step.
+- **Body map**: a search field on top, figure and region list side by side.
+
 ## Known limitations
 
 - The models have no inguinal ligament, menisci, cruciate ligaments, lung parenchyma or most of the

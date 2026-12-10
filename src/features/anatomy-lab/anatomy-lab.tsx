@@ -9,19 +9,25 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
   Compass,
+  Ellipsis,
   Info,
+  LogOut,
   Map as MapIcon,
   PanelLeftOpen,
   PanelRightOpen,
   RotateCcw,
+  Search,
   X,
 } from "lucide-react";
 import { BrandMark, BrandWordmark } from "@/components/brand-logo";
 import { Button } from "@/components/ui/button";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import type { Atlas, SystemId } from "./engine/anatomy";
 import type { LabelSpec, LoadStatus, ViewerHandle, ViewInsets } from "./engine/viewer-types";
 import { getStructure, resolveSameSide } from "./catalog/catalog";
@@ -48,6 +54,15 @@ import {
   systemScene,
 } from "./state/scenes";
 import { BodyMap } from "./ui/body-map";
+import {
+  LabMenu,
+  LabMenuItem,
+  LabTip,
+  LabTipsHint,
+  LabTipsScope,
+  stepSize,
+  useSheetDrag,
+} from "./ui/compact-chrome";
 import { InfoPanel } from "./ui/info-panel";
 import { LeftPanel, type LeftTab } from "./ui/left-panel";
 import type { ExplorerActions } from "./ui/types";
@@ -66,8 +81,21 @@ const AnatomyViewer = lazy(loadViewer);
 
 type CameraIntent = { focus?: string[]; frame?: boolean; context?: boolean };
 
+const INFO_SIZES = ["peek", "full"] as const;
+
 export function AnatomyLab() {
-  const isMobile = useIsMobile();
+  // Phones and tablets (below `lg`): a top bar, sheets and a short tool rail, with press-and-hold
+  // names for every icon.
+  const compact = useCompactLayout();
+  return (
+    <LabTipsScope enabled={compact}>
+      <AnatomyLabWorkspace isMobile={compact} />
+    </LabTipsScope>
+  );
+}
+
+function AnatomyLabWorkspace({ isMobile }: { isMobile: boolean }) {
+  const navigate = useNavigate();
   const searchRef = useRef<HTMLInputElement>(null);
   const viewer = useRef<ViewerHandle | null>(null);
   const data = useAnatomyData();
@@ -93,6 +121,9 @@ export function AnatomyLab() {
   );
   const [infoOpen, setInfoOpen] = useState(true);
   const [sheet, setSheet] = useState<null | "explore" | "info">(null);
+  const [infoSize, setInfoSize] = useState<(typeof INFO_SIZES)[number]>("peek");
+  const infoSheet = useRef<HTMLElement>(null);
+  const exploreSheet = useRef<HTMLElement>(null);
   const [autoRotate, setAutoRotate] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [size, setSize] = useState({ w: 1280, h: 800 });
@@ -224,13 +255,25 @@ export function AnatomyLab() {
   // ------------------------------------------------------------------ layout
   const selected = state.selectedId;
   const infoVisible = !!selected && (isMobile ? sheet === "info" : infoOpen);
+  // Phones held sideways: sheets become side panels so the model keeps the full height.
+  const sideSheets = isMobile && size.w > size.h && size.h < 560;
   const insets = useMemo<ViewInsets>(() => {
+    if (sideSheets)
+      return {
+        left: 8,
+        // With the info panel open, the tools column moves to its left edge.
+        right: infoVisible ? Math.round(Math.min(360, size.w * 0.46)) + 76 : 64,
+        top: 60,
+        bottom: 68,
+      };
     if (isMobile)
       return {
         left: 8,
         right: 8,
-        top: 64,
-        bottom: sheet ? Math.round(size.h * 0.52) : 132,
+        top: 68,
+        // The info sheet's peek height (a full sheet covers the model anyway); otherwise the
+        // dock and the selected-structure pill.
+        bottom: infoVisible ? Math.round(size.h * 0.44) : selected ? 136 : 84,
       };
     return {
       left: leftOpen ? 340 : 72,
@@ -238,7 +281,7 @@ export function AnatomyLab() {
       top: 80,
       bottom: 128,
     };
-  }, [isMobile, sheet, size.h, leftOpen, infoVisible]);
+  }, [isMobile, sideSheets, size.h, size.w, selected, leftOpen, infoVisible]);
 
   // ------------------------------------------------------------------ camera intents
   useEffect(() => {
@@ -383,14 +426,20 @@ export function AnatomyLab() {
         else setLeftOpen(true);
         window.setTimeout(() => searchRef.current?.focus(), 0);
       } else if (e.key === "Escape" && !typing) {
-        if (state.isolation) dispatch({ type: "exitIsolation" });
+        if (isMobile && sheet === "explore") setSheet(null);
+        else if (state.isolation) dispatch({ type: "exitIsolation" });
         else if (state.relatedId) dispatch({ type: "showRelationship", id: null });
         else if (state.selectedId) dispatch({ type: "select", id: null });
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isMobile, state.isolation, state.relatedId, state.selectedId]);
+  }, [isMobile, sheet, state.isolation, state.relatedId, state.selectedId]);
+
+  // A closed information sheet always reopens at its peek height.
+  useEffect(() => {
+    if (sheet === null) setInfoSize("peek");
+  }, [sheet]);
 
   const crumbs = catalog ? sceneCrumbs(catalog, state.scene) : [];
   const loading = !!state.scene && load.pending > 0 && !load.failed;
@@ -401,6 +450,32 @@ export function AnatomyLab() {
     else setLeftOpen(true);
     window.setTimeout(() => searchRef.current?.focus(), 0);
   };
+  const openInfo = () => {
+    setInfoSize("peek");
+    setSheet("info");
+  };
+  const infoDrag = useSheetDrag(infoSheet, {
+    zone: ".al-sheet-handle, .al-info-head",
+    minHeight: 96,
+    onRelease: (dir) => {
+      const next = stepSize(INFO_SIZES, infoSize, dir);
+      if (next) setInfoSize(next);
+      else setSheet(null);
+    },
+  });
+  const exploreDrag = useSheetDrag(exploreSheet, {
+    zone: ".al-sheet-handle, .al-panel-head",
+    minHeight: 120,
+    onRelease: (dir) => {
+      if (dir === "down") setSheet(null);
+    },
+  });
+  const crumbTitle = state.scene ? (crumbs[crumbs.length - 1] ?? state.scene.label) : "3D Explorer";
+  const crumbSub = state.scene
+    ? crumbs.length > 1
+      ? crumbs.slice(0, -1).join(" › ")
+      : "3D Explorer"
+    : "Choose a region to begin";
 
   const left = catalog ? (
     <LeftPanel
@@ -426,6 +501,8 @@ export function AnatomyLab() {
     <div
       className="anatomy-lab"
       data-mobile={isMobile}
+      data-sideways={sideSheets || undefined}
+      data-info-sheet={(isMobile && infoVisible) || undefined}
       style={
         {
           "--al-inset-left": `${insets.left}px`,
@@ -478,67 +555,139 @@ export function AnatomyLab() {
       <div className="al-vignette" aria-hidden />
 
       {/* ------------------------------------------------------------ top bar */}
-      <header className="identity">
-        <div className="al-brand">
-          <Link to="/" className="al-logo" aria-label="Back to Jua home">
-            <BrandMark className="al-logo-mark" />
-            <BrandWordmark className="al-logo-word" />
-          </Link>
-          <nav className="al-crumbs" aria-label="Breadcrumb">
-            <ol>
-              <li>
-                <Link to="/labs/anatomy">Anatomy Lab</Link>
-              </li>
-              <li>
-                {state.scene ? (
-                  <button type="button" className="al-crumb-btn" onClick={actions.backToMap}>
-                    3D Explorer
-                  </button>
-                ) : (
-                  <span aria-current="page">3D Explorer</span>
-                )}
-              </li>
-              {crumbs.map((c, i) => (
-                <li key={c} aria-current={i === crumbs.length - 1 ? "page" : undefined}>
-                  {c}
-                </li>
-              ))}
-            </ol>
-          </nav>
-        </div>
-        <div className="al-topactions">
-          {state.scene && (
-            <Button variant="secondary" size="sm" className="al-topbtn" onClick={actions.backToMap}>
-              <MapIcon size={16} />
-              <span className="hidden sm:inline">Body map</span>
-            </Button>
+      {isMobile ? (
+        <header className="lab-bar">
+          {state.scene ? (
+            <LabTip label="Body map" align="start">
+              <button
+                type="button"
+                className="lab-round"
+                onClick={actions.backToMap}
+                aria-label="Back to the body map"
+              >
+                <ArrowLeft size={20} />
+              </button>
+            </LabTip>
+          ) : (
+            <LabTip label="Anatomy Lab" align="start">
+              <Link to="/labs/anatomy" className="lab-round" aria-label="Back to the Anatomy Lab">
+                <ArrowLeft size={20} />
+              </Link>
+            </LabTip>
           )}
-          <Button
-            variant="secondary"
-            size="sm"
-            className="al-topbtn hidden sm:inline-flex"
-            onClick={() => setTour(true)}
-            aria-label="Take the Anatomy Lab tour"
+          <button
+            type="button"
+            className="lab-bar-title"
+            onClick={() => setSheet("explore")}
+            aria-haspopup="dialog"
+            aria-label={`${crumbTitle}. Browse regions, systems and search`}
           >
-            <Compass size={16} />
-            <span className="hidden lg:inline">Tour</span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="al-topbtn"
-            onClick={() => setCredits(true)}
+            <span className="lab-bar-name">
+              <span>{crumbTitle}</span>
+              <ChevronDown size={16} aria-hidden />
+            </span>
+            <span className="lab-bar-sub">{crumbSub}</span>
+          </button>
+          <LabMenu
+            label="3D Explorer menu"
+            renderTrigger={({ props }) => (
+              <LabTip label="More options" align="end">
+                <button {...props} className="lab-round" aria-label="More options">
+                  <Ellipsis size={20} />
+                </button>
+              </LabTip>
+            )}
           >
-            <Info size={16} />
-            <span className="hidden sm:inline">Sources &amp; credits</span>
-          </Button>
-          <Button variant="secondary" size="icon" className="al-topbtn" asChild>
-            <Link to="/labs/anatomy" aria-label="Exit the 3D Explorer">
-              <X size={18} />
+            {state.scene && (
+              <LabMenuItem icon={<MapIcon size={17} />} onSelect={actions.backToMap}>
+                Body map
+              </LabMenuItem>
+            )}
+            <LabMenuItem icon={<Search size={17} />} onSelect={openSearch}>
+              Search anatomy
+            </LabMenuItem>
+            <LabMenuItem icon={<Compass size={17} />} onSelect={() => setTour(true)}>
+              Take the tour
+            </LabMenuItem>
+            <LabMenuItem icon={<Info size={17} />} onSelect={() => setCredits(true)}>
+              Sources &amp; credits
+            </LabMenuItem>
+            <LabMenuItem
+              icon={<LogOut size={17} />}
+              onSelect={() => void navigate({ to: "/labs/anatomy" })}
+            >
+              Exit the 3D Explorer
+            </LabMenuItem>
+          </LabMenu>
+        </header>
+      ) : (
+        <header className="identity">
+          <div className="al-brand">
+            <Link to="/" className="al-logo" aria-label="Back to Jua home">
+              <BrandMark className="al-logo-mark" />
+              <BrandWordmark className="al-logo-word" />
             </Link>
-          </Button>
-        </div>
-      </header>
+            <nav className="al-crumbs" aria-label="Breadcrumb">
+              <ol>
+                <li>
+                  <Link to="/labs/anatomy">Anatomy Lab</Link>
+                </li>
+                <li>
+                  {state.scene ? (
+                    <button type="button" className="al-crumb-btn" onClick={actions.backToMap}>
+                      3D Explorer
+                    </button>
+                  ) : (
+                    <span aria-current="page">3D Explorer</span>
+                  )}
+                </li>
+                {crumbs.map((c, i) => (
+                  <li key={c} aria-current={i === crumbs.length - 1 ? "page" : undefined}>
+                    {c}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </div>
+          <div className="al-topactions">
+            {state.scene && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="al-topbtn"
+                onClick={actions.backToMap}
+              >
+                <MapIcon size={16} />
+                <span className="hidden sm:inline">Body map</span>
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="al-topbtn hidden sm:inline-flex"
+              onClick={() => setTour(true)}
+              aria-label="Take the Anatomy Lab tour"
+            >
+              <Compass size={16} />
+              <span className="hidden lg:inline">Tour</span>
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="al-topbtn"
+              onClick={() => setCredits(true)}
+            >
+              <Info size={16} />
+              <span className="hidden sm:inline">Sources &amp; credits</span>
+            </Button>
+            <Button variant="secondary" size="icon" className="al-topbtn" asChild>
+              <Link to="/labs/anatomy" aria-label="Exit the 3D Explorer">
+                <X size={18} />
+              </Link>
+            </Button>
+          </div>
+        </header>
+      )}
 
       {/* ------------------------------------------------------------ left panel */}
       {!isMobile &&
@@ -582,6 +731,7 @@ export function AnatomyLab() {
               }}
               onSearch={openSearch}
               onNeuro={() => actions.openRegion("neuro")}
+              compact={isMobile}
             />
           )}
         </div>
@@ -690,24 +840,58 @@ export function AnatomyLab() {
           </button>
         ))}
 
-      {/* ------------------------------------------------------------ mobile sheets */}
-      {isMobile && sheet && (
+      {/* ------------------------------------------------------------ compact sheets */}
+      {/* Navigation is modal (it replaces what you are looking at); structure information is not,
+          so the model stays live above it. Both are dragged by their header. */}
+      {isMobile && sheet === "explore" && (
         <button
           type="button"
           className="al-scrim"
-          aria-label="Close panel"
+          aria-label="Close navigation"
           onClick={() => setSheet(null)}
         />
       )}
       {isMobile && sheet === "explore" && (
-        <aside className="al-sheet al-panel" aria-label="Anatomy navigation">
-          <div className="al-sheet-grip" aria-hidden />
+        <aside
+          ref={exploreSheet}
+          className="al-sheet explore al-panel"
+          aria-label="Anatomy navigation"
+          {...(sideSheets ? {} : exploreDrag)}
+        >
+          {!sideSheets && (
+            <button
+              type="button"
+              className="al-sheet-handle"
+              data-sheet-grip
+              aria-label="Close navigation"
+              onClick={() => setSheet(null)}
+            >
+              <span className="al-sheet-grip" aria-hidden />
+            </button>
+          )}
           {left}
         </aside>
       )}
       {isMobile && sheet === "info" && selected && catalog && (
-        <aside className="al-sheet info al-panel" aria-label="Selected structure">
-          <div className="al-sheet-grip" aria-hidden />
+        <aside
+          ref={infoSheet}
+          className="al-sheet info al-panel"
+          data-size={infoSize}
+          aria-label="Selected structure"
+          {...(sideSheets ? {} : infoDrag)}
+        >
+          {!sideSheets && (
+            <button
+              type="button"
+              className="al-sheet-handle"
+              data-sheet-grip
+              aria-label={infoSize === "full" ? "Show less information" : "Show more information"}
+              aria-expanded={infoSize === "full"}
+              onClick={() => setInfoSize((v) => (v === "full" ? "peek" : "full"))}
+            >
+              <span className="al-sheet-grip" aria-hidden />
+            </button>
+          )}
           <InfoPanel
             catalog={catalog}
             state={state}
@@ -717,18 +901,19 @@ export function AnatomyLab() {
           />
         </aside>
       )}
-      {isMobile && !sheet && selected && (
-        <button
-          type="button"
-          className="al-mobile-info-btn al-panel"
-          onClick={() => setSheet("info")}
-        >
-          {catalog ? getStructure(catalog, selected)?.name : ""} · Info
+      {isMobile && sheet !== "info" && selected && catalog && (
+        <button type="button" className="al-mobile-info-btn al-panel" onClick={openInfo}>
+          <Info size={17} aria-hidden />
+          <span className="al-mobile-info-name">{getStructure(catalog, selected)?.name}</span>
+          <span className="al-mobile-info-more">
+            Details <ChevronUp size={16} aria-hidden />
+          </span>
         </button>
       )}
+      <LabTipsHint show={isMobile && !!state.scene && !tour} />
 
       <AnatomyCredits open={credits} onOpenChange={setCredits} atlas={atlas} />
-      <AnatomyTour open={tour} onClose={() => setTour(false)} />
+      <AnatomyTour open={tour} onClose={() => setTour(false)} compact={isMobile} />
     </div>
   );
 }

@@ -19,8 +19,15 @@ function PathwayPage() {
   const { pathwayId } = Route.useParams();
   const pathway = findPathway(pathwayId);
   return (
-    <StudyApp view="labs">
-      {pathway ? <PathwayDetails pathway={pathway} /> : <ContentUnavailable kind="pathway" />}
+    // Phones and tablets: the page draws its own app bar (back + title).
+    <StudyApp view="labs" focused={!!pathway} hideCompactFeedback={!!pathway}>
+      {pathway ? (
+        <div className="compact-focus">
+          <PathwayDetails pathway={pathway} />
+        </div>
+      ) : (
+        <ContentUnavailable kind="pathway" />
+      )}
     </StudyApp>
   );
 }

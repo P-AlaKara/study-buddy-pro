@@ -3,6 +3,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Hand,
   Layers3,
   Map,
   MousePointerClick,
@@ -18,7 +19,7 @@ type Step = {
   body: string;
 };
 
-const STEPS: Step[] = [
+const BASE_STEPS: Step[] = [
   {
     icon: Map,
     title: "Start anywhere",
@@ -46,10 +47,26 @@ const STEPS: Step[] = [
   },
 ];
 
+/** Phones and tablets: where navigation and the tools live in the compact layout. */
+const COMPACT_STEP: Step = {
+  icon: Hand,
+  title: "Find your way",
+  body: "Tap the title at the top to browse regions and systems or search. Icons on the right control the view: press and hold any icon to see what it does, and ⋯ holds the rest.",
+};
+
 /** First-run walkthrough. Only the "seen" flag is stored — no learning progress is recorded. */
-export function AnatomyTour({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function AnatomyTour({
+  open,
+  onClose,
+  compact = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  compact?: boolean;
+}) {
   const [step, setStep] = useState(0);
   if (!open) return null;
+  const STEPS = compact ? [...BASE_STEPS, COMPACT_STEP] : BASE_STEPS;
   const finish = () => {
     markTourSeen();
     setStep(0);

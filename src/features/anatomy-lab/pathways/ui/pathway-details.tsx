@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, Target } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, Target } from "lucide-react";
+import { CompactAppBar } from "@/components/compact-bars";
 import { isPathwayAvailable } from "../content/catalogue";
 import { moduleStatus, pathwaySummary, stageStatus, STATUS_LABEL } from "../progress/model";
 import { useProgress } from "../progress/use-progress";
@@ -16,9 +17,22 @@ export function PathwayDetails({ pathway: p }: { pathway: PathwayDef }) {
 
   return (
     <div className="space-y-8">
+      <CompactAppBar
+        back={
+          <Link
+            to="/labs/anatomy/pathways"
+            aria-label="Back to all pathways"
+            className="compact-icon-button"
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+          </Link>
+        }
+        title={p.title}
+        centred
+      />
       <Link
         to="/labs/anatomy/pathways"
-        className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline max-lg:hidden"
       >
         <ArrowLeft size={15} /> All pathways
       </Link>

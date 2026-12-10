@@ -1053,7 +1053,7 @@
 .gw .gw-viewcol {
   top: 140px;
 }
-@media (min-width: 768px) {
+@media (min-width: 64rem) {
   .gw .gw-viewcol {
     right: calc(var(--gw-lesson-w, 420px) + 28px);
   }
@@ -1105,25 +1105,135 @@
   overflow: hidden;
   transition: height 0.2s ease;
 }
-.gw .gw-sheet[data-size="full"],
+.gw .gw-sheet[data-size="min"] {
+  height: min(30dvh, 240px);
+}
+.gw .gw-sheet[data-size="full"] {
+  height: calc(100dvh - 72px - env(safe-area-inset-top));
+}
 .gw .gw-sheet[data-size="outline"] {
-  height: 80dvh;
+  z-index: 31;
+  height: min(80dvh, 680px);
 }
 .gw .gw-sheet-bar {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  padding: 4px 10px 6px;
+  min-height: 46px;
+  padding: 4px 10px 4px;
   border-bottom: 1px solid var(--al-stroke);
+  touch-action: none;
 }
 .gw .gw-sheet-grip {
-  flex: 1;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  min-height: 34px;
   border: 0;
   background: none;
-  cursor: pointer;
+  cursor: grab;
+}
+.gw .gw-sheet-bar .gw-explore-btn {
+  position: relative;
+  min-height: 36px;
+  border-radius: 999px;
+}
+.gw .gw-sheet-bar .gw-explore-btn[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.gw .gw-sheet-note {
+  margin: 8px 12px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: oklch(0.86 0.11 75 / 12%);
+  color: var(--gw-warn);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.gw .gw-outline-sheet .gw-outline-inner {
+  padding-top: 0;
+}
+.gw .gw-outline-sheet .al-panel-head {
+  touch-action: none;
+}
+
+/* Compact top bar: stage menu with a stage-coloured progress line. */
+.gw .gw-bar-stages {
+  flex: 1;
+  min-width: 0;
+}
+.gw .gw-bar-stages .lab-bar-title {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+.gw .gw-bar-title .gw-stage-dot {
+  flex-shrink: 0;
+  margin-right: 2px;
+}
+.gw .gw-bar-title[data-stage="discover"],
+.gw .gw-stage-ic[data-stage="discover"] {
+  --stage-c: var(--gw-discover);
+}
+.gw .gw-bar-title[data-stage="interact"],
+.gw .gw-stage-ic[data-stage="interact"] {
+  --stage-c: var(--gw-interact);
+}
+.gw .gw-bar-title[data-stage="apply"],
+.gw .gw-stage-ic[data-stage="apply"] {
+  --stage-c: var(--gw-apply);
+}
+.gw .gw-bar-title[data-stage="test"],
+.gw .gw-stage-ic[data-stage="test"] {
+  --stage-c: var(--gw-test);
+}
+.gw .gw-stage-ic {
+  color: var(--stage-c);
+}
+.gw .gw-bar-progress {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px 999px 0 0;
+  background: oklch(1 0 0 / 8%);
+  overflow: hidden;
+}
+.gw .gw-bar-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--stage-c, var(--al-accent));
+  transition: width 0.25s ease;
+}
+.gw .lab-round[data-alert]::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--gw-warn);
+  box-shadow: 0 0 0 2px oklch(0.25 0.025 274);
+}
+.gw .lab-round[data-alert] {
+  position: relative;
+}
+.gw .gw-menu-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gw .gw-menu-save[data-kind="saved"] svg {
+  color: var(--gw-ok);
+}
+.gw .gw-menu-save[data-kind="error"] {
+  color: var(--gw-warn);
 }
 .gw .gw-sheet .gw-outline-inner {
   min-height: 0;
@@ -1156,49 +1266,45 @@
     top: 186px;
   }
 }
-@media (max-width: 767px) {
-  .gw .gw-header {
-    top: max(8px, env(safe-area-inset-top));
-    left: 8px;
-    right: 8px;
-    gap: 6px;
-  }
-  .gw .gw-brand .al-crumbs li:not([aria-current]) {
-    display: none;
-  }
-  .gw .gw-brand .al-crumbs ol {
-    padding-left: 8px;
-  }
-  .gw .gw-stages {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  .gw .gw-stage-tab {
-    min-height: 34px;
-    padding: 0 9px;
-    font-size: 12px;
-  }
-  .gw .gw-save-text,
-  .gw .gw-hide-sm {
-    display: none;
-  }
+@media (max-width: 63.99rem) {
   .gw .gw-diagram-stage {
-    top: 110px;
+    top: calc(env(safe-area-inset-top) + var(--gw-top, 70px));
     left: 6px;
     right: 6px;
-    bottom: calc(44dvh + 6px);
+    bottom: calc(var(--gw-bottom, 44dvh) + 6px);
   }
   .gw .gw-diagram-frame {
     padding: 22px 24px;
   }
+  /* The sheet's own "Return to lesson" button is the way back on phones and tablets. */
   .gw .gw-explore-banner {
-    top: 108px;
-    left: 8px;
-    right: 8px;
+    top: calc(env(safe-area-inset-top) + 68px);
+    left: 10px;
+    right: auto;
+    max-width: calc(100% - 84px);
     translate: none;
+    padding: 7px 14px;
+    font-size: 12.5px;
+  }
+  .gw .gw-explore-banner .al-action {
+    display: none;
   }
   .gw .gw-viewcol {
-    top: 112px;
+    top: calc(env(safe-area-inset-top) + 76px);
+  }
+  .gw[data-mode="explore"] .gw-viewcol {
+    top: calc(env(safe-area-inset-top) + 76px);
+  }
+  .gw[data-mobile="true"] .al-dock {
+    bottom: calc(var(--gw-bottom, 44dvh) - 60px);
+    z-index: 29;
+  }
+  .gw .gw-exit-alert {
+    top: calc(env(safe-area-inset-top) + 70px);
+    left: 10px;
+    right: 10px;
+    translate: none;
+    max-width: none;
   }
   .gw .gw-stage-hint {
     display: none;
@@ -1206,6 +1312,56 @@
   .gw .gw-step-title {
     font-size: 19px;
   }
+}
+/* The narrowest phones (320px): "Return to lesson" shortens to "Lesson" so it clears the grip. */
+.gw .gw-explore-short {
+  display: none;
+}
+@media (max-width: 22.5rem) {
+  .gw .gw-explore-short {
+    display: inline;
+  }
+  .gw .gw-explore-short + .gw-explore-full {
+    display: none;
+  }
+}
+/* Phones held sideways: the lesson docks to the right as a side panel (--gw-side-r is the room it
+   leaves) and the model, its tools and the mode dock share the rest. */
+.gw[data-mobile="true"][data-sideways] .gw-sheet {
+  top: calc(env(safe-area-inset-top) + 60px);
+  bottom: 8px;
+  left: auto;
+  right: calc(env(safe-area-inset-right) + 8px);
+  width: calc(var(--gw-side-r) - 16px);
+  height: auto;
+  border-radius: 20px;
+}
+.gw[data-mobile="true"][data-sideways] .gw-sheet[data-size="outline"] {
+  top: 8px;
+  left: calc(env(safe-area-inset-left) + 8px);
+  right: auto;
+  width: min(380px, 60vw);
+}
+.gw[data-mobile="true"][data-sideways] .gw-sheet-grip {
+  display: none;
+}
+.gw[data-mobile="true"][data-sideways] .gw-viewcol {
+  right: calc(var(--gw-side-r) + 4px);
+}
+.gw[data-mobile="true"][data-sideways] .al-dock {
+  bottom: calc(env(safe-area-inset-bottom) + 8px);
+  right: calc(var(--gw-side-r) + 8px);
+}
+.gw[data-mobile="true"][data-sideways] .gw-diagram-stage {
+  right: calc(var(--gw-side-r) + 6px);
+  bottom: 8px;
+}
+.gw[data-mobile="true"][data-sideways] .gw-explore-banner {
+  top: calc(env(safe-area-inset-top) + 58px);
+  max-width: calc(100% - var(--gw-side-r) - 150px);
+}
+.gw[data-mobile="true"][data-sideways] .gw-exit-alert {
+  right: calc(var(--gw-side-r) + 8px);
 }
 @media (prefers-reduced-motion: reduce) {
   .gw .gw-sheet,

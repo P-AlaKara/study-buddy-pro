@@ -11,21 +11,26 @@ import {
 } from "react";
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
   Circle,
   CircleDot,
   Cloud,
   CloudOff,
   Compass,
+  Ellipsis,
   ListTree,
+  Loader2,
   LogOut,
   PanelLeftOpen,
   RotateCcw,
+  Route,
   Undo2,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-logo";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
 import "../../../anatomy-lab.css";
 import "../pathways.css";
 import { getStructure } from "../../../catalog/catalog";
@@ -43,6 +48,16 @@ import {
   type WorkspaceAction,
   type WorkspaceState,
 } from "../../../state/workspace";
+import {
+  LabMenu,
+  LabMenuItem,
+  LabMenuNote,
+  LabTip,
+  LabTipsHint,
+  LabTipsScope,
+  stepSize,
+  useSheetDrag,
+} from "../../../ui/compact-chrome";
 import { InfoPanel } from "../../../ui/info-panel";
 import type { ExplorerActions } from "../../../ui/types";
 import { ModeDock, OrientationCube, SceneStatus, ViewToolbar } from "../../../ui/viewport-controls";
@@ -132,6 +147,10 @@ function currentVisual(
   return { visual: step.visual, key: visualKey(step.id) };
 }
 
+/** Lesson sheet heights on phones and tablets (drag the handle between them). */
+const LESSON_SIZES = ["min", "peek", "full"] as const;
+type LessonSize = (typeof LESSON_SIZES)[number];
+
 const STATUS_ICON: Record<Status, typeof Circle> = {
   "not-started": Circle,
   "in-progress": CircleDot,
@@ -149,15 +168,26 @@ export interface GuidedWorkspaceProps {
   onOpenModule?: (moduleId: string) => void;
 }
 
-export function GuidedWorkspace({
+export function GuidedWorkspace(props: GuidedWorkspaceProps) {
+  // Phones and tablets (below `lg`): top bar, stage menu, draggable lesson sheet, and
+  // press-and-hold names for every icon.
+  const compact = useCompactLayout();
+  return (
+    <LabTipsScope enabled={compact}>
+      <GuidedWorkspaceView {...props} isMobile={compact} />
+    </LabTipsScope>
+  );
+}
+
+function GuidedWorkspaceView({
   pathway,
   module: m,
   initialStage,
   initialStep,
   onExit,
   onOpenModule,
-}: GuidedWorkspaceProps) {
-  const isMobile = useIsMobile();
+  isMobile,
+}: GuidedWorkspaceProps & { isMobile: boolean }) {
   const data = useAnatomyData();
   const { catalog, atlas } = data;
   const { doc, status, store, loaded } = useProgress();
@@ -271,7 +301,11 @@ export function GuidedWorkspace({
   const [outlineOpen, setOutlineOpen] = useState(
     () => typeof window === "undefined" || window.innerWidth >= 1180,
   );
-  const [sheet, setSheet] = useState<"peek" | "full" | "outline">("peek");
+  const [sheet, setSheet] = useState<LessonSize>("peek");
+  const [outlineSheet, setOutlineSheet] = useState(false);
+  const [exploreWhy, setExploreWhy] = useState(false);
+  const lessonSheet = useRef<HTMLElement>(null);
+  const outlineRef = useRef<HTMLElement>(null);
   const [size, setSize] = useState({ w: 1280, h: 800 });
   const [exitState, setExitState] = useState<null | "saving" | SaveState>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
@@ -581,6 +615,7 @@ export function GuidedWorkspace({
     if (!policy.explore.allowed) return;
     exploreSnap.current = { state: wsRef.current, camera: viewer.current?.getCamera() ?? null };
     setMode("explore");
+    if (isMobile) setSheet("min");
     dispatch({ type: "setLabels", on: true });
     setAnnounce("Explore mode. Your lesson is paused; Return to lesson restores it.");
   };
@@ -694,16 +729,29 @@ export function GuidedWorkspace({
   // ---------------------------------------------------------------- layout
   const narrow = !isMobile && size.w < 1180;
   const lessonWidth = narrow ? 380 : 420;
+  // A phone held sideways (the 3D Explorer's test): the lesson docks to the right as a side panel.
+  const sideways = isMobile && size.w > size.h && size.h < 560;
+  const sideRoom = sideways ? Math.min(360, Math.round(size.w * 0.46)) + 16 : 0;
   const insets = useMemo<ViewInsets>(() => {
-    if (isMobile)
+    if (sideways)
+      return {
+        left: 8,
+        right: sideRoom + 8,
+        top: mode === "explore" ? 100 : 64,
+        bottom: mode === "explore" ? 64 : 8,
+      };
+    if (isMobile) {
+      // A full sheet covers the model, so the model keeps its peek framing underneath.
+      const sheetH = sheet === "min" ? Math.min(size.h * 0.3, 240) : size.h * 0.44;
       return {
         left: 8,
         right: 8,
-        top: 64,
-        bottom: Math.round(size.h * (sheet === "full" ? 0.8 : 0.44)),
+        top: mode === "explore" ? 116 : 70,
+        bottom: Math.round(sheetH) + (mode === "explore" ? 68 : 0),
       };
+    }
     return { left: outlineOpen ? 332 : 76, right: lessonWidth + 32 + 56, top: 88, bottom: 24 };
-  }, [isMobile, size.h, sheet, outlineOpen, lessonWidth]);
+  }, [isMobile, sideways, sideRoom, size.h, sheet, mode, outlineOpen, lessonWidth]);
   const diagram =
     visual.kind === "diagram" && mode === "guided" ? getDiagram(visual.diagramId) : undefined;
   const regionSelected = qa.response?.kind === "region" ? qa.response.id : null;
@@ -849,13 +897,46 @@ export function GuidedWorkspace({
     </button>
   );
 
+  // ---------------------------------------------------------------- compact (phones, tablets)
+  const exploreBlocked = mode === "guided" && (!policy.explore.allowed || !!viewerError);
+  const exploreReason = viewerError
+    ? "The 3D view isn't available on this device."
+    : (policy.explore.reason ?? "Explore isn't available for this step.");
+  useEffect(() => {
+    if (!exploreWhy) return;
+    const t = window.setTimeout(() => setExploreWhy(false), 4500);
+    return () => window.clearTimeout(t);
+  }, [exploreWhy]);
+  useEffect(() => setExploreWhy(false), [step.id, mode]);
+  const toggleExplore = () => {
+    if (exploreBlocked) setExploreWhy(true);
+    else if (mode === "explore") exitExplore();
+    else enterExplore();
+  };
+  const lessonDrag = useSheetDrag(lessonSheet, {
+    zone: ".gw-sheet-bar",
+    minHeight: 120,
+    onRelease: (dir) => setSheet(stepSize(LESSON_SIZES, sheet, dir) ?? "min"),
+  });
+  const outlineDrag = useSheetDrag(outlineRef, {
+    zone: ".al-sheet-handle, .al-panel-head",
+    minHeight: 160,
+    onRelease: (dir) => {
+      if (dir === "down") setOutlineSheet(false);
+    },
+  });
+  const stagePct = Math.round(((stepIndex + 1) / Math.max(1, stageDef.steps.length)) * 100);
+  const SaveIcon = status.kind === "error" ? CloudOff : Cloud;
+
   return (
     <div
       className="anatomy-lab gw"
       data-mobile={isMobile}
       data-mode={mode}
+      data-sideways={sideways || undefined}
       style={
         {
+          ...(sideways ? { "--gw-side-r": `${sideRoom}px` } : {}),
           "--al-inset-left": `${insets.left}px`,
           "--al-inset-right": `${insets.right}px`,
           "--gw-lesson-w": `${lessonWidth}px`,
@@ -907,59 +988,194 @@ export function GuidedWorkspace({
       </p>
 
       {/* ------------------------------------------------------------ header */}
-      <header className="gw-header">
-        <div className="al-brand gw-brand">
-          <Link to="/" className="al-logo" aria-label="Jua home">
-            <BrandMark className="al-logo-mark" />
-          </Link>
-          <div className="gw-titles">{crumbs}</div>
-        </div>
-        <nav className="gw-stages" aria-label="Stages">
-          {STAGES.map((k) => {
-            const st = stageStatusOf(k);
-            const Icon = STATUS_ICON[st];
-            return (
+      {isMobile ? (
+        <header className="lab-bar gw-bar">
+          <LabTip label="Save & exit" align="start">
+            <button
+              type="button"
+              className="lab-round"
+              onClick={() => void saveAndExit("module")}
+              disabled={exitState === "saving"}
+              aria-label={exitState === "saving" ? "Saving…" : "Save and exit"}
+            >
+              {exitState === "saving" ? (
+                <Loader2 size={19} className="al-spin" />
+              ) : (
+                <ArrowLeft size={20} />
+              )}
+            </button>
+          </LabTip>
+          <LabMenu
+            label="Stages"
+            align="center"
+            className="gw-bar-stages"
+            renderTrigger={({ props }) => (
               <button
-                key={k}
-                type="button"
-                className="gw-stage-tab"
-                data-stage={k}
-                aria-current={k === stage ? "step" : undefined}
-                onClick={() => goTo(resumeTarget(m, mp, k))}
+                {...props}
+                className="lab-bar-title gw-bar-title"
+                data-stage={stage}
+                aria-label={`${STAGE_META[stage].label}, step ${stepIndex + 1} of ${stageDef.steps.length}. Change stage`}
               >
-                <Icon size={14} aria-hidden />
-                <span>{STAGE_META[k].label}</span>
-                <span className="sr-only">({STATUS_LABEL[st]})</span>
-              </button>
-            );
-          })}
-        </nav>
-        <div className="gw-actions">
-          <span className="gw-save" role="status" data-kind={status.kind}>
-            {status.kind === "error" ? (
-              <CloudOff size={15} aria-hidden />
-            ) : (
-              <Cloud size={15} aria-hidden />
-            )}
-            <span className="gw-save-text">{saveLabel}</span>
-            {status.kind === "error" && (
-              <button type="button" className="al-link-btn" onClick={() => void store.flush()}>
-                <RotateCcw size={13} /> Retry
+                <span className="lab-bar-name">
+                  <span className="gw-stage-dot" data-stage={stage} aria-hidden />
+                  <span>{STAGE_META[stage].label}</span>
+                  <ChevronDown size={16} aria-hidden />
+                </span>
+                <span className="lab-bar-sub">
+                  {recapOpen ? "Test recap" : `Step ${stepIndex + 1} of ${stageDef.steps.length}`} ·{" "}
+                  {m.title}
+                </span>
+                <span className="gw-bar-progress" aria-hidden>
+                  <span style={{ width: `${recapOpen ? 100 : stagePct}%` }} />
+                </span>
               </button>
             )}
-          </span>
-          {!isMobile && exploreButton}
-          <button
-            type="button"
-            className="al-action"
-            onClick={() => void saveAndExit("module")}
-            disabled={exitState === "saving"}
           >
-            <LogOut size={15} />
-            <span className="gw-hide-sm">{exitState === "saving" ? "Saving…" : "Save & Exit"}</span>
-          </button>
-        </div>
-      </header>
+            {STAGES.map((k) => {
+              const st = stageStatusOf(k);
+              const Icon = STATUS_ICON[st];
+              return (
+                <LabMenuItem
+                  key={k}
+                  icon={<Icon size={17} className="gw-stage-ic" data-stage={k} />}
+                  hint={STATUS_LABEL[st]}
+                  current={k === stage}
+                  onSelect={() => goTo(resumeTarget(m, mp, k))}
+                >
+                  {STAGE_META[k].label}
+                </LabMenuItem>
+              );
+            })}
+          </LabMenu>
+          <LabTip label="Lesson outline">
+            <button
+              type="button"
+              className="lab-round"
+              aria-label="Lesson outline"
+              aria-haspopup="dialog"
+              aria-expanded={outlineSheet}
+              onClick={() => setOutlineSheet(true)}
+            >
+              <ListTree size={19} />
+            </button>
+          </LabTip>
+          <LabMenu
+            label="Lesson menu"
+            renderTrigger={({ props }) => (
+              <LabTip label="More options" align="end">
+                <button
+                  {...props}
+                  className="lab-round"
+                  aria-label={
+                    status.kind === "error"
+                      ? "More options (progress not saved to your account)"
+                      : "More options"
+                  }
+                  data-alert={status.kind === "error" || undefined}
+                >
+                  <Ellipsis size={20} />
+                </button>
+              </LabTip>
+            )}
+          >
+            <LabMenuNote>
+              <span className="gw-menu-save" data-kind={status.kind}>
+                <SaveIcon size={14} aria-hidden /> {saveLabel}
+              </span>
+            </LabMenuNote>
+            {status.kind === "error" && (
+              <LabMenuItem icon={<RotateCcw size={17} />} onSelect={() => void store.flush()}>
+                Retry saving
+              </LabMenuItem>
+            )}
+            <LabMenuItem
+              icon={mode === "explore" ? <Undo2 size={17} /> : <Compass size={17} />}
+              disabled={exploreBlocked}
+              hint={
+                exploreBlocked
+                  ? exploreReason
+                  : mode === "explore"
+                    ? undefined
+                    : "Rotate, select and read freely"
+              }
+              onSelect={toggleExplore}
+            >
+              {mode === "explore" ? "Return to lesson" : "Explore the model"}
+            </LabMenuItem>
+            <LabMenuItem
+              icon={<LogOut size={17} />}
+              disabled={exitState === "saving"}
+              onSelect={() => void saveAndExit("module")}
+            >
+              Save &amp; exit
+            </LabMenuItem>
+            <LabMenuItem
+              icon={<Route size={17} />}
+              disabled={exitState === "saving"}
+              hint={pathway.title}
+              onSelect={() => void saveAndExit("pathway")}
+            >
+              Save &amp; go to the pathway
+            </LabMenuItem>
+          </LabMenu>
+        </header>
+      ) : (
+        <header className="gw-header">
+          <div className="al-brand gw-brand">
+            <Link to="/" className="al-logo" aria-label="Jua home">
+              <BrandMark className="al-logo-mark" />
+            </Link>
+            <div className="gw-titles">{crumbs}</div>
+          </div>
+          <nav className="gw-stages" aria-label="Stages">
+            {STAGES.map((k) => {
+              const st = stageStatusOf(k);
+              const Icon = STATUS_ICON[st];
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  className="gw-stage-tab"
+                  data-stage={k}
+                  aria-current={k === stage ? "step" : undefined}
+                  onClick={() => goTo(resumeTarget(m, mp, k))}
+                >
+                  <Icon size={14} aria-hidden />
+                  <span>{STAGE_META[k].label}</span>
+                  <span className="sr-only">({STATUS_LABEL[st]})</span>
+                </button>
+              );
+            })}
+          </nav>
+          <div className="gw-actions">
+            <span className="gw-save" role="status" data-kind={status.kind}>
+              {status.kind === "error" ? (
+                <CloudOff size={15} aria-hidden />
+              ) : (
+                <Cloud size={15} aria-hidden />
+              )}
+              <span className="gw-save-text">{saveLabel}</span>
+              {status.kind === "error" && (
+                <button type="button" className="al-link-btn" onClick={() => void store.flush()}>
+                  <RotateCcw size={13} /> Retry
+                </button>
+              )}
+            </span>
+            {!isMobile && exploreButton}
+            <button
+              type="button"
+              className="al-action"
+              onClick={() => void saveAndExit("module")}
+              disabled={exitState === "saving"}
+            >
+              <LogOut size={15} />
+              <span className="gw-hide-sm">
+                {exitState === "saving" ? "Saving…" : "Save & Exit"}
+              </span>
+            </button>
+          </div>
+        </header>
+      )}
 
       {exitState && exitState !== "saving" && exitState.kind === "error" && (
         <div className="al-status error gw-exit-alert" role="alert">
@@ -1064,7 +1280,6 @@ export function GuidedWorkspace({
               spatialReason={spatial && !spatial.supported ? spatial.reason : null}
               mobile={isMobile}
               compact
-              onOpenExplore={() => {}}
             />
           )}
           <SceneStatus
@@ -1140,66 +1355,124 @@ export function GuidedWorkspace({
         </aside>
       ) : (
         <>
-          {sheet === "outline" && (
-            <button
-              type="button"
-              className="al-scrim"
-              aria-label="Close outline"
-              onClick={() => setSheet("peek")}
-            />
-          )}
+          {/* The lesson sheet is never modal: the model above it stays live. Drag its bar to
+              resize (smallest · half · tall), or tap the grip. */}
           <aside
+            ref={lessonSheet}
             className="gw-sheet al-panel"
             data-size={sheet}
-            aria-label={sheet === "outline" ? "Lesson outline" : "Lesson"}
+            aria-label={mode === "explore" ? "Explore" : "Lesson"}
+            {...lessonDrag}
           >
             <div className="gw-sheet-bar">
               <button
                 type="button"
                 className="gw-sheet-grip"
-                aria-label={sheet === "full" ? "Collapse lesson panel" : "Expand lesson panel"}
+                data-sheet-grip
+                aria-label={
+                  sheet === "full" ? "Shrink the lesson panel" : "Expand the lesson panel"
+                }
+                aria-expanded={sheet === "full"}
                 onClick={() => setSheet((s) => (s === "full" ? "peek" : "full"))}
               >
                 <span className="al-sheet-grip" aria-hidden />
               </button>
               <button
                 type="button"
-                className="al-action"
-                aria-pressed={sheet === "outline"}
-                onClick={() => setSheet((s) => (s === "outline" ? "peek" : "outline"))}
+                className={`al-action gw-explore-btn ${mode === "explore" ? "primary" : ""}`}
+                aria-pressed={mode === "explore"}
+                aria-disabled={exploreBlocked || undefined}
+                aria-label={mode === "explore" ? "Return to lesson" : undefined}
+                onClick={toggleExplore}
               >
-                <ListTree size={15} /> Outline
+                {mode === "explore" ? <Undo2 size={15} /> : <Compass size={15} />}
+                {mode === "explore" && (
+                  <span className="gw-explore-short" aria-hidden>
+                    Lesson
+                  </span>
+                )}
+                <span className="gw-explore-full">
+                  {mode === "explore" ? "Return to lesson" : "Explore"}
+                </span>
               </button>
-              {exploreButton}
             </div>
-            {sheet === "outline" && nav ? (
-              <Outline
-                module={m}
-                stage={stage}
-                stepId={nav.stepId}
-                progress={mp}
-                attempts={attempts}
-                onGo={(s, id) => goTo({ stage: s, stepId: id })}
-                onRecap={() => {
-                  setRecapOpen(true);
-                  setSheet("peek");
-                }}
-                recapOpen={recapOpen}
-              />
-            ) : mode === "explore" && catalog && ws.selectedId ? (
+            {exploreWhy && (
+              <p className="gw-sheet-note" role="status">
+                {exploreReason}
+              </p>
+            )}
+            {mode === "explore" && catalog && ws.selectedId ? (
               <InfoPanel
                 catalog={catalog}
                 state={ws}
                 actions={exploreActions}
-                onCollapse={() => dispatch({ type: "select", id: null })}
+                onCollapse={() => setSheet("min")}
                 mobile
               />
+            ) : mode === "explore" ? (
+              <div className="gw-lesson-inner">
+                <div className="gw-lesson-scroll">
+                  <p className="al-eyebrow">Explore</p>
+                  <h2 className="gw-step-title">Investigate freely</h2>
+                  <p className="gw-body">
+                    Rotate, zoom, tap structures to read about them, isolate or hide them, change
+                    opacity or separate them. Your lesson, camera and answers are kept exactly as
+                    they were.
+                  </p>
+                </div>
+              </div>
             ) : (
               lesson
             )}
           </aside>
+          {outlineSheet && nav && (
+            <>
+              <button
+                type="button"
+                className="al-scrim"
+                aria-label="Close outline"
+                onClick={() => setOutlineSheet(false)}
+              />
+              <aside
+                ref={outlineRef}
+                className="gw-sheet gw-outline-sheet al-panel"
+                data-size="outline"
+                aria-label="Lesson outline"
+                {...outlineDrag}
+              >
+                <button
+                  type="button"
+                  className="al-sheet-handle"
+                  data-sheet-grip
+                  aria-label="Close outline"
+                  onClick={() => setOutlineSheet(false)}
+                >
+                  <span className="al-sheet-grip" aria-hidden />
+                </button>
+                <Outline
+                  module={m}
+                  stage={stage}
+                  stepId={nav.stepId}
+                  progress={mp}
+                  attempts={attempts}
+                  onGo={(s, id) => {
+                    setOutlineSheet(false);
+                    goTo({ stage: s, stepId: id });
+                  }}
+                  onRecap={() => {
+                    setOutlineSheet(false);
+                    setRecapOpen(true);
+                    setSheet("peek");
+                  }}
+                  recapOpen={recapOpen}
+                  onClose={() => setOutlineSheet(false)}
+                />
+              </aside>
+            </>
+          )}
         </>
       )}
+      <LabTipsHint show={isMobile && !!nav && !outlineSheet} />
     </div>
   );
 }

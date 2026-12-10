@@ -5,11 +5,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Ellipsis,
   Eye,
   EyeOff,
   Focus,
   Layers3,
   LayoutGrid,
+  ListTree,
   Loader2,
   Minus,
   Pause,
@@ -19,12 +21,12 @@ import {
   ScanSearch,
   Tag,
   Undo2,
-  Wrench,
 } from "lucide-react";
 import { SYSTEMS, type SystemId } from "../engine/anatomy";
 import { VIEW_LABELS, type ViewerHandle, type ViewPreset } from "../engine/viewer-types";
 import { getStructure } from "../catalog/catalog";
 import { isSelectionVisible, scenePartSet, selectionStructures } from "../state/workspace";
+import { LabMenu, LabMenuItem, LabTip } from "./compact-chrome";
 import { GROUP_LABELS, type PanelProps } from "./types";
 
 // ------------------------------------------------------------------------- orientation cube
@@ -136,17 +138,20 @@ function Btn({
   pressed?: boolean;
   children: ReactNode;
 }) {
+  // Compact layouts name the icon on press-and-hold; desktop keeps the native title tooltip.
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={pressed}
-    >
-      {children}
-    </button>
+    <LabTip label={label} side="left">
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={onClick}
+        disabled={disabled}
+        aria-pressed={pressed}
+      >
+        {children}
+      </button>
+    </LabTip>
   );
 }
 
@@ -166,19 +171,135 @@ export function ViewToolbar({
 }) {
   const { dispatch } = actions;
   const [pad, setPad] = useState(false);
-  // Phones get a single "tools" button so the toolbar never covers the model by default.
-  const [open, setOpen] = useState(!mobile);
   const sel = state.selectedId ? getStructure(catalog, state.selectedId) : undefined;
   const selHasGeo = !!sel && sel.parts.length > 0;
   const anyHidden =
     state.hiddenGroups.length > 0 || Object.values(state.visibility).some((v) => !v);
   const selVisible = sel ? isSelectionVisible(catalog, state, sel.id) : false;
-  if (!open)
+  // Desktop: the full column. Compact: the everyday tools stay on the rail and the rest sit in a
+  // labelled "More tools" menu, so the rail stays short and never covers the model.
+  if (mobile)
     return (
-      <div className="al-toolbar">
-        <Btn label="Show viewport tools" onClick={() => setOpen(true)}>
-          <Wrench size={17} />
+      <div
+        className="al-toolbar"
+        role="toolbar"
+        aria-label="Viewport tools"
+        aria-orientation="vertical"
+        data-compact="true"
+      >
+        <Btn
+          label="Reset camera view"
+          onClick={() =>
+            state.scene && viewer.current?.frame([...scenePartSet(state)], state.scene.view)
+          }
+        >
+          <RotateCcw size={18} />
         </Btn>
+        <Btn label="Focus selected structure" disabled={!selHasGeo} onClick={actions.focusSelected}>
+          <ScanSearch size={18} />
+        </Btn>
+        <Btn
+          label={state.isolation ? "Exit isolation" : "Isolate selected structure"}
+          disabled={!state.isolation && !selHasGeo}
+          pressed={!!state.isolation}
+          onClick={() =>
+            dispatch(
+              state.isolation
+                ? { type: "exitIsolation" }
+                : { type: "isolateStructure", id: sel!.id },
+            )
+          }
+        >
+          <Focus size={18} />
+        </Btn>
+        <Btn
+          label={selVisible ? "Hide selected structure" : "Show selected structure"}
+          disabled={!selHasGeo}
+          pressed={!!sel && !selVisible}
+          onClick={() =>
+            sel &&
+            dispatch({
+              type: "setStructuresHidden",
+              ids: selectionStructures(catalog, state, sel.id),
+              hidden: selVisible,
+            })
+          }
+        >
+          <EyeOff size={18} />
+        </Btn>
+        <Btn
+          label={state.labels ? "Hide labels" : "Show labels"}
+          pressed={state.labels}
+          onClick={() => dispatch({ type: "setLabels", on: !state.labels })}
+        >
+          <Tag size={18} />
+        </Btn>
+        <LabMenu
+          label="More viewport tools"
+          align="end"
+          placement="left"
+          renderTrigger={({ open: menuOpen, props }) => (
+            <LabTip label="More tools" side="left">
+              <button {...props} aria-label="More tools" aria-pressed={menuOpen || pad}>
+                <Ellipsis size={18} />
+              </button>
+            </LabTip>
+          )}
+        >
+          <LabMenuItem
+            icon={<Eye size={17} />}
+            disabled={!anyHidden}
+            hint={anyHidden ? undefined : "Nothing is hidden"}
+            onSelect={() => dispatch({ type: "showAll" })}
+          >
+            Restore hidden structures
+          </LabMenuItem>
+          <LabMenuItem
+            icon={autoRotate ? <Pause size={17} /> : <RotateCw size={17} />}
+            disabled={state.mode === "inventory"}
+            current={autoRotate}
+            onSelect={() => setAutoRotate(!autoRotate)}
+          >
+            {autoRotate ? "Stop auto-rotate" : "Auto-rotate"}
+          </LabMenuItem>
+          <LabMenuItem
+            icon={<Undo2 size={17} />}
+            hint="Visibility, opacity and mode"
+            onSelect={() => dispatch({ type: "resetScene" })}
+          >
+            Reset the scene
+          </LabMenuItem>
+          <LabMenuItem
+            icon={<Box size={17} />}
+            current={pad}
+            hint="Rotate, tilt and zoom with buttons"
+            onSelect={() => setPad((p) => !p)}
+          >
+            {pad ? "Hide camera buttons" : "Camera buttons"}
+          </LabMenuItem>
+        </LabMenu>
+        {pad && (
+          <div className="al-pad" role="group" aria-label="Camera buttons">
+            <Btn label="Zoom in" onClick={() => viewer.current?.zoom(0.8)}>
+              <Plus size={17} />
+            </Btn>
+            <Btn label="Zoom out" onClick={() => viewer.current?.zoom(1.25)}>
+              <Minus size={17} />
+            </Btn>
+            <Btn label="Rotate left" onClick={() => viewer.current?.orbit(0.3, 0)}>
+              <ChevronLeft size={17} />
+            </Btn>
+            <Btn label="Rotate right" onClick={() => viewer.current?.orbit(-0.3, 0)}>
+              <ChevronRight size={17} />
+            </Btn>
+            <Btn label="Tilt up" onClick={() => viewer.current?.orbit(0, -0.25)}>
+              <ChevronUp size={17} />
+            </Btn>
+            <Btn label="Tilt down" onClick={() => viewer.current?.orbit(0, 0.25)}>
+              <ChevronDown size={17} />
+            </Btn>
+          </div>
+        )}
       </div>
     );
   return (
@@ -188,11 +309,6 @@ export function ViewToolbar({
       aria-label="Viewport tools"
       aria-orientation="vertical"
     >
-      {mobile && (
-        <Btn label="Hide viewport tools" pressed onClick={() => setOpen(false)}>
-          <Wrench size={17} />
-        </Btn>
-      )}
       <Btn
         label="Reset camera view"
         onClick={() =>
@@ -307,7 +423,8 @@ export function ModeDock({
   spatialReason: string | null;
   mobile: boolean;
   compact: boolean;
-  onOpenExplore: () => void;
+  /** Phones and tablets: an Explore button opens the navigation sheet (when there is one). */
+  onOpenExplore?: (() => void) | undefined;
 }) {
   const { dispatch } = actions;
   const groups = SYSTEMS.filter((s) =>
@@ -315,38 +432,44 @@ export function ModeDock({
   );
   const sel = state.selectedId ? getStructure(catalog, state.selectedId) : undefined;
   const modes = [
-    { id: "assembled", label: "Assembled", icon: <Layers3 size={15} /> },
-    { id: "spatial", label: "Spatial explosion", icon: <Box size={15} /> },
-    { id: "inventory", label: "Component inventory", icon: <LayoutGrid size={15} /> },
+    { id: "assembled", label: "Assembled", short: "Assembled", icon: <Layers3 size={15} /> },
+    { id: "spatial", label: "Spatial explosion", short: "Explosion", icon: <Box size={15} /> },
+    {
+      id: "inventory",
+      label: "Component inventory",
+      short: "Inventory",
+      icon: <LayoutGrid size={15} />,
+    },
   ] as const;
   return (
-    <div className="al-dock" data-compact={compact}>
-      {mobile && (
+    <div className="al-dock" data-compact={compact && !mobile}>
+      {mobile && onOpenExplore && (
         <button
           type="button"
           className="al-dock-explore"
           onClick={onOpenExplore}
-          aria-label="Open anatomy navigation"
+          aria-label="Explore: browse regions, systems and search"
         >
-          <Layers3 size={18} />
+          <ListTree size={18} />
           <span>Explore</span>
         </button>
       )}
       <div className="al-dock-main">
         <div className="al-seg" role="radiogroup" aria-label="Exploration mode">
           {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              role="radio"
-              aria-checked={state.mode === m.id}
-              onClick={() => dispatch({ type: "setMode", mode: m.id })}
-              title={m.label}
-              aria-label={m.label}
-            >
-              {m.icon}
-              <span className="al-seg-label">{m.label}</span>
-            </button>
+            <LabTip key={m.id} label={m.label} side="top">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={state.mode === m.id}
+                onClick={() => dispatch({ type: "setMode", mode: m.id })}
+                title={m.label}
+                aria-label={m.label}
+              >
+                {m.icon}
+                <span className="al-seg-label">{mobile ? m.short : m.label}</span>
+              </button>
+            </LabTip>
           ))}
         </div>
         {state.mode === "spatial" &&

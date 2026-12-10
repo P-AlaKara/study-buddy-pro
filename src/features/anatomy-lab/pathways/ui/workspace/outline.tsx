@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, CircleDot, ListChecks, PanelLeftClose } from "lucide-react";
+import { CheckCircle2, Circle, CircleDot, ListChecks, PanelLeftClose, X } from "lucide-react";
 import type { AttemptState } from "../../engine/lifecycle";
 import { isStepComplete, stageCounts, type ModuleProgress } from "../../progress/model";
 import { STAGE_META, type ModuleDef, type StageKey, type StepDef } from "../../schema";
@@ -14,6 +14,7 @@ export function Outline({
   onRecap,
   recapOpen,
   onCollapse,
+  onClose,
 }: {
   module: ModuleDef;
   stage: StageKey;
@@ -24,6 +25,8 @@ export function Outline({
   onRecap?: () => void;
   recapOpen: boolean;
   onCollapse?: () => void;
+  /** Phones and tablets: the outline is a sheet with a close button. */
+  onClose?: (() => void) | undefined;
 }) {
   const st = m.stages.find((s) => s.key === stage)!;
   const c = stageCounts(m, progress, stage);
@@ -51,6 +54,16 @@ export function Outline({
             aria-label="Collapse outline"
           >
             <PanelLeftClose size={17} />
+          </button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            className="al-icon-btn"
+            onClick={onClose}
+            aria-label="Close outline"
+          >
+            <X size={19} />
           </button>
         )}
       </div>

@@ -1,9 +1,10 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   BookOpen,
   CheckCircle2,
   CircleDashed,
+  LogOut,
   Play,
   RotateCcw,
   SkipForward,
@@ -27,6 +28,16 @@ import { MicroscopeViewer, type MicroscopeHandle } from "../viewer/microscope-vi
 import { activitySpecimen, activityViewerState, isResolved } from "./activity-overlay";
 import { ActivityPanel, placePendingTerm, toggleClaim } from "./activity-panel";
 import { CompareView } from "./compare-view";
+import { LabMenuItem, LabTipsScope } from "../../ui/compact-chrome";
+import {
+  HlBar,
+  HlSheet,
+  hlSheetHeight,
+  hlSideRoom,
+  hlSideways,
+  useViewport,
+  type HlSheetSize,
+} from "./compact";
 import { SourceCredit } from "./specimen-info";
 import { Brand, useAttempts, useIsMobile, useReducedMotion } from "./workspace";
 import "../../anatomy-lab.css";
@@ -43,7 +54,24 @@ type Template = MicroscopyActivityDef["template"];
  */
 export function HistologyPractice({ initialTopics }: { initialTopics: string[] }) {
   const isMobile = useIsMobile();
+  return (
+    <LabTipsScope enabled={isMobile}>
+      <PracticeScreens initialTopics={initialTopics} isMobile={isMobile} />
+    </LabTipsScope>
+  );
+}
+
+function PracticeScreens({
+  initialTopics,
+  isMobile,
+}: {
+  initialTopics: string[];
+  isMobile: boolean;
+}) {
   const reducedMotion = useReducedMotion();
+  const navigate = useNavigate();
+  const viewport = useViewport();
+  const sideways = hlSideways(isMobile, viewport);
   const [topics, setTopics] = useState<string[]>(initialTopics.filter((t) => getTopic(t)));
   const [types, setTypes] = useState<Template[]>([]);
   const [count, setCount] = useState(10);
@@ -81,19 +109,44 @@ export function HistologyPractice({ initialTopics }: { initialTopics: string[] }
   };
 
   const shell = (body: React.ReactNode, title: string) => (
-    <div className="anatomy-lab gw hl" data-mobile={isMobile}>
-      <header className="hl-header">
-        <Brand>
-          <p>Histology Lab · Practice</p>
-          <h1>{title}</h1>
-        </Brand>
-        <div className="hl-actions" style={{ marginLeft: "auto" }}>
-          <Link to="/labs/anatomy/histology" className="al-action" aria-label="Exit practice">
-            <X size={15} />
-            {!isMobile && "Exit"}
-          </Link>
-        </div>
-      </header>
+    <div
+      className="anatomy-lab gw hl"
+      data-mobile={isMobile}
+      data-practice={isMobile || undefined}
+      data-sideways={sideways || undefined}
+      style={
+        sideways ? ({ "--hl-side-r": `${hlSideRoom(viewport.w)}px` } as CSSProperties) : undefined
+      }
+    >
+      {isMobile ? (
+        <HlBar
+          exitTo={{ label: "Histology Lab", to: "/labs/anatomy/histology" }}
+          title={title}
+          sub="Histology Lab · Practice"
+          menu={
+            <LabMenuItem
+              icon={<LogOut size={17} />}
+              hint="Nothing from this session is kept"
+              onSelect={() => void navigate({ to: "/labs/anatomy/histology" })}
+            >
+              Exit practice
+            </LabMenuItem>
+          }
+        />
+      ) : (
+        <header className="hl-header">
+          <Brand>
+            <p>Histology Lab · Practice</p>
+            <h1>{title}</h1>
+          </Brand>
+          <div className="hl-actions" style={{ marginLeft: "auto" }}>
+            <Link to="/labs/anatomy/histology" className="al-action" aria-label="Exit practice">
+              <X size={15} />
+              {!isMobile && "Exit"}
+            </Link>
+          </div>
+        </header>
+      )}
       {body}
     </div>
   );
@@ -322,15 +375,20 @@ function PracticeItem(p: {
     activitySpecimen(def) ?? item.specimenIds[0] ?? null,
   );
   const viewer = useRef<MicroscopeHandle>(null);
+  const [sheet, setSheet] = useState<HlSheetSize>("half");
+  const viewport = useViewport();
+  const sideways = hlSideways(p.isMobile, viewport);
   const act = (a: Parameters<typeof p.run>[2]) => p.run(item.id, def, a);
   const specimen = opened ? getSpecimen(opened) : undefined;
   const av =
     specimen && activitySpecimen(def) === specimen.id
       ? activityViewerState(def, attempt, { numbered, pendingTerm })
       : null;
-  const insets = p.isMobile
-    ? { top: 112, left: 0, right: 0, bottom: 200 }
-    : { top: 74, left: 0, right: 408, bottom: 30 };
+  const insets = sideways
+    ? { top: 72, left: 0, right: hlSideRoom(viewport.w), bottom: 8 }
+    : p.isMobile
+      ? { top: 72, left: 0, right: 0, bottom: hlSheetHeight(sheet, viewport.h) }
+      : { top: 74, left: 0, right: 408, bottom: 30 };
 
   const panel = (
     <ActivityPanel
@@ -381,6 +439,12 @@ function PracticeItem(p: {
         nextLabel: p.index + 1 < p.total ? "Next item" : "See recap",
       }}
     />
+  );
+
+  const finish = (
+    <button type="button" className="al-link-btn" style={{ marginTop: 10 }} onClick={p.onFinish}>
+      Finish now and see the recap
+    </button>
   );
 
   if (def.template === "compare_tissues")
@@ -451,23 +515,19 @@ function PracticeItem(p: {
           </p>
         </div>
       )}
-      <aside
-        className={p.isMobile ? "hl-bsheet al-panel" : "hl-right al-panel"}
-        data-size="half"
-        aria-label="Practice item"
-      >
-        <div className="hl-scroll" style={{ paddingTop: 14 }}>
+      {p.isMobile ? (
+        <HlSheet size={sheet} onSize={setSheet} label="Practice item">
           {panel}
-          <button
-            type="button"
-            className="al-link-btn"
-            style={{ marginTop: 10 }}
-            onClick={p.onFinish}
-          >
-            Finish now and see the recap
-          </button>
-        </div>
-      </aside>
+          {finish}
+        </HlSheet>
+      ) : (
+        <aside className="hl-right al-panel" data-size="half" aria-label="Practice item">
+          <div className="hl-scroll" style={{ paddingTop: 14 }}>
+            {panel}
+            {finish}
+          </div>
+        </aside>
+      )}
     </div>
   );
 }

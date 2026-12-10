@@ -2970,6 +2970,32 @@ body:has(.case-immersive) {
 .case-hud-tooltip-arrow {
   fill: #2a2541;
 }
+/* Shared tip for icon-only controls in compact layouts (components/icon-tip.tsx).
+   The light hairline keeps it readable over the labs' dark workspaces too. */
+.icon-tip {
+  z-index: 80;
+  max-width: min(16rem, calc(100vw - 1.5rem));
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 0.75rem;
+  background: #2a2541;
+  color: #fff;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: 0 12px 28px -12px rgb(20 16 40 / 0.6);
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  animation: case-tip-in 140ms ease-out both;
+}
+.icon-tip-arrow {
+  fill: #2a2541;
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-tip {
+    animation: none;
+  }
+}
 .case-hud-menu {
   z-index: 75;
   width: min(17.5rem, calc(100vw - 1.5rem));

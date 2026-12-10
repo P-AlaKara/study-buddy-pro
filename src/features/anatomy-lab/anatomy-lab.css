@@ -1596,20 +1596,43 @@
 }
 .anatomy-lab .al-mobile-info-btn {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: calc(132px + env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  bottom: calc(82px + env(safe-area-inset-bottom));
   z-index: 17;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  min-height: 48px;
+  padding: 0 7px 0 15px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 800;
   text-align: left;
+  cursor: pointer;
+}
+.anatomy-lab .al-mobile-info-btn > svg {
+  flex-shrink: 0;
+  color: var(--al-selected);
+}
+.anatomy-lab .al-mobile-info-name {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
+}
+.anatomy-lab .al-mobile-info-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  min-height: 34px;
+  padding: 0 9px 0 12px;
+  border-radius: 999px;
+  background: var(--al-accent-soft);
+  font-size: 12.5px;
 }
 
 .anatomy-lab .al-dock[data-compact="true"] .al-seg-label,
@@ -1622,13 +1645,499 @@
   flex-wrap: wrap;
 }
 
+/* Compact chrome (phones and tablets, below lg) ---------------------------- */
+/* Shared by the 3D Explorer, guided lessons and the Histology Lab (ui/compact-chrome.tsx). None
+   of these elements render on desktop. */
+.anatomy-lab .lab-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 10px) 10px
+    calc(env(safe-area-inset-left) + 10px);
+  pointer-events: none;
+  background: linear-gradient(to bottom, oklch(0.22 0.02 274 / 0.85) 40%, oklch(0.22 0.02 274 / 0));
+}
+.anatomy-lab .lab-bar > * {
+  pointer-events: auto;
+}
+.anatomy-lab .lab-round {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--al-stroke);
+  background: oklch(0.25 0.025 274 / 0.94);
+  color: var(--foreground);
+  text-decoration: none;
+  box-shadow:
+    0 10px 22px -14px oklch(0.1 0.02 280 / 85%),
+    inset 0 1px 0 oklch(1 0 0 / 7%);
+  cursor: pointer;
+}
+.anatomy-lab .lab-round:active {
+  scale: 0.96;
+}
+.anatomy-lab .lab-round[aria-expanded="true"],
+.anatomy-lab .lab-round[aria-pressed="true"] {
+  background: var(--al-accent-soft);
+  border-color: var(--al-accent);
+}
+.anatomy-lab .lab-bar-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 44px;
+  padding: 3px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--al-stroke);
+  background: oklch(0.25 0.025 274 / 0.94);
+  box-shadow:
+    0 10px 22px -14px oklch(0.1 0.02 280 / 85%),
+    inset 0 1px 0 oklch(1 0 0 / 7%);
+  color: var(--foreground);
+  text-align: center;
+}
+button.lab-bar-title {
+  cursor: pointer;
+}
+.anatomy-lab .lab-bar-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  font-family: "Nunito", sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.anatomy-lab .lab-bar-name > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.anatomy-lab .lab-bar-name > svg {
+  flex-shrink: 0;
+  color: var(--al-muted);
+}
+.anatomy-lab .lab-bar-sub {
+  max-width: 100%;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--al-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* In-workspace menu */
+.anatomy-lab .lab-menu-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.anatomy-lab .lab-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  min-width: 236px;
+  max-width: min(300px, calc(100vw - 20px));
+  max-height: min(72dvh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  border-radius: 18px;
+  border: 1px solid var(--al-stroke);
+  background: oklch(0.255 0.026 274 / 0.99);
+  box-shadow:
+    0 20px 44px -14px oklch(0.08 0.02 280 / 88%),
+    inset 0 1px 0 oklch(1 0 0 / 6%);
+  animation: lab-pop-in 150ms ease-out;
+}
+.anatomy-lab .lab-menu[data-align="end"] {
+  right: 0;
+}
+.anatomy-lab .lab-menu[data-align="start"] {
+  left: 0;
+}
+.anatomy-lab .lab-menu[data-align="center"] {
+  left: 50%;
+  translate: -50% 0;
+}
+.anatomy-lab .lab-menu[data-placement="top"] {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.anatomy-lab .lab-menu[data-placement="left"] {
+  top: auto;
+  bottom: -5px;
+  left: auto;
+  right: calc(100% + 12px);
+  translate: none;
+}
+.anatomy-lab .lab-menu .lab-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 7px 12px 7px 8px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.anatomy-lab .lab-menu .lab-menu-item:hover:not(:disabled) {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.anatomy-lab .lab-menu .lab-menu-item[aria-current="true"] {
+  background: var(--al-accent-soft);
+}
+.anatomy-lab .lab-menu .lab-menu-item:disabled {
+  opacity: 0.5;
+}
+.anatomy-lab .lab-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: oklch(0.35 0.035 285 / 70%);
+  color: var(--al-accent);
+}
+.anatomy-lab .lab-menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.anatomy-lab .lab-menu-text small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--al-muted);
+}
+.anatomy-lab .lab-menu-note {
+  margin: 4px 10px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--al-muted);
+}
+.anatomy-lab .lab-menu-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--al-stroke);
+}
+@keyframes lab-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* One-time "press and hold" hint */
+.anatomy-lab .lab-tips-hint {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 70px);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 27;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 96px);
+  padding: 7px 7px 7px 14px;
+  border-radius: 999px;
+  border: 1px solid oklch(0.83 0.13 305 / 60%);
+  background: oklch(0.27 0.035 292 / 0.97);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: 0 14px 30px -14px oklch(0.08 0.02 280 / 90%);
+  animation: lab-pop-in 220ms ease-out;
+}
+.anatomy-lab .lab-tips-hint > svg {
+  flex-shrink: 0;
+  color: var(--al-accent);
+}
+.anatomy-lab .lab-tips-hint button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--muted);
+  cursor: pointer;
+}
+
+/* Explorer sheets: navigation (modal) and structure information (peek / full, non-modal). */
+.anatomy-lab .al-sheet-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+.anatomy-lab .al-sheet-handle .al-sheet-grip {
+  margin: 0;
+}
+.anatomy-lab .al-sheet {
+  transition: height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anatomy-lab .al-sheet.explore {
+  height: min(82dvh, 700px);
+}
+.anatomy-lab .al-sheet.explore .al-left-inner {
+  padding-top: 0;
+}
+.anatomy-lab .al-sheet.info {
+  z-index: 24;
+  height: 44dvh;
+}
+.anatomy-lab .al-sheet.info[data-size="full"] {
+  height: calc(100dvh - 70px - env(safe-area-inset-top));
+}
+.anatomy-lab .al-sheet .al-info-head,
+.anatomy-lab .al-sheet .al-panel-head {
+  touch-action: none;
+}
+.anatomy-lab .al-sheet .al-info-head {
+  padding-top: 2px;
+}
+.anatomy-lab .al-sheet .al-info-actions {
+  padding-bottom: 12px;
+}
+@media (min-width: 40rem) {
+  .anatomy-lab .al-sheet {
+    max-width: 40rem;
+    margin-inline: auto;
+    border-radius: 24px 24px 0 0;
+  }
+}
+
+/* Mode dock and tools on phones and tablets */
+.anatomy-lab[data-mobile="true"] .al-dock {
+  gap: 8px;
+  padding: 6px;
+  border-radius: 20px;
+}
+.anatomy-lab[data-mobile="true"] .al-dock-explore {
+  flex-direction: row;
+  gap: 7px;
+  align-self: flex-start;
+  min-height: 42px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--al-accent);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  box-shadow: inset 0 -2px 0 oklch(0.5 0.12 305 / 45%);
+}
+.anatomy-lab[data-mobile="true"] .al-dock-main {
+  gap: 6px;
+}
+.anatomy-lab[data-mobile="true"] .al-seg button {
+  min-height: 42px;
+}
+.anatomy-lab[data-mobile="true"] .al-dock-note,
+.anatomy-lab[data-mobile="true"] .al-explode,
+.anatomy-lab[data-mobile="true"] .al-inventory-tools {
+  padding: 0 4px 2px;
+}
+.anatomy-lab[data-mobile="true"] .al-toolbar {
+  padding: 4px;
+  border-radius: 18px;
+  box-shadow: 0 14px 30px -16px oklch(0.1 0.02 280 / 80%);
+}
+.anatomy-lab[data-mobile="true"] .al-toolbar .al-pad {
+  bottom: auto;
+  top: 0;
+}
+
+/* Body map on phones and tablets */
+.anatomy-lab .al-bodymap[data-compact] {
+  padding: 4px 0 24px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-intro {
+  margin-bottom: 12px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-intro h2 {
+  font-size: 21px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-sub {
+  font-size: 13px;
+}
+.anatomy-lab .al-bodymap-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 50px;
+  margin: 0 0 14px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 1px solid var(--al-stroke);
+  background: var(--al-field);
+  color: var(--al-muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 5%);
+  cursor: pointer;
+}
+.anatomy-lab .al-bodymap-search span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-body {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 12px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-figure {
+  position: sticky;
+  top: 0;
+  gap: 8px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-seg {
+  width: 100%;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-seg button {
+  flex: 1;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-svg {
+  max-height: 50dvh;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-caption {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-item {
+  min-height: 48px;
+  padding: 0 10px 0 13px;
+  border-radius: 14px;
+  font-size: 13.5px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-item.split {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px 9px 9px 13px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-sides button {
+  flex: 1;
+  min-height: 38px;
+}
+.anatomy-lab .al-bodymap[data-compact] .al-bodymap-more button {
+  flex: 1 1 auto;
+  min-height: 42px;
+}
+
+/* The info sheet covers the mode dock on phones; on tablets (where the sheet is narrower) and on
+   sideways phones hide the dock too, rather than let it show either side of the sheet. */
+.anatomy-lab[data-mobile="true"][data-info-sheet] .al-dock {
+  visibility: hidden;
+}
+
+/* Phones held sideways: sheets become side panels, everything shrinks to fit the height. */
+.anatomy-lab[data-sideways] .lab-bar {
+  padding-top: calc(env(safe-area-inset-top) + 6px);
+  padding-bottom: 6px;
+}
+.anatomy-lab[data-sideways] .al-sheet.info {
+  top: calc(env(safe-area-inset-top) + 60px);
+  bottom: 8px;
+  left: auto;
+  right: calc(env(safe-area-inset-right) + 8px);
+  width: min(360px, 46vw);
+  height: auto;
+  max-width: none;
+  margin: 0;
+  border-radius: 20px;
+}
+.anatomy-lab[data-sideways] .al-sheet.explore {
+  top: 8px;
+  bottom: 8px;
+  left: calc(env(safe-area-inset-left) + 8px);
+  right: auto;
+  width: min(380px, 60vw);
+  height: auto;
+  max-width: none;
+  margin: 0;
+  padding-top: 8px;
+  border-radius: 20px;
+}
+.anatomy-lab[data-sideways] .al-viewcol {
+  top: calc(env(safe-area-inset-top) + 60px);
+  flex-direction: row;
+  align-items: flex-start;
+}
+.anatomy-lab[data-sideways][data-info-sheet] .al-viewcol {
+  right: calc(env(safe-area-inset-right) + min(360px, 46vw) + 16px);
+}
+.anatomy-lab[data-sideways] .al-toolbar button {
+  width: 38px;
+  height: 38px;
+}
+.anatomy-lab[data-sideways] .al-dock {
+  left: 8px;
+  right: 64px;
+  width: fit-content;
+  margin-inline: auto;
+}
+.anatomy-lab[data-sideways] .al-mobile-info-btn {
+  bottom: calc(66px + env(safe-area-inset-bottom));
+}
+.anatomy-lab[data-sideways] .lab-tips-hint {
+  top: calc(env(safe-area-inset-top) + 60px);
+}
+
 @media (max-width: 1100px) {
   .anatomy-lab .al-left {
     width: 280px;
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 63.99rem) {
   .anatomy-lab .identity {
     left: 10px;
     right: 10px;
@@ -1647,8 +2156,9 @@
   }
   .anatomy-lab .al-landing,
   .anatomy-lab .al-landing[data-left="true"] {
-    inset: 64px 0 0 0;
+    inset: calc(env(safe-area-inset-top) + 64px) 0 0 0;
     place-items: start center;
+    padding: 0 12px calc(12px + env(safe-area-inset-bottom));
   }
   .anatomy-lab .al-bodymap-body {
     grid-template-columns: 1fr;
@@ -1661,8 +2171,8 @@
     font-size: 21px;
   }
   .anatomy-lab .al-viewcol {
-    top: 66px;
-    right: 8px;
+    top: calc(env(safe-area-inset-top) + 70px);
+    right: calc(env(safe-area-inset-right) + 8px);
     width: auto;
   }
   .anatomy-lab .al-cube-stage,
@@ -1731,21 +2241,34 @@
   .anatomy-lab .al-dock-hint {
     display: none;
   }
-  .anatomy-lab .al-status {
-    top: 112px;
+  .anatomy-lab .al-status:not(.webgl) {
+    top: calc(env(safe-area-inset-top) + 72px);
+    left: 10px;
+    translate: none;
+    max-width: calc(100% - 84px);
   }
   .anatomy-lab .al-isolation-pill {
-    top: 160px;
+    top: calc(env(safe-area-inset-top) + 72px);
+    left: 10px;
+    translate: none;
+    max-width: calc(100% - 84px);
+  }
+  .anatomy-lab .al-status:not(.webgl) ~ .al-isolation-pill {
+    top: calc(env(safe-area-inset-top) + 122px);
   }
 }
 
-@media (max-width: 420px) {
-  .anatomy-lab .al-seg-label {
+@media (max-width: 30rem) {
+  /* Narrow phones: only the current mode keeps its name (press and hold the others). */
+  .anatomy-lab .al-dock .al-seg button[aria-checked="false"] .al-seg-label {
     display: none;
   }
+  .anatomy-lab .al-dock .al-seg button[aria-checked="false"] {
+    flex: 0 0 46px;
+  }
 }
 
-@media (max-height: 640px) and (min-width: 768px) {
+@media (max-height: 640px) and (min-width: 64rem) {
   .anatomy-lab .al-toolbar button {
     width: 34px;
     height: 34px;

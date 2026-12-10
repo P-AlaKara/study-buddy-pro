@@ -1,11 +1,66 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Box, Compass, Microscope, Route as RouteIcon } from "lucide-react";
+import {
+  ArrowRight,
+  Box,
+  Compass,
+  Microscope,
+  Route as RouteIcon,
+  ScanEye,
+  type LucideIcon,
+} from "lucide-react";
 import { PATHWAYS, isPathwayAvailable } from "../content/catalogue";
 import { useProgress } from "../progress/use-progress";
 import { continueLearning } from "./progress-summary";
 import { RegionGlyph } from "./region-glyph";
 import { PathwayCard } from "./pathway-card";
 import { STAGE_META } from "../schema";
+
+/** Phones and tablets: every part of the lab one tap away, above the pathways. */
+const COMPACT_TILES: {
+  to:
+    | "/labs/anatomy/explore"
+    | "/labs/anatomy/pathways"
+    | "/labs/anatomy/histology"
+    | "/labs/anatomy/histology/practice";
+  title: string;
+  text: string;
+  icon: LucideIcon;
+  tone: string;
+  ink: string;
+}[] = [
+  {
+    to: "/labs/anatomy/explore",
+    title: "3D Explorer",
+    text: "Any structure, any angle",
+    icon: Box,
+    tone: "bg-blue-soft",
+    ink: "text-blue",
+  },
+  {
+    to: "/labs/anatomy/pathways",
+    title: "Guided learning",
+    text: "A region, step by step",
+    icon: RouteIcon,
+    tone: "bg-lavender-soft",
+    ink: "text-primary",
+  },
+  {
+    to: "/labs/anatomy/histology",
+    title: "Histology Lab",
+    text: "Real micrographs",
+    icon: Microscope,
+    tone: "bg-pink-soft",
+    ink: "text-pink",
+  },
+  {
+    to: "/labs/anatomy/histology/practice",
+    title: "Test yourself",
+    text: "Recognise tissues unaided",
+    icon: ScanEye,
+    tone: "bg-mint-soft",
+    ink: "text-mint",
+  },
+];
 
 /**
  * Anatomy Lab home: guided pathways first, Free Anatomy Exploration and the Histology Lab always
@@ -26,6 +81,24 @@ export function AnatomyLabHome() {
           lets you study any structure freely.
         </p>
       </header>
+
+      <nav aria-label="Anatomy Lab" className="grid grid-cols-2 gap-3 sm:gap-4 lg:hidden">
+        {COMPACT_TILES.map((t) => (
+          <Link
+            key={t.to}
+            to={t.to}
+            className={`clay-card flex min-h-[132px] flex-col justify-between gap-3 p-4 ${t.tone}`}
+          >
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-card/80 shadow-[inset_0_2px_1px_var(--card)]">
+              <t.icon size={24} className={t.ink} aria-hidden />
+            </span>
+            <span>
+              <span className="block font-display text-lg font-black leading-tight">{t.title}</span>
+              <span className="mt-0.5 block text-xs font-semibold text-ink-soft">{t.text}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
 
       {resume && (
         <section
@@ -110,7 +183,7 @@ export function AnatomyLabHome() {
         </ul>
       </section>
 
-      <section aria-labelledby="histology-heading">
+      <section aria-labelledby="histology-heading" className="max-lg:hidden">
         <Link
           to="/labs/anatomy/histology"
           className="clay-card flex flex-col gap-5 bg-pink-soft p-6 sm:flex-row sm:items-center"
@@ -137,7 +210,7 @@ export function AnatomyLabHome() {
         </Link>
       </section>
 
-      <section aria-labelledby="explore-heading">
+      <section aria-labelledby="explore-heading" className="max-lg:hidden">
         <Link
           to="/labs/anatomy/explore"
           className="clay-card flex flex-col gap-5 bg-blue-soft p-6 sm:flex-row sm:items-center"

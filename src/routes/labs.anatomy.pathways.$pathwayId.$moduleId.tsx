@@ -24,10 +24,14 @@ function ModulePage() {
   const { pathwayId, moduleId } = Route.useParams();
   const pathway = findPathway(pathwayId);
   const module = findModule(pathwayId, moduleId);
+  const available = !!pathway && !!module && isModuleAvailable(module);
   return (
-    <StudyApp view="labs">
-      {pathway && module && isModuleAvailable(module) ? (
-        <ModuleOverview pathway={pathway} module={module} />
+    // Phones and tablets: the overview draws its own app bar (back + title).
+    <StudyApp view="labs" focused={available} hideCompactFeedback={available}>
+      {pathway && module && available ? (
+        <div className="compact-focus">
+          <ModuleOverview pathway={pathway} module={module} />
+        </div>
       ) : (
         <ContentUnavailable
           kind="module"

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Loader2, Search } from "lucide-react";
 import type { Side } from "../catalog/regions";
 
 /**
@@ -177,12 +177,15 @@ export function BodyMap({
   onBrowseSystems,
   onSearch,
   onNeuro,
+  compact = false,
 }: {
   ready: boolean;
   onChoose: (c: BodyMapChoice) => void;
   onBrowseSystems: () => void;
   onSearch: () => void;
   onNeuro: () => void;
+  /** Phones and tablets: a search field on top, figure and list side by side. */
+  compact?: boolean;
 }) {
   const [view, setView] = useState<"anterior" | "posterior">("anterior");
   const [hot, setHot] = useState<string | null>(null);
@@ -193,14 +196,26 @@ export function BodyMap({
   const hotLabel = shapes.find((s) => s.key === hot)?.label;
 
   return (
-    <section className="al-bodymap" aria-labelledby="al-bodymap-title">
+    <section
+      className="al-bodymap"
+      aria-labelledby="al-bodymap-title"
+      data-compact={compact || undefined}
+    >
       <div className="al-bodymap-intro">
         <p className="al-eyebrow">Free exploration</p>
         <h2 id="al-bodymap-title">Where would you like to start?</h2>
         <p className="al-bodymap-sub">
-          Choose a body region, or browse by system and search from the panel.
+          {compact
+            ? "Tap a region on the figure or choose one from the list."
+            : "Choose a body region, or browse by system and search from the panel."}
         </p>
       </div>
+      {compact && (
+        <button type="button" className="al-bodymap-search" onClick={onSearch}>
+          <Search size={17} aria-hidden />
+          <span>Search any structure, e.g. “kneecap”</span>
+        </button>
+      )}
       <div className="al-bodymap-body">
         <figure className="al-bodymap-figure">
           <div className="al-seg" role="group" aria-label="Body map view">
@@ -321,9 +336,11 @@ export function BodyMap({
             <button type="button" onClick={onBrowseSystems}>
               Browse systems
             </button>
-            <button type="button" onClick={onSearch}>
-              Search
-            </button>
+            {!compact && (
+              <button type="button" onClick={onSearch}>
+                Search
+              </button>
+            )}
           </div>
         </div>
       </div>

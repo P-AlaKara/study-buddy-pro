@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { CompactAppBar } from "@/components/compact-bars";
 import {
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
   Columns2,
   Dumbbell,
   FileImage,
@@ -11,8 +13,10 @@ import {
   Microscope,
   Search,
   Shapes,
+  SlidersHorizontal,
   TriangleAlert,
 } from "lucide-react";
+import { BottomSheet } from "@/components/bottom-sheet";
 import { PublicationPill } from "../../pathways/ui/shared";
 import {
   activitiesOfTopic,
@@ -53,6 +57,48 @@ const KIND_LABEL: Record<SearchKind, string> = {
 export function HistologyLanding() {
   const [q, setQ] = useState("");
   const [f, setF] = useState<SearchFilters>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filterCount = [f.stain, f.preparation, f.annotated, f.practice].filter(Boolean).length;
+  const stainSelect = (cls: string) => (
+    <select
+      aria-label="Stain"
+      value={f.stain ?? ""}
+      onChange={(e) => setF((x) => ({ ...x, stain: e.target.value || undefined }))}
+      className={cls}
+    >
+      <option value="">Any stain</option>
+      {STAINS.map((s) => (
+        <option key={s}>{s}</option>
+      ))}
+    </select>
+  );
+  const prepSelect = (cls: string) => (
+    <select
+      aria-label="Specimen type"
+      value={f.preparation ?? ""}
+      onChange={(e) => setF((x) => ({ ...x, preparation: e.target.value || undefined }))}
+      className={cls}
+    >
+      <option value="">Any preparation</option>
+      {PREPARATIONS.map((s) => (
+        <option key={s}>{s}</option>
+      ))}
+    </select>
+  );
+  const annotatedCheck = (
+    <input
+      type="checkbox"
+      checked={!!f.annotated}
+      onChange={(e) => setF((x) => ({ ...x, annotated: e.target.checked || undefined }))}
+    />
+  );
+  const practiceCheck = (
+    <input
+      type="checkbox"
+      checked={!!f.practice}
+      onChange={(e) => setF((x) => ({ ...x, practice: e.target.checked || undefined }))}
+    />
+  );
   const searching = !!q.trim() || Object.values(f).some(Boolean);
   const results = useMemo(
     () => (searching ? searchIndex(SEARCH_INDEX, q, f) : []),
@@ -107,45 +153,78 @@ export function HistologyLanding() {
               {KIND_LABEL[k]}s
             </button>
           ))}
-          <select
-            aria-label="Stain"
-            value={f.stain ?? ""}
-            onChange={(e) => setF((x) => ({ ...x, stain: e.target.value || undefined }))}
-            className="rounded-full bg-muted px-3 py-1.5"
+          {/* Phones and tablets: the other filters live in a sheet. */}
+          <span className="contents max-lg:hidden">
+            {stainSelect("rounded-full bg-muted px-3 py-1.5")}
+            {prepSelect("rounded-full bg-muted px-3 py-1.5")}
+            <label className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              {annotatedCheck}
+              Annotated
+            </label>
+            <label className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              {practiceCheck}
+              Has practice
+            </label>
+          </span>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(true)}
+            className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 lg:hidden ${filterCount ? "bg-lavender-soft text-foreground" : "bg-muted text-ink-soft"}`}
           >
-            <option value="">Any stain</option>
-            {STAINS.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Specimen type"
-            value={f.preparation ?? ""}
-            onChange={(e) => setF((x) => ({ ...x, preparation: e.target.value || undefined }))}
-            className="rounded-full bg-muted px-3 py-1.5"
-          >
-            <option value="">Any preparation</option>
-            {PREPARATIONS.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-          <label className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
-            <input
-              type="checkbox"
-              checked={!!f.annotated}
-              onChange={(e) => setF((x) => ({ ...x, annotated: e.target.checked || undefined }))}
-            />
-            Annotated
-          </label>
-          <label className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
-            <input
-              type="checkbox"
-              checked={!!f.practice}
-              onChange={(e) => setF((x) => ({ ...x, practice: e.target.checked || undefined }))}
-            />
-            Has practice
-          </label>
+            <SlidersHorizontal size={15} aria-hidden />
+            Filters{filterCount ? ` · ${filterCount}` : ""}
+          </button>
         </div>
+        <BottomSheet
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          title="Filter the search"
+          icon={<SlidersHorizontal size={18} />}
+        >
+          <div className="grid gap-3 pb-2">
+            <label className="grid gap-1.5 text-sm font-extrabold">
+              Stain
+              {stainSelect(
+                "h-12 rounded-2xl border-2 border-border bg-background px-3 font-semibold",
+              )}
+            </label>
+            <label className="grid gap-1.5 text-sm font-extrabold">
+              Preparation
+              {prepSelect(
+                "h-12 rounded-2xl border-2 border-border bg-background px-3 font-semibold",
+              )}
+            </label>
+            <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-muted px-4 text-sm font-bold">
+              {annotatedCheck}
+              Annotated specimens only
+            </label>
+            <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-muted px-4 text-sm font-bold">
+              {practiceCheck}
+              Has practice items
+            </label>
+            <div className="mt-1 flex gap-2">
+              <button
+                type="button"
+                disabled={!filterCount}
+                onClick={() =>
+                  setF((x) => ({
+                    ...(x.kind ? { kind: x.kind } : {}),
+                  }))
+                }
+                className="clay-button flex-1 bg-muted px-4 py-3 text-sm font-black disabled:opacity-50"
+              >
+                Clear filters
+              </button>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="clay-button flex-1 bg-primary px-4 py-3 text-sm font-black text-primary-foreground"
+              >
+                Show results
+              </button>
+            </div>
+          </div>
+        </BottomSheet>
         {searching && (
           <div className="mt-4" aria-live="polite">
             {results.length ? (
@@ -331,25 +410,27 @@ function TopicCard({ topic: t }: { topic: TopicDef }) {
     <Link
       to="/labs/anatomy/histology/topics/$topicId"
       params={{ topicId: t.id }}
-      className="clay-card flex w-full flex-col overflow-hidden bg-card"
+      className="clay-card flex w-full flex-col overflow-hidden bg-card max-sm:flex-row"
     >
       {thumb && (
         <img
           src={derivativesOf(thumb).thumb.url}
           alt={`Micrograph: ${thumb.title}`}
-          className="h-36 w-full object-cover"
+          className="h-36 w-full object-cover max-sm:h-auto max-sm:w-28 max-sm:shrink-0"
           loading="lazy"
         />
       )}
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex min-w-0 flex-1 flex-col p-5 max-sm:p-4">
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground">
             {groupTitle(t.groupId)}
           </span>
           <PublicationPill status={t.status} />
         </div>
-        <h3 className="mt-1 font-display text-xl font-black">{t.title}</h3>
-        <p className="mt-1 flex-1 text-sm text-ink-soft">{t.summary}</p>
+        <h3 className="mt-1 font-display text-xl font-black max-sm:text-lg max-sm:leading-tight">
+          {t.title}
+        </h3>
+        <p className="mt-1 flex-1 text-sm text-ink-soft max-sm:line-clamp-2">{t.summary}</p>
         <p className="mt-3 flex items-center justify-between text-sm font-extrabold">
           <span className="text-muted-foreground">
             {specs.length} specimen{specs.length === 1 ? "" : "s"}
@@ -369,15 +450,15 @@ function SpecimenCard({ specimen: s, topicId }: { specimen: SpecimenDef; topicId
     <Link
       to="/labs/anatomy/histology/lab"
       search={{ specimen: s.id, ...(topicId ? { topic: topicId } : {}), mode: "explore" }}
-      className="clay-card flex w-full flex-col overflow-hidden bg-card"
+      className="clay-card flex w-full flex-col overflow-hidden bg-card max-sm:flex-row"
     >
       <img
         src={derivativesOf(s).thumb.url}
         alt={`Micrograph: ${s.title}`}
-        className="h-28 w-full object-cover"
+        className="h-28 w-full object-cover max-sm:h-auto max-sm:w-24 max-sm:shrink-0"
         loading="lazy"
       />
-      <div className="p-4">
+      <div className="min-w-0 p-4">
         <p className="font-extrabold leading-snug">{s.title}</p>
         <p className="mt-1 text-xs font-semibold text-muted-foreground">
           {s.organ.name && s.organ.basis === "source-stated" ? `${s.organ.name} · ` : ""}
@@ -439,11 +520,27 @@ export function HistologyTopicPage({ topicId }: { topicId: string }) {
   const preps = independentPreparations(t.id);
   const tx = t.tissue;
   const btn = "clay-button inline-flex items-center gap-2 px-5 py-2.5 text-sm font-black";
+  // Phones: the three secondary actions sit side by side as small tiles.
+  const tile =
+    "max-sm:flex-col max-sm:justify-center max-sm:gap-1.5 max-sm:px-2 max-sm:py-3 max-sm:text-center max-sm:text-xs max-sm:leading-tight";
   return (
     <div className="space-y-8">
+      <CompactAppBar
+        back={
+          <Link
+            to="/labs/anatomy/histology"
+            aria-label="Back to the Histology Lab"
+            className="compact-icon-button"
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+          </Link>
+        }
+        title={t.title}
+        centred
+      />
       <Link
         to="/labs/anatomy/histology"
-        className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline max-lg:hidden"
       >
         <ArrowLeft size={15} /> Histology Lab
       </Link>
@@ -454,11 +551,11 @@ export function HistologyTopicPage({ topicId }: { topicId: string }) {
           </div>
           <h1 className="mt-2 font-display text-3xl font-black md:text-4xl">{t.title}</h1>
           <p className="mt-3 text-base text-ink-soft md:text-lg">{t.summary}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
+          <div className="mt-5 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-3">
             <Link
               to="/labs/anatomy/histology/lab"
               search={{ topic: t.id, specimen: ref.id, mode: "explore" }}
-              className={`${btn} bg-primary text-primary-foreground`}
+              className={`${btn} bg-primary text-primary-foreground max-sm:col-span-3 max-sm:justify-center max-sm:py-3.5 max-sm:text-base`}
             >
               <Microscope size={16} /> Explore specimen
             </Link>
@@ -469,21 +566,21 @@ export function HistologyTopicPage({ topicId }: { topicId: string }) {
                 mode: "compare",
                 ...(cmps[0] ? { cmp: cmps[0].id, cmode: "guided" as const } : {}),
               }}
-              className={`${btn} bg-blue-soft`}
+              className={`${btn} bg-blue-soft ${tile}`}
             >
               <Columns2 size={16} /> Compare tissues
             </Link>
             <Link
               to="/labs/anatomy/histology/lab"
               search={{ topic: t.id, specimen: ref.id, mode: "activities" }}
-              className={`${btn} bg-lavender-soft`}
+              className={`${btn} bg-lavender-soft ${tile}`}
             >
               <ListChecks size={16} /> Do an activity
             </Link>
             <Link
               to="/labs/anatomy/histology/practice"
               search={{ topics: t.id }}
-              className={`${btn} bg-mint-soft`}
+              className={`${btn} bg-mint-soft ${tile}`}
             >
               <Dumbbell size={16} /> Practise this topic
             </Link>
@@ -492,7 +589,7 @@ export function HistologyTopicPage({ topicId }: { topicId: string }) {
         <img
           src={derivativesOf(ref).preview.url}
           alt={`Micrograph: ${ref.title}`}
-          className="clay-card w-full rounded-[24px] object-cover"
+          className="clay-card w-full rounded-[24px] object-cover max-lg:order-first"
           style={{ aspectRatio: "16 / 10", transform: "none" }}
         />
       </header>

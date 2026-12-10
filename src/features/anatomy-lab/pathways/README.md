@@ -303,6 +303,18 @@ Outstanding before the content can be called reviewed:
 - **Diagrams**: all 18 schematics are Jua drafts (not to scale).
 - **Derived landmarks**: confirm the 13 landmark positions in `RIGHT_LANDMARKS`.
 
+## Phones and tablets
+
+Below `lg` the workspace uses the compact chrome from `ui/compact-chrome.tsx` (desktop unchanged):
+a top bar with Save & exit, the stage as a menu (stage status, step count and a stage-coloured
+progress line), the outline as a modal sheet, and a ⋯ menu holding the save status (with a dot on
+the button when saving failed), Explore and Save & go to the pathway. The lesson is a non-modal
+sheet with three heights (smallest, half, tall) dragged by its bar; its Explore button explains
+why when exploring is not available for the step. Explore mode starts with the smallest sheet and
+the mode dock above it. Icons name themselves on press-and-hold. On a phone held sideways the
+lesson docks to the right as a full-height side panel (`data-sideways`, `--gw-side-r`) and the
+outline opens on the left. On the narrowest phones "Return to lesson" shortens to "Lesson".
+
 ## QA
 
 - `npm run test:anatomy-pathways` — 46 tests, run over all seven modules where they concern

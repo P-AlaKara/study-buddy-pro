@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -16,8 +16,10 @@ import {
   Expand,
   Eye,
   EyeOff,
+  Info,
   Layers,
   ListChecks,
+  LogOut,
   Maximize,
   Microscope,
   PanelLeft,
@@ -29,6 +31,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand-logo";
+import { useCompactLayout } from "@/hooks/use-compact-layout";
+import { LabMenuItem, LabTip, LabTipsHint, LabTipsScope } from "../../ui/compact-chrome";
 import {
   attemptReducer,
   initialAttempt,
@@ -62,7 +66,17 @@ import type { Insets, Viewport } from "../viewport";
 import { activitySpecimen, activityViewerState, isResolved } from "./activity-overlay";
 import { ActivityPanel, placePendingTerm, toggleClaim } from "./activity-panel";
 import { CompareView, type CompareMode } from "./compare-view";
-import { CreditsPanel, SpecimenInfo } from "./specimen-info";
+import {
+  HL_COMPACT_TOP,
+  HlBar,
+  HlSheet,
+  hlSheetHeight,
+  hlSideRoom,
+  hlSideways,
+  useViewport,
+  type HlSheetSize,
+} from "./compact";
+import { CreditsPanel, SpecimenInfo, StructureCard } from "./specimen-info";
 import "../../anatomy-lab.css";
 import "../../pathways/ui/pathways.css";
 import "./histology.css";
@@ -97,17 +111,9 @@ export interface WorkspaceProps {
   };
 }
 
+/** Phones and tablets: the compact layout (below `lg`), as in the rest of the app. */
 export function useIsMobile() {
-  const [m, setM] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(max-width: 820px)").matches,
-  );
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 820px)");
-    const on = () => setM(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return m;
+  return useCompactLayout();
 }
 
 export function useReducedMotion() {
@@ -147,8 +153,20 @@ export function useAttempts() {
 }
 
 export function HistologyWorkspace(props: WorkspaceProps) {
+  // Phones and tablets: press-and-hold names every icon.
   const isMobile = useIsMobile();
+  return (
+    <LabTipsScope enabled={isMobile}>
+      <HistologyWorkspaceView {...props} isMobile={isMobile} />
+    </LabTipsScope>
+  );
+}
+
+function HistologyWorkspaceView({ isMobile, ...props }: WorkspaceProps & { isMobile: boolean }) {
   const reducedMotion = useReducedMotion();
+  const navigate = useNavigate();
+  const viewport = useViewport();
+  const sideways = hlSideways(isMobile, viewport);
   const topic = props.topicId ? getTopic(props.topicId) : undefined;
   const firstSpecimen =
     (props.specimenId && getSpecimen(props.specimenId)) ||
@@ -161,7 +179,8 @@ export function HistologyWorkspace(props: WorkspaceProps) {
   const [annotationsOn, setAnnotationsOn] = useState(true);
   const [leftOpen, setLeftOpen] = useState(!isMobile);
   const [rightOpen, setRightOpen] = useState(true);
-  const [sheet, setSheet] = useState<"peek" | "half" | "full">("peek");
+  const [sheet, setSheet] = useState<HlSheetSize>("peek");
+  const [sheetTab, setSheetTab] = useState<"info" | "structures">("info");
   const [drawer, setDrawer] = useState(false);
   const [credits, setCredits] = useState(false);
   const [guide, setGuide] = useState<{ id: string; card: number } | null>(null);
@@ -313,8 +332,12 @@ export function HistologyWorkspace(props: WorkspaceProps) {
   // ---------------------------------------------------------------- layout
   const leftW = 300;
   const rightW = 380;
+  // Compact: the bar and mode row on top, the tool strip and sheet below (the sheet docks to the
+  // right when the phone is sideways).
+  const sheetH = sideways ? 0 : hlSheetHeight(sheet, viewport.h);
+  const sideRoom = sideways ? hlSideRoom(viewport.w) : 0;
   const insets: Insets = isMobile
-    ? { top: 112, left: 0, right: 0, bottom: sheet === "peek" ? 168 : 200 }
+    ? { top: HL_COMPACT_TOP, left: 0, right: sideRoom, bottom: sheetH + 60 }
     : {
         top: 74,
         left: leftOpen ? leftW + 28 : 0,
@@ -437,6 +460,66 @@ export function HistologyWorkspace(props: WorkspaceProps) {
     { id: "compare", label: "Compare", icon: <Columns2 size={15} /> },
     { id: "activities", label: "Activities", icon: <ListChecks size={15} /> },
   ];
+  const modesNav = (
+    <nav className="hl-modes" aria-label="Workspace mode">
+      {modes.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          aria-current={mode === m.id ? "page" : undefined}
+          onClick={() => {
+            setMode(m.id);
+            setGuide(null);
+            if (m.id !== "activities") setActivityId(null);
+          }}
+        >
+          {m.icon}
+          <span>{m.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+
+  // Compact explore: the sheet splits specimen information from its annotated structures.
+  const structuresTab =
+    isMobile && mode === "explore" && !g && policy.annotations && anns.length > 0;
+  const sheetBody =
+    structuresTab && sheetTab === "structures" ? (
+      <>
+        {selected && getAnnotation(selected) && (
+          <StructureCard
+            annotation={getAnnotation(selected)!}
+            onSelect={(id) => {
+              setSelected(id);
+              if (id) viewer.current?.focusRegion([id]);
+            }}
+          />
+        )}
+        <ul className="hl-structs">
+          {anns.map((an, i) => (
+            <li key={an.id}>
+              <button
+                type="button"
+                className="hl-struct"
+                aria-pressed={selected === an.id}
+                onClick={() => {
+                  const id = selected === an.id ? null : an.id;
+                  setSelected(id);
+                  if (id) viewer.current?.focusRegion([id]);
+                }}
+              >
+                <span className="hl-num" aria-hidden>
+                  {i + 1}
+                </span>
+                {annotationName(an)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </>
+    ) : (
+      rightBody
+    );
 
   return (
     <div
@@ -444,11 +527,13 @@ export function HistologyWorkspace(props: WorkspaceProps) {
       className="anatomy-lab gw hl"
       data-mobile={isMobile}
       data-mode={mode}
+      data-sideways={sideways || undefined}
       style={
         {
           "--hl-inset-left": `${insets.left}px`,
           "--hl-inset-right": `${insets.right}px`,
           "--hl-inset-bottom": `${isMobile ? insets.bottom : 64}px`,
+          ...(isMobile ? { "--hl-sheet-h": `${sheetH}px`, "--hl-side-r": `${sideRoom}px` } : {}),
         } as CSSProperties
       }
     >
@@ -506,46 +591,87 @@ export function HistologyWorkspace(props: WorkspaceProps) {
       )}
 
       {/* ------------------------------------------------------------ header */}
-      <header className="hl-header">
-        <Brand>
-          <p>Histology Lab{topic ? ` · ${topic.title}` : ""}</p>
-          <h1>{mode === "compare" ? "Compare specimens" : specimenName}</h1>
-        </Brand>
-        <nav className="hl-modes" aria-label="Workspace mode">
-          {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-current={mode === m.id ? "page" : undefined}
-              onClick={() => {
-                setMode(m.id);
-                setGuide(null);
-                if (m.id !== "activities") setActivityId(null);
-              }}
+      {isMobile ? (
+        <>
+          <HlBar
+            exitTo={props.exitTo}
+            title={mode === "compare" ? "Compare specimens" : specimenName}
+            sub={`Histology Lab${topic ? ` · ${topic.title}` : ""}`}
+            onTitle={mode === "compare" ? undefined : () => setDrawer(true)}
+            titleLabel={`${specimenName}. Choose a specimen`}
+            menu={
+              <>
+                {mode !== "compare" && (
+                  <LabMenuItem icon={<Layers size={17} />} onSelect={() => setDrawer(true)}>
+                    Specimens
+                  </LabMenuItem>
+                )}
+                {mode !== "compare" && (
+                  <LabMenuItem
+                    icon={<RotateCcw size={17} />}
+                    hint="Zoom, position and selection"
+                    onSelect={() => {
+                      viewer.current?.reset();
+                      if (!live) setSelected(null);
+                    }}
+                  >
+                    Reset the view
+                  </LabMenuItem>
+                )}
+                <LabMenuItem
+                  icon={fullscreen ? <Shrink size={17} /> : <Expand size={17} />}
+                  current={fullscreen}
+                  onSelect={toggleFullscreen}
+                >
+                  {fullscreen ? "Exit full screen" : "Full screen"}
+                </LabMenuItem>
+                {(!live || isResolved(live.attempt)) && (
+                  <LabMenuItem icon={<Info size={17} />} onSelect={() => setCredits(true)}>
+                    Sources &amp; credits
+                  </LabMenuItem>
+                )}
+                <LabMenuItem
+                  icon={<LogOut size={17} />}
+                  onSelect={() =>
+                    void navigate({
+                      to: props.exitTo.to,
+                      params: props.exitTo.topicId ? { topicId: props.exitTo.topicId } : {},
+                    })
+                  }
+                >
+                  Exit to {props.exitTo.label}
+                </LabMenuItem>
+              </>
+            }
+          />
+          {modesNav}
+        </>
+      ) : (
+        <header className="hl-header">
+          <Brand>
+            <p>Histology Lab{topic ? ` · ${topic.title}` : ""}</p>
+            <h1>{mode === "compare" ? "Compare specimens" : specimenName}</h1>
+          </Brand>
+          {modesNav}
+          <div className="hl-actions">
+            {(!live || isResolved(live.attempt)) && (
+              <button type="button" className="al-action" onClick={() => setCredits(true)}>
+                <BookOpen size={15} />
+                {!isMobile && "Credits"}
+              </button>
+            )}
+            <Link
+              to={props.exitTo.to}
+              params={props.exitTo.topicId ? { topicId: props.exitTo.topicId } : {}}
+              className="al-action"
+              aria-label={`Exit to ${props.exitTo.label}`}
             >
-              {m.icon}
-              <span>{m.label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="hl-actions">
-          {(!live || isResolved(live.attempt)) && (
-            <button type="button" className="al-action" onClick={() => setCredits(true)}>
-              <BookOpen size={15} />
-              {!isMobile && "Credits"}
-            </button>
-          )}
-          <Link
-            to={props.exitTo.to}
-            params={props.exitTo.topicId ? { topicId: props.exitTo.topicId } : {}}
-            className="al-action"
-            aria-label={`Exit to ${props.exitTo.label}`}
-          >
-            <X size={15} />
-            {!isMobile && "Exit"}
-          </Link>
-        </div>
-      </header>
+              <X size={15} />
+              {!isMobile && "Exit"}
+            </Link>
+          </div>
+        </header>
+      )}
 
       {/* ------------------------------------------------------------ panels */}
       {mode !== "compare" &&
@@ -564,30 +690,47 @@ export function HistologyWorkspace(props: WorkspaceProps) {
                     <p className="al-eyebrow">Specimens</p>
                     <button
                       type="button"
-                      className="al-icon-btn sm"
-                      aria-label="Close"
+                      className="al-icon-btn"
+                      aria-label="Close specimens"
                       onClick={() => setDrawer(false)}
                     >
-                      <X size={15} />
+                      <X size={18} />
                     </button>
                   </div>
                   <div className="hl-scroll">{drawerBody}</div>
                 </aside>
               </>
             )}
-            <aside className="hl-bsheet al-panel" data-size={sheet} aria-label="Information">
-              <button
-                type="button"
-                className="hl-grip"
-                aria-label={sheet === "full" ? "Collapse panel" : "Expand panel"}
-                onClick={() =>
-                  setSheet((s) => (s === "peek" ? "half" : s === "half" ? "full" : "peek"))
-                }
-              >
-                <span className="al-sheet-grip" aria-hidden />
-              </button>
-              <div className="hl-scroll">{rightBody}</div>
-            </aside>
+            <HlSheet
+              size={sheet}
+              onSize={setSheet}
+              label={mode === "activities" ? "Activity" : g ? "Guided discovery" : "Information"}
+              head={
+                structuresTab ? (
+                  <div className="hl-seg-sm hl-sheet-tabs" role="group" aria-label="Show">
+                    <button
+                      type="button"
+                      aria-pressed={sheetTab === "info"}
+                      onClick={() => setSheetTab("info")}
+                    >
+                      Information
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={sheetTab === "structures"}
+                      onClick={() => {
+                        setSheetTab("structures");
+                        setSheet((s) => (s === "peek" ? "half" : s));
+                      }}
+                    >
+                      Structures · {anns.length}
+                    </button>
+                  </div>
+                ) : undefined
+              }
+            >
+              {sheetBody}
+            </HlSheet>
           </>
         ) : (
           <>
@@ -650,21 +793,85 @@ export function HistologyWorkspace(props: WorkspaceProps) {
         ))}
 
       {/* ------------------------------------------------------------ toolbar */}
-      {mode !== "compare" && (
+      {mode !== "compare" && isMobile && (
+        <div
+          className="hl-toolbar al-panel"
+          role="toolbar"
+          aria-label="Microscope controls"
+          data-compact="true"
+        >
+          <LabTip label="Specimens" side="top">
+            <button
+              type="button"
+              className="al-icon-btn"
+              aria-label="Specimens"
+              onClick={() => setDrawer(true)}
+            >
+              <Layers size={19} />
+            </button>
+          </LabTip>
+          <span className="sep" />
+          <LabTip label="Zoom out" side="top">
+            <button
+              type="button"
+              className="al-icon-btn"
+              aria-label="Zoom out"
+              onClick={() => viewer.current?.zoomBy(0.7)}
+            >
+              <ZoomOut size={19} />
+            </button>
+          </LabTip>
+          <LabTip label="Zoom in" side="top">
+            <button
+              type="button"
+              className="al-icon-btn"
+              aria-label="Zoom in"
+              onClick={() => viewer.current?.zoomBy(1.4)}
+            >
+              <ZoomIn size={19} />
+            </button>
+          </LabTip>
+          <LabTip label="Fit to screen" side="top">
+            <button
+              type="button"
+              className="al-icon-btn"
+              aria-label="Fit to screen"
+              onClick={() => viewer.current?.fit()}
+            >
+              <Shrink size={19} />
+            </button>
+          </LabTip>
+          <span className="sep" />
+          <LabTip
+            label={
+              !anns.length
+                ? "No annotations for this specimen"
+                : !policy.annotations
+                  ? "Annotations are hidden until you answer"
+                  : annotationsOn
+                    ? "Hide annotations"
+                    : "Show annotations"
+            }
+            side="top"
+            align="end"
+          >
+            <button
+              type="button"
+              className="al-icon-btn"
+              aria-pressed={annotationsOn && policy.annotations}
+              aria-disabled={!policy.annotations || !anns.length || undefined}
+              aria-label={annotationsOn ? "Hide annotations" : "Show annotations"}
+              onClick={() => {
+                if (policy.annotations && anns.length) setAnnotationsOn((v) => !v);
+              }}
+            >
+              {annotationsOn && policy.annotations ? <Eye size={19} /> : <EyeOff size={19} />}
+            </button>
+          </LabTip>
+        </div>
+      )}
+      {mode !== "compare" && !isMobile && (
         <div className="hl-toolbar al-panel" role="toolbar" aria-label="Microscope controls">
-          {isMobile && (
-            <>
-              <button
-                type="button"
-                className="al-icon-btn"
-                aria-label="Specimens"
-                onClick={() => setDrawer(true)}
-              >
-                <Layers size={18} />
-              </button>
-              <span className="sep" />
-            </>
-          )}
           <button
             type="button"
             className="al-icon-btn"
@@ -760,6 +967,7 @@ export function HistologyWorkspace(props: WorkspaceProps) {
       )}
 
       {credits && <CreditsPanel onClose={() => setCredits(false)} />}
+      <LabTipsHint show={isMobile && mode !== "compare"} />
     </div>
   );
 }

@@ -1,6 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, Lightbulb, RotateCcw, Target } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  Lightbulb,
+  RotateCcw,
+  Target,
+} from "lucide-react";
+import { CompactAppBar } from "@/components/compact-bars";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,10 +64,24 @@ export function ModuleOverview({
 
   return (
     <div className="space-y-8">
+      <CompactAppBar
+        back={
+          <Link
+            to="/labs/anatomy/pathways/$pathwayId"
+            params={{ pathwayId: p.id }}
+            aria-label="Back to the pathway"
+            className="compact-icon-button"
+          >
+            <ChevronLeft className="size-5" aria-hidden />
+          </Link>
+        }
+        title={m.title}
+        centred
+      />
       <Link
         to="/labs/anatomy/pathways/$pathwayId"
         params={{ pathwayId: p.id }}
-        className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline"
+        className="inline-flex items-center gap-1.5 text-sm font-extrabold text-ink-soft hover:underline max-lg:hidden"
       >
         <ArrowLeft size={15} /> {p.title}
       </Link>
