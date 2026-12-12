@@ -96,7 +96,25 @@ Station content is plain data, independent of the UI:
   clinician), materials (`StationArtifact`: lab tables, observations, notes, images, generated
   ECGs), sections, and the rubric (`criteria` + `items`; each item has marks, a Guided question
   with an answer key, AI evidence guidance and a safety-critical flag).
-- `stations/` and `stations/tasks/` — 12 scenarios. `catalog.ts` is the single list the UI reads.
+- `stations/` and `stations/tasks/` — 45 scenarios. `catalog.ts` is the single list the UI reads.
+  Both indexes list stations grouped by type, in ID order:
+
+  | Type                                  | Stations | IDs                                                    |
+  | ------------------------------------- | -------- | ------------------------------------------------------ |
+  | History Taking                        | 15       | `osce_hx_001`–`015`                                    |
+  | Communication & Counselling           | 5        | `osce_comm_001`–`005`                                  |
+  | Data Interpretation                   | 15       | `osce_data_001`–`015`                                  |
+  | Clinical Reasoning & Management       | 5        | `osce_reason_001`–`005`                                |
+  | Clinical Handover & Case Presentation | 5        | `osce_handover_001`–`005` (SBAR and case presentation) |
+
+  IDs are stored with every attempt (`osce_station_attempts.station_id`, local progress), so never
+  rename or reuse one. Retire a station by removing it; add new ones with the next free number.
+
+- ECG materials are generated from presets in `case-challenge/ecg.ts` (`ECG_PRESETS`, including
+  `inferior_stemi`, `af_rapid` and `hyperkalaemia`), so they need no image files. Image materials
+  are served from `public/osce/`, and each one is credited in `public/osce/ATTRIBUTION.md`.
+- Patient names are not reused across stations (adults with a title are checked by
+  `test:osce-library`; check children by hand).
 - `validator.ts` / `task-validator.ts` run at import and in `npm run validate:osce`.
 
 Conversation authoring rules (enforced): 4–12 cards per category, 30–40% poor-technique
@@ -207,4 +225,7 @@ recorded, but a determined student could read the keys.
 
 `npm run validate:osce`, `test:osce-validator`, `test:osce-engine` (conversation engine, viva
 clock, voice evaluation, progress), `test:osce-stations` (every model run, task engine, replay
-verification, AI validation, prompts).
+verification, AI validation, prompts), `test:osce-library` (minimum station counts per type, ID
+format and uniqueness, required content, image files and ECG presets that exist, unique lab
+parameters, and that every station completes, scores, replays and debriefs in Learn, Practice
+and Exam modes, with every unsafe Guided option flagged).

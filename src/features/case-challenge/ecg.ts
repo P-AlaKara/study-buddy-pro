@@ -48,6 +48,15 @@ interface PresetDefinition {
   ptScale?: number;
   /** Beat-to-beat QRS amplitude swing (electrical alternans), 0–1. */
   alternans?: number;
+  /**
+   * Atrial rhythm. "af" drops P waves, makes the RR intervals irregularly
+   * irregular and adds a fine fibrillatory baseline.
+   */
+  rhythm?: "sinus" | "af";
+  /** T-wave width multiplier (< 1 gives narrow, peaked T waves). */
+  tWidth?: number;
+  /** PR interval in ms (default 156). */
+  prMs?: number;
   /** Plain-language summary used for alt text. */
   summary: string;
 }
@@ -119,6 +128,47 @@ const PRESETS: Record<EcgPreset, PresetDefinition> = {
     alternans: 0.2,
     summary:
       "QRS voltages much lower than expected for his hypertrophy, with beat-to-beat electrical alternans; no regional ST elevation",
+  },
+  // III carries the injury current; II and aVF share it through Einthoven's
+  // law and aVL shows it reciprocally, as in a right coronary occlusion.
+  inferior_stemi: {
+    I: { p: 0.08, q: -0.03, r: 0.62, s: -0.12, st: -0.08, t: -0.06 },
+    III: { p: 0.05, q: -0.16, r: 0.42, s: -0.05, st: 0.32, t: 0.5 },
+    precordial: {
+      ...NORMAL_PRECORDIAL,
+      V1: { p: 0.06, p2: -0.04, q: 0, r: 0.18, s: -0.95, st: -0.04, t: -0.04 },
+      V2: { p: 0.07, q: 0, r: 0.35, s: -1.35, st: -0.06, t: 0.32 },
+    },
+    qrsWidth: 1,
+    summary:
+      "ST elevation in II, III and aVF with Q waves beginning in III, and reciprocal ST depression in I and aVL",
+  },
+  hyperkalaemia: {
+    I: { p: 0.03, q: -0.03, r: 0.6, s: -0.14, t: 0.42 },
+    III: { p: 0.02, q: -0.02, r: 0.4, s: -0.16, t: 0.3 },
+    precordial: {
+      V1: { p: 0.025, q: 0, r: 0.16, s: -0.95, t: 0.35 },
+      V2: { p: 0.03, q: 0, r: 0.32, s: -1.25, t: 1.15 },
+      V3: { p: 0.03, q: 0, r: 0.6, s: -0.85, t: 1.25 },
+      V4: { p: 0.03, q: 0, r: 1.0, s: -0.5, t: 1.05 },
+      V5: { p: 0.03, q: -0.05, r: 1.1, s: -0.25, t: 0.8 },
+      V6: { p: 0.03, q: -0.05, r: 0.9, s: -0.15, t: 0.6 },
+    },
+    qrsWidth: 1.4,
+    tWidth: 0.55,
+    prMs: 216,
+    summary:
+      "tall, narrow, peaked T waves (most marked in V2 to V4), flattened P waves, a prolonged PR interval and a broadened QRS",
+  },
+  af_rapid: {
+    I: { p: 0, q: -0.04, r: 0.75, s: -0.12, t: 0.2 },
+    III: { p: 0, q: -0.03, r: 0.45, s: -0.12, t: 0.08 },
+    precordial: Object.fromEntries(
+      Object.entries(NORMAL_PRECORDIAL).map(([lead, morph]) => [lead, { ...morph, p: 0, p2: 0 }]),
+    ) as Record<PrecordialLead, LeadMorphology>,
+    qrsWidth: 1,
+    rhythm: "af",
+    summary: "no P waves, a fine fibrillatory baseline and narrow QRS complexes; no ST elevation",
   },
 };
 
@@ -235,11 +285,12 @@ function beatVoltage(
   width: number,
   qrsGain: number,
   ptGain: number,
+  pCentre = -0.158,
 ): number {
   if (dt < -0.32 || dt > timing.tPeak + 0.3) return 0;
   let v = 0;
-  v += ptGain * morph.p * gauss(dt, -0.158, 0.022);
-  if (morph.p2) v += ptGain * morph.p2 * gauss(dt, -0.118, 0.018);
+  v += ptGain * morph.p * gauss(dt, pCentre, 0.022);
+  if (morph.p2) v += ptGain * morph.p2 * gauss(dt, pCentre + 0.04, 0.018);
   v += qrsGain * morph.q * gauss(dt, -0.026 * width, 0.007 * width);
   v += qrsGain * morph.r * gauss(dt, 0, 0.01 * width);
   v += qrsGain * morph.s * gauss(dt, 0.026 * width, 0.009 * width);
@@ -258,24 +309,36 @@ function beatVoltage(
 
 interface RenderedLeads {
   samples: Record<EcgLead, Float64Array>;
-  intervals: { prMs: number; qrsMs: number; qtMs: number; qtcMs: number };
+  /** `prMs` is null when there are no P waves (atrial fibrillation). */
+  intervals: { prMs: number | null; qrsMs: number; qtMs: number; qtcMs: number };
 }
 
 function synthesise(preset: PresetDefinition, heartRate: number, seed: number): RenderedLeads {
   const random = mulberry32(seed);
   const rr = 60 / heartRate;
-  const timing = timingFor(rr);
+  const baseTiming = timingFor(rr);
+  const tWidth = preset.tWidth ?? 1;
+  const timing: BeatTiming = {
+    tPeak: baseTiming.tPeak,
+    tLeft: baseTiming.tLeft * tWidth,
+    tRight: baseTiming.tRight * tWidth,
+  };
   const count = SECONDS * SAMPLE_HZ;
+  const af = preset.rhythm === "af";
+  const prMs = preset.prMs ?? 156;
+  const pCentre = -(prMs + 2) / 1000;
 
-  // Beat times with mild sinus arrhythmia, extended past both edges so waves
-  // from off-screen beats still bleed into the strip.
+  // Beat times extended past both edges so waves from off-screen beats still
+  // bleed into the strip: mild sinus arrhythmia, or irregularly irregular RR
+  // intervals (mean RR unchanged) in atrial fibrillation.
   const beats: number[] = [];
   let time = -1 + random() * rr;
   let index = 0;
   while (time < SECONDS + 1) {
     beats.push(time);
-    const variability =
-      1 + 0.012 * Math.sin((2 * Math.PI * index) / 4.5) + 0.006 * (random() - 0.5);
+    const variability = af
+      ? 0.62 + random() * 0.76
+      : 1 + 0.012 * Math.sin((2 * Math.PI * index) / 4.5) + 0.006 * (random() - 0.5);
     time += rr * variability;
     index += 1;
   }
@@ -293,15 +356,41 @@ function synthesise(preset: PresetDefinition, heartRate: number, seed: number): 
         const dt = t - (beats[beat] ?? 0);
         if (dt < -0.35 || dt > 0.75) continue;
         const swing = alternans ? (beat % 2 === 0 ? 1 + alternans : 1 - alternans) : 1;
-        v += beatVoltage(morph, dt, timing, preset.qrsWidth, qrsScale * swing, ptGain);
+        v += beatVoltage(morph, dt, timing, preset.qrsWidth, qrsScale * swing, ptGain, pCentre);
       }
       out[sample] = v;
     }
     return out;
   }
 
-  const lead1 = leadSignal(preset.I);
-  const lead3 = leadSignal(preset.III);
+  // Fibrillatory waves: one chaotic atrial source (a few incommensurate
+  // 5–8 Hz components with a slowly varying envelope) projected onto each
+  // lead with its own gain, largest in V1 and the inferior leads.
+  const fibrillation = new Float64Array(count);
+  if (af) {
+    const components = [5.3, 6.1, 6.9, 7.7].map((hz) => ({
+      hz: hz + (random() - 0.5) * 0.4,
+      phase: random() * Math.PI * 2,
+    }));
+    for (let sample = 0; sample < count; sample += 1) {
+      const t = sample / SAMPLE_HZ;
+      const envelope = 0.75 + 0.25 * Math.sin(2 * Math.PI * 0.35 * t + components[0]!.phase);
+      let f = 0;
+      for (const component of components)
+        f += Math.sin(2 * Math.PI * component.hz * t + component.phase);
+      fibrillation[sample] = (envelope * f) / components.length;
+    }
+  }
+  const withFibrillation = (signal: Float64Array, gain: number): Float64Array => {
+    if (!af) return signal;
+    for (let sample = 0; sample < count; sample += 1) {
+      signal[sample] = (signal[sample] ?? 0) + gain * (fibrillation[sample] ?? 0);
+    }
+    return signal;
+  };
+
+  const lead1 = withFibrillation(leadSignal(preset.I), 0.03);
+  const lead3 = withFibrillation(leadSignal(preset.III), 0.07);
   const derive = (fn: (i: number, iii: number) => number) => {
     const out = new Float64Array(count);
     for (let sample = 0; sample < count; sample += 1) {
@@ -317,12 +406,12 @@ function synthesise(preset: PresetDefinition, heartRate: number, seed: number): 
     aVR: derive((i, iii) => -(2 * i + iii) / 2),
     aVL: derive((i, iii) => (i - iii) / 2),
     aVF: derive((i, iii) => i / 2 + iii),
-    V1: leadSignal(preset.precordial.V1),
-    V2: leadSignal(preset.precordial.V2),
-    V3: leadSignal(preset.precordial.V3),
-    V4: leadSignal(preset.precordial.V4),
-    V5: leadSignal(preset.precordial.V5),
-    V6: leadSignal(preset.precordial.V6),
+    V1: withFibrillation(leadSignal(preset.precordial.V1), 0.09),
+    V2: withFibrillation(leadSignal(preset.precordial.V2), 0.06),
+    V3: withFibrillation(leadSignal(preset.precordial.V3), 0.04),
+    V4: withFibrillation(leadSignal(preset.precordial.V4), 0.03),
+    V5: withFibrillation(leadSignal(preset.precordial.V5), 0.025),
+    V6: withFibrillation(leadSignal(preset.precordial.V6), 0.025),
   };
 
   // Gentle baseline wander and a whisper of muscle noise, per lead.
@@ -345,7 +434,7 @@ function synthesise(preset: PresetDefinition, heartRate: number, seed: number): 
   return {
     samples,
     intervals: {
-      prMs: 156,
+      prMs: af ? null : prMs,
       qrsMs,
       qtMs,
       qtcMs: Math.round(qtMs / Math.sqrt(rr)),
@@ -447,7 +536,12 @@ export function renderEcgSvg(tracing: EcgTracing): string {
     text(5, 6.5, 3.6, "12-lead ECG (simulated)", 700),
     text(5, 11, 2.9, "25 mm/s &#183; 10 mm/mV &#183; 0.05&#8211;150 Hz"),
     text(118, 6.5, 2.9, `Vent. rate ${heartRate} bpm`),
-    text(118, 11, 2.9, `PR ${intervals.prMs} ms &#183; QRS ${intervals.qrsMs} ms`),
+    text(
+      118,
+      11,
+      2.9,
+      `PR ${intervals.prMs === null ? "&#8212;" : `${intervals.prMs} ms`} &#183; QRS ${intervals.qrsMs} ms`,
+    ),
     text(178, 6.5, 2.9, `QT/QTc ${intervals.qtMs}/${intervals.qtcMs} ms`),
     text(178, 11, 2.9, "Unconfirmed &#8212; for teaching use"),
   ].join("");
@@ -481,9 +575,13 @@ export function ecgDataUrl(tracing: EcgTracing): string {
 
 export function ecgAltText(tracing: EcgTracing): string {
   const heartRate = renderRate(tracing);
+  const preset = PRESETS[tracing.preset];
+  if (preset.rhythm === "af") {
+    return `Simulated 12-lead ECG: irregularly irregular rhythm with an average ventricular rate of about ${heartRate} per minute, ${preset.summary}.`;
+  }
   const rhythm =
     heartRate >= 100 ? "Sinus tachycardia" : heartRate < 60 ? "Sinus bradycardia" : "Sinus rhythm";
-  return `Simulated 12-lead ECG: ${rhythm.toLowerCase()} at ${heartRate} beats per minute with ${PRESETS[tracing.preset].summary}.`;
+  return `Simulated 12-lead ECG: ${rhythm.toLowerCase()} at ${heartRate} beats per minute with ${preset.summary}.`;
 }
 
 export const ECG_ATTRIBUTION =

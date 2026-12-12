@@ -1,54 +1,6 @@
 import type { OsceTaskStation } from "../../task-schema.js";
 import { question } from "../authoring.js";
-import { DATA_CRITERIA, DR_AMBROSE_ACTOR, lab, rubricItem, section } from "./authoring.js";
-
-const DATA_SECTIONS = {
-  review: (hint: string, teachingPoint: string) =>
-    section(
-      "review",
-      "Review findings",
-      "Approach the material systematically",
-      "Describe how you approach the material and the key details you check first.",
-      teachingPoint,
-      hint,
-    ),
-  abnormalities: (hint: string, teachingPoint: string) =>
-    section(
-      "abnormalities",
-      "Abnormalities",
-      "Identify the important abnormalities",
-      "List the abnormal findings and what each one shows.",
-      teachingPoint,
-      hint,
-    ),
-  interpretation: (hint: string, teachingPoint: string) =>
-    section(
-      "interpretation",
-      "Interpretation",
-      "Interpret the findings together",
-      "Give your overall interpretation and the most likely diagnosis.",
-      teachingPoint,
-      hint,
-    ),
-  significance: (hint: string, teachingPoint: string) =>
-    section(
-      "significance",
-      "Significance",
-      "Explain the clinical significance",
-      "Explain what this means for the patient and how urgent it is.",
-      teachingPoint,
-      hint,
-    ),
-  next: (hint: string, teachingPoint: string) =>
-    section(
-      "next",
-      "Next steps",
-      "Recommend next steps",
-      "State the investigations or actions you would take next, in order of priority.",
-      teachingPoint,
-      hint,
-    ),
-};
+import { DATA_CRITERIA, DATA_SECTIONS, DR_AMBROSE_ACTOR, lab, rubricItem } from "./authoring.js";
 
 export const FBC_ANAEMIA_STATION: OsceTaskStation = {
   kind: "task",

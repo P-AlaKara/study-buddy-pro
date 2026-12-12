@@ -328,6 +328,18 @@ export const ECG_META: Record<EcgPreset, { label: string; description: string }>
     label: "LVH with pericardial effusion",
     description: "Unexpectedly low voltages with electrical alternans.",
   },
+  inferior_stemi: {
+    label: "Inferior STEMI",
+    description: "ST elevation in II, III and aVF with reciprocal depression in I and aVL.",
+  },
+  hyperkalaemia: {
+    label: "Hyperkalaemia",
+    description: "Tall peaked T waves, flattened P waves, long PR and a broadened QRS.",
+  },
+  af_rapid: {
+    label: "Atrial fibrillation",
+    description: "Irregularly irregular rhythm, no P waves, fibrillatory baseline.",
+  },
 };
 
 export const LAB_FLAG_META = {

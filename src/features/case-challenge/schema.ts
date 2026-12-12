@@ -82,6 +82,9 @@ export const ECG_PRESETS = [
   "pe_rv_strain",
   "lvh_strain",
   "lvh_effusion",
+  "inferior_stemi",
+  "hyperkalaemia",
+  "af_rapid",
 ] as const;
 export type EcgPreset = (typeof ECG_PRESETS)[number];
 
