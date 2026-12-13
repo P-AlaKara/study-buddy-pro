@@ -14,13 +14,16 @@ import { Route as AnatomyRouteImport } from './routes/anatomy'
 import { Route as CasesRouteImport } from './routes/cases'
 import { Route as ExamsRouteImport } from './routes/exams'
 import { Route as FlashcardsRouteImport } from './routes/flashcards'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LeaderboardsRouteImport } from './routes/leaderboards'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OsceRouteImport } from './routes/osce'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as UsmleRouteImport } from './routes/usmle'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as CasesIndexRouteImport } from './routes/cases.index'
 import { Route as CasesCaseIdRouteImport } from './routes/cases.$caseId'
 import { Route as ExamsIndexRouteImport } from './routes/exams.index'
@@ -76,6 +79,11 @@ const FlashcardsRoute = FlashcardsRouteImport.update({
   path: '/flashcards',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LeaderboardsRoute = LeaderboardsRouteImport.update({
   id: '/leaderboards',
   path: '/leaderboards',
@@ -106,9 +114,19 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UsmleRoute = UsmleRouteImport.update({
   id: '/usmle',
   path: '/usmle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CasesIndexRoute = CasesIndexRouteImport.update({
@@ -270,13 +288,16 @@ export interface FileRoutesByFullPath {
   '/cases': typeof CasesRouteWithChildren
   '/exams': typeof ExamsRouteWithChildren
   '/flashcards': typeof FlashcardsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/login': typeof LoginRoute
   '/osce': typeof OsceRouteWithChildren
   '/profile': typeof ProfileRoute
   '/quiz': typeof QuizRouteWithChildren
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/usmle': typeof UsmleRouteWithChildren
+  '/verify-email': typeof VerifyEmailRoute
   '/cases/$caseId': typeof CasesCaseIdRoute
   '/exams/$examId': typeof ExamsExamIdRoute
   '/exams/new': typeof ExamsNewRoute
@@ -310,10 +331,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anatomy': typeof AnatomyRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/cases/$caseId': typeof CasesCaseIdRoute
   '/exams/$examId': typeof ExamsExamIdRoute
   '/exams/new': typeof ExamsNewRoute
@@ -351,13 +375,16 @@ export interface FileRoutesById {
   '/cases': typeof CasesRouteWithChildren
   '/exams': typeof ExamsRouteWithChildren
   '/flashcards': typeof FlashcardsRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/leaderboards': typeof LeaderboardsRoute
   '/login': typeof LoginRoute
   '/osce': typeof OsceRouteWithChildren
   '/profile': typeof ProfileRoute
   '/quiz': typeof QuizRouteWithChildren
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/usmle': typeof UsmleRouteWithChildren
+  '/verify-email': typeof VerifyEmailRoute
   '/cases/$caseId': typeof CasesCaseIdRoute
   '/exams/$examId': typeof ExamsExamIdRoute
   '/exams/new': typeof ExamsNewRoute
@@ -396,13 +423,16 @@ export interface FileRouteTypes {
     | '/cases'
     | '/exams'
     | '/flashcards'
+    | '/forgot-password'
     | '/leaderboards'
     | '/login'
     | '/osce'
     | '/profile'
     | '/quiz'
     | '/register'
+    | '/reset-password'
     | '/usmle'
+    | '/verify-email'
     | '/cases/$caseId'
     | '/exams/$examId'
     | '/exams/new'
@@ -436,10 +466,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anatomy'
+    | '/forgot-password'
     | '/leaderboards'
     | '/login'
     | '/profile'
     | '/register'
+    | '/reset-password'
+    | '/verify-email'
     | '/cases/$caseId'
     | '/exams/$examId'
     | '/exams/new'
@@ -476,13 +509,16 @@ export interface FileRouteTypes {
     | '/cases'
     | '/exams'
     | '/flashcards'
+    | '/forgot-password'
     | '/leaderboards'
     | '/login'
     | '/osce'
     | '/profile'
     | '/quiz'
     | '/register'
+    | '/reset-password'
     | '/usmle'
+    | '/verify-email'
     | '/cases/$caseId'
     | '/exams/$examId'
     | '/exams/new'
@@ -520,13 +556,16 @@ export interface RootRouteChildren {
   CasesRoute: typeof CasesRouteWithChildren
   ExamsRoute: typeof ExamsRouteWithChildren
   FlashcardsRoute: typeof FlashcardsRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LeaderboardsRoute: typeof LeaderboardsRoute
   LoginRoute: typeof LoginRoute
   OsceRoute: typeof OsceRouteWithChildren
   ProfileRoute: typeof ProfileRoute
   QuizRoute: typeof QuizRouteWithChildren
   RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   UsmleRoute: typeof UsmleRouteWithChildren
+  VerifyEmailRoute: typeof VerifyEmailRoute
   ManageCasesRoute: typeof ManageCasesRoute
   ManageCoachesRoute: typeof ManageCoachesRoute
   LabsIndexRoute: typeof LabsIndexRoute
@@ -579,6 +618,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FlashcardsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/leaderboards': {
       id: '/leaderboards'
       path: '/leaderboards'
@@ -621,11 +667,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/usmle': {
       id: '/usmle'
       path: '/usmle'
       fullPath: '/usmle'
       preLoaderRoute: typeof UsmleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cases/': {
@@ -922,13 +982,16 @@ const rootRouteChildren: RootRouteChildren = {
   CasesRoute: CasesRouteWithChildren,
   ExamsRoute: ExamsRouteWithChildren,
   FlashcardsRoute: FlashcardsRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LeaderboardsRoute: LeaderboardsRoute,
   LoginRoute: LoginRoute,
   OsceRoute: OsceRouteWithChildren,
   ProfileRoute: ProfileRoute,
   QuizRoute: QuizRouteWithChildren,
   RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   UsmleRoute: UsmleRouteWithChildren,
+  VerifyEmailRoute: VerifyEmailRoute,
   ManageCasesRoute: ManageCasesRoute,
   ManageCoachesRoute: ManageCoachesRoute,
   LabsIndexRoute: LabsIndexRoute,

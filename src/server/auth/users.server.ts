@@ -13,8 +13,12 @@ export interface AppUser {
   password_hash: string;
   status: string;
   role: AccountRole;
+  /** Null until the owner proves the address (see account-links.server.ts). */
+  email_verified_at: string | null;
   created_at: string;
 }
+
+const USER_COLUMNS = "id,email,password_hash,status,role,email_verified_at,created_at";
 
 export class EmailAlreadyRegisteredError extends Error {
   constructor() {
@@ -40,7 +44,7 @@ export async function findUserByEmail(email: string): Promise<AppUser | null> {
   const client = await db();
   const { data, error } = await client
     .from("app_users")
-    .select("id,email,password_hash,status,role,created_at")
+    .select(USER_COLUMNS)
     .eq("email", normalizeEmail(email))
     .maybeSingle();
   if (error) throw dbError(error);
@@ -51,7 +55,7 @@ export async function getUserById(id: string): Promise<AppUser | null> {
   const client = await db();
   const { data, error } = await client
     .from("app_users")
-    .select("id,email,password_hash,status,role,created_at")
+    .select(USER_COLUMNS)
     .eq("id", id)
     .maybeSingle();
   if (error) throw dbError(error);

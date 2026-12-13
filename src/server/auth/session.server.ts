@@ -58,8 +58,10 @@ async function writeSessionCookie(session: ActiveSession): Promise<void> {
 
 /**
  * Read and validate the current session: verify the JWT, confirm the session
- * row is live, and refresh the cookie when it is close to expiry. Returns null
- * for anonymous or invalid/revoked sessions.
+ * row is live and its account is active with a verified email. Returns null
+ * for anonymous or invalid/revoked sessions, and for accounts that were
+ * disabled or are unverified (sign-in never creates one for those, so this
+ * is the backstop).
  */
 export async function loadSession(): Promise<ActiveSession | null> {
   const { cookieName } = getAuthConfig();
@@ -72,13 +74,15 @@ export async function loadSession(): Promise<ActiveSession | null> {
   const client = await db();
   const { data, error } = await client
     .from("auth_sessions")
-    .select("id,user_id,expires_at,revoked_at")
+    .select("id,user_id,expires_at,revoked_at,account:app_users!inner(status,email_verified_at)")
     .eq("id", claims.sessionId)
     .maybeSingle();
   if (error || !data) return null;
   if (data.revoked_at) return null;
   if (new Date(data.expires_at).getTime() <= Date.now()) return null;
   if (data.user_id !== claims.userId) return null;
+  const account = data.account as { status?: string; email_verified_at?: string | null } | null;
+  if (account?.status !== "active" || !account.email_verified_at) return null;
 
   const session: ActiveSession = {
     userId: claims.userId,

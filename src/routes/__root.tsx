@@ -25,7 +25,11 @@ migrateLegacyStorageKeys();
 
 const SITE_URL = "https://jualearn.com";
 
-const PUBLIC_PATHS = new Set(["/login", "/register"]);
+// Reachable while signed out. Signed-in users are sent home from the first
+// three; the emailed-link pages stay open to them (a reset from a signed-in
+// browser is legitimate and signs every session out anyway).
+const SIGNED_OUT_ONLY_PATHS = new Set(["/login", "/register", "/forgot-password"]);
+const PUBLIC_PATHS = new Set([...SIGNED_OUT_ONLY_PATHS, "/reset-password", "/verify-email"]);
 
 function NotFoundComponent() {
   return (
@@ -55,7 +59,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // out; every other route redirects to /login. Signed-in users are bounced away
   // from the auth pages, but keep "/" — it serves their study space.
   beforeLoad: async ({ location }) => {
-    const isAuthPage = PUBLIC_PATHS.has(location.pathname);
+    const isPublicPage = PUBLIC_PATHS.has(location.pathname);
     const isLanding = location.pathname === "/";
     let user: Awaited<ReturnType<typeof getSession>> = null;
     try {
@@ -66,12 +70,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       logError({ scope: "Root: session check", error });
       user = null;
     }
-    if (!user && !isAuthPage && !isLanding) {
+    if (!user && !isPublicPage && !isLanding) {
       // Remember where the user was going so sign-in can bring them back.
       const target = `${location.pathname}${location.searchStr ?? ""}`;
       throw redirect({ to: "/login", search: { redirect: target } });
     }
-    if (user && isAuthPage) {
+    if (user && SIGNED_OUT_ONLY_PATHS.has(location.pathname)) {
       throw redirect({ to: "/" });
     }
     return { user };
