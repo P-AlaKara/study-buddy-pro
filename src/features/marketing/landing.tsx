@@ -132,7 +132,7 @@ const REVIEWS: {
   },
   {
     quote:
-      "The structural organization of action in cases helps with conditioning for the actual clinic",
+      "The structural organization of action in cases really helps with conditioning for the actual clinic",
     name: "Sharon N.",
     topic: "Clinical cases",
     icon: HeartPulse,
@@ -140,7 +140,7 @@ const REVIEWS: {
   },
   {
     quote:
-      "It is very convenient since it provides you with an opportunity to build over what you've already learnt from your pdf and reduce exam fear, but I think it could use another feature where it gives you particularly high yield questions.",
+      "It is very convenient since it provides you with an opportunity to build over what you've already learnt from your pdf and reduce exam fear.",
     name: "Phoebe A.",
     topic: "Exam Generator",
     icon: BookOpenText,
