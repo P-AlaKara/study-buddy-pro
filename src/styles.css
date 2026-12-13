@@ -236,6 +236,20 @@
 .celebration {
   animation: celebration-in 0.35s ease-out both;
 }
+
+/* Landing reviews carousel: the active dot fills while its review is on
+   screen; the duration is set inline to match the autoplay interval. */
+@keyframes review-dot-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.review-dot-fill {
+  animation: review-dot-fill linear both;
+}
 .confetti-piece {
   position: absolute;
   top: -10vh;

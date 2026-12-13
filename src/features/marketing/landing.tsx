@@ -1,25 +1,23 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import useEmblaCarousel from "embla-carousel-react";
 import {
   ArrowRight,
   ArrowUpRight,
   BookOpenText,
-  Brain,
   ChartNoAxesColumnIncreasing,
-  CheckCircle2,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   Clock3,
-  Flame,
   FlaskConical,
   GraduationCap,
   HeartPulse,
   Layers3,
   Menu,
-  Sprout,
+  Quote,
   Stethoscope,
   Target,
-  TrendingUp,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
@@ -41,14 +39,7 @@ type SoftColor = "lavender" | "pink" | "blue" | "mint" | "yellow";
 const NAV_LINKS = [
   { href: "#features", label: "Features" },
   { href: "#how", label: "How it works" },
-  { href: "#exams", label: "Exam Generator" },
-  { href: "#progress", label: "Progress" },
-];
-
-const PILLARS: { icon: typeof Brain; color: SoftColor; label: string }[] = [
-  { icon: Brain, color: "lavender", label: "Retain key facts" },
-  { icon: Stethoscope, color: "pink", label: "Practise clinical reasoning" },
-  { icon: Sprout, color: "mint", label: "Learn from feedback" },
+  { href: "#reviews", label: "Reviews" },
 ];
 
 const FEATURES: {
@@ -77,7 +68,7 @@ const FEATURES: {
     color: "blue",
     title: "Exam Generator",
     body: "Generate a practice exam from your PDFs and slides, and save any question to flashcards.",
-    href: "#exams",
+    href: "/register",
   },
   {
     icon: FlaskConical,
@@ -91,7 +82,7 @@ const FEATURES: {
     color: "yellow",
     title: "Flashcards",
     body: "Build your own decks and review them on a spaced-repetition schedule.",
-    href: "#progress",
+    href: "/register",
   },
   {
     icon: GraduationCap,
@@ -117,11 +108,48 @@ const LOOP: { color: SoftColor; step: string; label: string }[] = [
   { color: "mint", step: "Improve", label: "Use the debrief to focus on what you missed." },
 ];
 
-const EXAM_BENEFITS = [
-  "Questions across the topics found in your notes",
-  "Multiple-choice, short and long answers, each linked to its source",
-  "Save any question to a flashcard deck",
+/** Literal class strings per tone so Tailwind can see every one of them. */
+const REVIEW_TONES = {
+  pink: { card: "bg-pink-soft", accent: "text-pink", fill: "bg-pink" },
+  lavender: { card: "bg-lavender-soft", accent: "text-lavender", fill: "bg-lavender" },
+  blue: { card: "bg-blue-soft", accent: "text-blue", fill: "bg-blue" },
+} as const;
+
+const REVIEWS: {
+  quote: string;
+  name: string;
+  topic: string;
+  icon: typeof HeartPulse;
+  tone: keyof typeof REVIEW_TONES;
+}[] = [
+  {
+    quote:
+      "The OSCE felt like a real station in the finals. And the clock counting, rubric and real time feedback are great additions",
+    name: "Joel M.",
+    topic: "OSCE practice",
+    icon: Stethoscope,
+    tone: "pink",
+  },
+  {
+    quote:
+      "The structural organization of action in cases helps with conditioning for the actual clinic",
+    name: "Sharon N.",
+    topic: "Clinical cases",
+    icon: HeartPulse,
+    tone: "lavender",
+  },
+  {
+    quote:
+      "It is very convenient since it provides you with an opportunity to build over what you've already learnt from your pdf and reduce exam fear, but I think it could use another feature where it gives you particularly high yield questions.",
+    name: "Phoebe A.",
+    topic: "Exam Generator",
+    icon: BookOpenText,
+    tone: "blue",
+  },
 ];
+
+/** How long each review stays centred before the carousel moves on. */
+const REVIEW_AUTOPLAY_MS = 6500;
 
 function Wordmark({ compact = false }: { compact?: boolean }) {
   return compact ? (
@@ -356,25 +384,6 @@ function Hero() {
   );
 }
 
-function PillarStrip() {
-  return (
-    <section className="app-container" aria-label="How Jua studies">
-      <div className="clay-card grid gap-5 bg-card p-6 sm:grid-cols-3 md:p-7">
-        {PILLARS.map((p) => (
-          <div key={p.label} className="flex items-center justify-center gap-3 sm:justify-start">
-            <span
-              className={`flex size-10 items-center justify-center rounded-xl bg-${p.color}-soft text-${p.color}`}
-            >
-              <p.icon size={20} strokeWidth={2.4} />
-            </span>
-            <span className="font-display text-base font-black">{p.label}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function SectionHead({
   eyebrow,
   title,
@@ -478,204 +487,228 @@ function LearningLoop() {
   );
 }
 
-const EXAM_SAMPLE = {
-  stem: "A 67-year-old with heart failure presents with sudden breathlessness and bibasal crackles. Which finding most strongly suggests acute pulmonary oedema?",
-  options: [
-    { id: "A", text: "Dry mucous membranes" },
-    { id: "B", text: "Pink, frothy sputum" },
-    { id: "C", text: "Reduced jugular venous pressure" },
-  ],
-  correct: "B",
-};
-
-function ExamSection() {
-  const [mode, setMode] = useState<"take" | "save">("take");
-  const saving = mode === "save";
-
-  return (
-    <section id="exams" className="app-container scroll-mt-24">
-      <div className="clay-card grid items-center gap-10 bg-card p-6 md:p-10 lg:grid-cols-[0.95fr_1.05fr] lg:p-12">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-soft px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-blue">
-            <BookOpenText size={14} /> Exam Generator
-          </span>
-          <h2 className="mt-5 font-display text-3xl font-black leading-tight md:text-4xl">
-            Practice exams from <span className="text-blue">your notes.</span>
-          </h2>
-          <p className="mt-4 text-base leading-relaxed text-ink-soft md:text-lg">
-            Upload PDFs or slide decks. The Exam Generator identifies the topics they cover and
-            writes an exam you can take at your own pace.
-          </p>
-          <ul className="mt-6 space-y-3">
-            {EXAM_BENEFITS.map((b) => (
-              <li key={b} className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-mint-soft text-mint">
-                  <CheckCircle2 size={16} strokeWidth={2.6} />
-                </span>
-                <span className="text-sm font-semibold leading-relaxed text-foreground md:text-base">
-                  {b}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <div
-            className="mt-6 inline-flex gap-1.5 rounded-full bg-muted p-1"
-            role="group"
-            aria-label="Exam Generator demo mode"
-          >
-            {(["take", "save"] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setMode(m)}
-                aria-pressed={mode === m}
-                className={`rounded-full px-4 py-2 text-xs font-black transition-colors ${
-                  mode === m
-                    ? "bg-blue text-foreground shadow-sm"
-                    : "text-ink-soft hover:text-foreground"
-                }`}
-              >
-                {m === "take" ? "Take the exam" : "Save to flashcards"}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Exam mock */}
-        <div className="relative rounded-3xl bg-muted p-4 soft-inset md:p-5">
-          <div className="flex items-center justify-between rounded-2xl bg-card px-4 py-3 text-[10px] font-black text-muted-foreground">
-            <span className="truncate">✦ Cardiovascular physiology · Question 12 / 86</span>
-            <span className="hidden shrink-0 sm:inline">MCQ</span>
-          </div>
-          <div className="mt-3 rounded-2xl bg-background p-5 md:p-6">
-            <h3 className="font-display text-base font-black leading-relaxed">
-              {EXAM_SAMPLE.stem}
-            </h3>
-            <div className="mt-3 space-y-2">
-              {EXAM_SAMPLE.options.map((o) => {
-                const correct = o.id === EXAM_SAMPLE.correct;
-                return (
-                  <div
-                    key={o.id}
-                    className={`flex items-center gap-2.5 rounded-xl p-2.5 text-xs ${
-                      correct && saving
-                        ? "bg-mint-soft"
-                        : correct
-                          ? "bg-blue-soft ring-1 ring-blue"
-                          : "bg-muted/60"
-                    }`}
-                  >
-                    <span className="flex size-5 items-center justify-center rounded-full border-2 border-border text-[10px] font-black">
-                      {o.id}
-                    </span>
-                    {o.text}
-                  </div>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-[10px] text-muted-foreground">
-              Source: Heart failure lecture · slide 28
-            </p>
-          </div>
-          <div className="clay-card mt-3 bg-yellow-soft p-4 md:absolute md:-bottom-5 md:right-4 md:mt-0 md:max-w-[16rem]">
-            <p className="flex items-center gap-2 font-display text-xs font-black">
-              <span className="flex size-6 items-center justify-center rounded-lg bg-yellow text-foreground">
-                <Layers3 size={14} />
-              </span>
-              {saving ? "Saved to flashcards" : "Add to flashcards"}
-            </p>
-            <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
-              {saving
-                ? "The question and answer are now in your deck for spaced review."
-                : "Save any question to a deck to review later."}
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduced;
 }
 
-function ProgressSection() {
-  const bars: { label: string; pct: number; color: SoftColor }[] = [
-    { label: "Anatomy", pct: 82, color: "lavender" },
-    { label: "Physiology", pct: 69, color: "blue" },
-    { label: "Pathology", pct: 47, color: "mint" },
-  ];
+/**
+ * Student reviews as a looping carousel: the selected review sits in the
+ * centre with its neighbours peeking in either side, and it slides on to the
+ * next one by itself. Autoplay pauses while the pointer is over it, while it
+ * has keyboard focus, mid-drag, off screen, and for reduced-motion users.
+ *
+ * Embla only loops when the other slides can cover the viewport, so with three
+ * reviews every slide must stay wider than half of it (see the basis classes).
+ */
+function Reviews() {
+  const [viewportRef, api] = useEmblaCarousel({ loop: true, align: "center", duration: 34 });
+  const regionRef = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [inView, setInView] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
+  const playing = inView && !hovered && !focused && !dragging && !reducedMotion;
+
+  useEffect(() => {
+    if (!api) return;
+    const onSelect = () => setSelected(api.selectedScrollSnap());
+    const onPointerDown = () => setDragging(true);
+    const onPointerUp = () => setDragging(false);
+    onSelect();
+    api.on("select", onSelect).on("reInit", onSelect);
+    api.on("pointerDown", onPointerDown).on("pointerUp", onPointerUp);
+    return () => {
+      api.off("select", onSelect).off("reInit", onSelect);
+      api.off("pointerDown", onPointerDown).off("pointerUp", onPointerUp);
+    };
+  }, [api]);
+
+  useEffect(() => {
+    const el = regionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry?.isIntersecting ?? false),
+      {
+        threshold: 0.35,
+      },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Re-armed on every selection, so a manual move also restarts the countdown.
+  useEffect(() => {
+    if (!api || !playing) return;
+    const timer = window.setTimeout(() => api.scrollNext(), REVIEW_AUTOPLAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [api, playing, selected]);
+
+  const activeTone = REVIEW_TONES[REVIEWS[selected]?.tone ?? "pink"];
+
   return (
-    <section id="progress" className="app-container scroll-mt-24">
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        {/* Dashboard mock */}
-        <div className="clay-card order-2 bg-lavender-soft p-6 md:p-8 lg:order-1">
-          <div className="clay-card bg-card p-5 md:p-6">
-            <div className="flex items-center justify-between font-display text-base font-black">
-              <span>Your week</span>
-              <TrendingUp size={18} className="text-pink" />
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-yellow-soft p-4">
-                <p className="text-[10px] font-black uppercase text-muted-foreground">
-                  Sessions this week
-                </p>
-                <p className="font-display text-3xl font-black">8</p>
-              </div>
-              <div className="rounded-2xl bg-mint-soft p-4">
-                <p className="text-[10px] font-black uppercase text-muted-foreground">
-                  Cards due today
-                </p>
-                <p className="font-display text-3xl font-black">12</p>
-              </div>
-            </div>
-            <div className="mt-4 space-y-3">
-              {bars.map((b) => (
+    <section id="reviews" className="app-container scroll-mt-24">
+      <SectionHead
+        eyebrow="Reviews"
+        title={
+          <>
+            What students <span className="text-lavender">are saying.</span>
+          </>
+        }
+        body="Feedback from students studying with Jua."
+      />
+
+      <div
+        ref={regionRef}
+        className="mt-8 md:mt-10"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Student reviews"
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            api?.scrollPrev();
+          } else if (e.key === "ArrowRight") {
+            e.preventDefault();
+            api?.scrollNext();
+          }
+        }}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
+        onFocus={(e) => {
+          // Only keyboard focus pauses; a clicked arrow keeps focus after the
+          // mouse leaves and would otherwise stop the carousel for good.
+          if (e.target.matches(":focus-visible")) setFocused(true);
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+        }}
+      >
+        <div
+          ref={viewportRef}
+          className="overflow-hidden py-5 [mask-image:linear-gradient(90deg,transparent,#000_5%,#000_95%,transparent)]"
+        >
+          <div className="flex touch-pan-y touch-pinch-zoom" aria-live={playing ? "off" : "polite"}>
+            {REVIEWS.map((review, i) => {
+              const tone = REVIEW_TONES[review.tone];
+              const active = i === selected;
+              return (
                 <div
-                  key={b.label}
-                  className="flex items-center gap-3 text-xs font-bold text-ink-soft"
+                  key={review.name}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${i + 1} of ${REVIEWS.length}: ${review.name}`}
+                  className="min-w-0 shrink-0 grow-0 basis-[80%] px-1.5 sm:basis-[72%] sm:px-2 md:basis-[62%] md:px-3 lg:basis-[56%]"
+                  onClick={() => {
+                    if (!active) api?.scrollTo(i);
+                  }}
                 >
-                  <span className="w-20 shrink-0">{b.label}</span>
-                  <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
-                    <span
-                      className={`block h-full rounded-full bg-${b.color}`}
-                      style={{ width: `${b.pct}%` }}
-                    />
-                  </span>
+                  <div
+                    className={`h-full transition-[opacity,transform] duration-500 ease-out ${
+                      active ? "scale-100 opacity-100" : "scale-[0.93] cursor-pointer opacity-45"
+                    }`}
+                  >
+                    <figure
+                      className={`clay-card relative flex h-full flex-col overflow-hidden p-6 sm:p-8 md:p-10 ${tone.card}`}
+                    >
+                      <Quote
+                        aria-hidden
+                        className={`pointer-events-none absolute -right-3 -top-3 size-28 opacity-30 md:size-36 ${tone.accent}`}
+                        fill="currentColor"
+                        strokeWidth={0}
+                      />
+                      <span className="relative inline-flex w-fit items-center gap-1.5 rounded-full bg-card px-3.5 py-1.5 text-xs font-black uppercase tracking-wider text-foreground">
+                        <review.icon
+                          aria-hidden
+                          size={14}
+                          strokeWidth={2.6}
+                          className={tone.accent}
+                        />
+                        {review.topic}
+                      </span>
+                      <blockquote className="relative mt-5 flex-1 font-display text-base font-bold leading-relaxed text-foreground sm:pr-10 sm:text-lg md:mt-6 md:pr-16 md:text-xl">
+                        “{review.quote}”
+                      </blockquote>
+                      <figcaption className="relative mt-6 flex items-center gap-3">
+                        <span
+                          aria-hidden
+                          className={`grid size-11 shrink-0 place-items-center rounded-2xl bg-card font-display text-lg font-black shadow-[inset_0_2px_1px_var(--card)] ${tone.accent}`}
+                        >
+                          {review.name.charAt(0)}
+                        </span>
+                        <span className="font-display text-base font-black">{review.name}</span>
+                      </figcaption>
+                    </figure>
+                  </div>
                 </div>
-              ))}
-            </div>
-            <div className="mt-4 rounded-2xl bg-pink-soft p-3.5 text-xs font-bold text-foreground">
-              🌱 Continue: Lower Limb, module 3
-            </div>
+              );
+            })}
           </div>
-          <p className="mt-4 text-center text-[11px] font-semibold text-muted-foreground">
-            Illustrative dashboard data shown.
-          </p>
         </div>
 
-        <div className="order-1 lg:order-2">
-          <span className="text-xs font-black uppercase tracking-wider text-pink">Progress</span>
-          <h2 className="mt-3 font-display text-3xl font-black leading-tight md:text-4xl">
-            Track your progress.
-            <br />
-            <span className="text-lavender">Pick up where you left off.</span>
-          </h2>
-          <p className="mt-4 max-w-md text-base leading-relaxed text-ink-soft md:text-lg">
-            See your XP, streak and badges, return to unfinished cases and exams, and check which
-            flashcards are due.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            {[
-              { icon: TrendingUp, label: "Continue learning" },
-              { icon: Flame, label: "XP and streaks" },
-              { icon: Target, label: "Cards due" },
-            ].map((chip) => (
-              <span
-                key={chip.label}
-                className="clay-card inline-flex items-center gap-1.5 rounded-full bg-card px-4 py-2 text-xs font-extrabold text-ink-soft"
-              >
-                <chip.icon size={14} className="text-pink" /> {chip.label}
-              </span>
-            ))}
+        <div className="mt-3 flex items-center justify-center gap-4">
+          <button
+            type="button"
+            className="clay-button grid size-11 place-items-center bg-card text-foreground"
+            aria-label="Previous review"
+            onClick={() => api?.scrollPrev()}
+          >
+            <ChevronLeft size={20} strokeWidth={2.5} />
+          </button>
+          <div className="flex items-center">
+            {REVIEWS.map((review, i) => {
+              const active = i === selected;
+              return (
+                <button
+                  key={review.name}
+                  type="button"
+                  className="group grid h-8 place-items-center px-1"
+                  aria-label={`Show review from ${review.name}`}
+                  aria-current={active ? "true" : undefined}
+                  onClick={() => api?.scrollTo(i)}
+                >
+                  <span
+                    className={`relative block h-2.5 overflow-hidden rounded-full transition-[width,background-color] duration-300 ${
+                      active
+                        ? "w-10 bg-foreground/10"
+                        : "w-2.5 bg-foreground/15 group-hover:bg-foreground/30"
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        // Remounted per review and per pause/resume, so the fill
+                        // always restarts in step with the autoplay timer.
+                        key={`${selected}-${playing}`}
+                        className={`absolute inset-y-0 left-0 rounded-full ${activeTone.fill} ${
+                          playing ? "review-dot-fill" : "w-full"
+                        }`}
+                        style={
+                          playing ? { animationDuration: `${REVIEW_AUTOPLAY_MS}ms` } : undefined
+                        }
+                      />
+                    )}
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <button
+            type="button"
+            className="clay-button grid size-11 place-items-center bg-card text-foreground"
+            aria-label="Next review"
+            onClick={() => api?.scrollNext()}
+          >
+            <ChevronRight size={20} strokeWidth={2.5} />
+          </button>
         </div>
       </div>
     </section>
@@ -752,11 +785,9 @@ export function LandingPage() {
       <LandingNav />
       <main className="space-y-20 pb-8 md:space-y-28">
         <Hero />
-        <PillarStrip />
         <Features />
         <LearningLoop />
-        <ExamSection />
-        <ProgressSection />
+        <Reviews />
         <FinalCta />
       </main>
       <Footer />
