@@ -26,6 +26,7 @@ import { InlineError } from "@/components/errors/inline-error";
 import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
 import { handleError, notify } from "@/lib/notify";
+import { startVisibleInterval } from "@/lib/visible-interval";
 
 export const Route = createFileRoute("/usmle/$coachId")({
   head: () => ({
@@ -361,8 +362,7 @@ function StudentThread({ coachId, coachName }: { coachId: string; coachName: str
   }, [coachId]);
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 5000);
-    return () => window.clearInterval(timer);
+    return startVisibleInterval(load, 5000);
   }, [load]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

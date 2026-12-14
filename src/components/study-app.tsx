@@ -31,6 +31,7 @@ import { useStaffAccess } from "@/features/auth/use-staff-access";
 import { CoachStatusNotice } from "@/features/usmle/components/coach-status-notice";
 import { HomeDashboard } from "@/features/home/home-dashboard";
 import { handleError, reportBackgroundError } from "@/lib/notify";
+import { startVisibleInterval } from "@/lib/visible-interval";
 import type { GamificationSummary } from "@/features/gamification/reward";
 import { onReward } from "@/features/gamification/announce";
 import { setMyTimezone } from "@/features/gamification/gamification.functions";
@@ -133,11 +134,12 @@ export function StudyApp({
       void refresh();
     };
     window.addEventListener("focus", onFocus);
-    const timer = window.setInterval(onFocus, 30000);
+    // The focus listener already refreshes when the user comes back.
+    const stopTimer = startVisibleInterval(onFocus, 30000, { catchUpOnVisible: false });
     const stopRewards = onReward(onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
-      window.clearInterval(timer);
+      stopTimer();
       stopRewards();
     };
   }, [refresh]);

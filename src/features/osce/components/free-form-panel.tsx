@@ -1,6 +1,7 @@
 import { LoaderCircle, RotateCcw, Send, SquarePen } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Textarea } from "@/components/ui/textarea";
+import { isImeComposing } from "@/lib/ime";
 
 const MAX_INPUT_LENGTH = 1200;
 
@@ -67,6 +68,7 @@ export function FreeFormPanel({
           rows={3}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
+            if (isImeComposing(event)) return;
             if (event.key === "Enter" && !event.shiftKey) {
               event.preventDefault();
               if (!pending && value.trim()) onSubmit();

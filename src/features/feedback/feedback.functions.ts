@@ -20,6 +20,11 @@ export const submitFeedback = createServerFn({ method: "POST" })
   .middleware([optionalAuth])
   .validator((input: unknown) => feedbackSchema.parse(input))
   .handler(async ({ data, context }) => {
+    const { enforceRateLimit } = await import("@/server/auth/rate-limit.server");
+    const { requestIpBucket } = await import("@/server/auth/request-ip.server");
+    const ip = await requestIpBucket();
+    await enforceRateLimit("feedback", context.userId ? { ip, user: context.userId } : { ip });
+
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await (supabaseAdmin as any)
       .from("feedback")

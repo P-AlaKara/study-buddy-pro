@@ -242,6 +242,11 @@ export const createExamFromUploads = createServerFn({ method: "POST" })
     }
     const { units, sourceDocuments, warnings } = parseUploadedContent(raw);
 
+    // Counted only once the upload is valid, and after the idempotency check, so
+    // a double-submit or a rejected file doesn't use up the student's quota.
+    const { enforceRateLimit } = await import("@/server/auth/rate-limit.server");
+    await enforceRateLimit("examGenerate", { user: context.userId });
+
     const title =
       sourceDocuments.length > 1
         ? `${baseName(sourceDocuments[0]!.name)} + ${sourceDocuments.length - 1} more`
@@ -328,6 +333,9 @@ export const retryExam = createServerFn({ method: "POST" })
         "conflict",
       );
     }
+    // A retry reruns the paid generation steps, so it shares the new-exam quota.
+    const { enforceRateLimit } = await import("@/server/auth/rate-limit.server");
+    await enforceRateLimit("examGenerate", { user: context.userId });
     const { count } = await db
       .from("exam_objectives")
       .select("id", { count: "exact", head: true })
@@ -839,12 +847,27 @@ export const gradeWrittenAnswer = createServerFn({ method: "POST" })
 
       const { data: answer } = await db
         .from("exam_answers")
-        .select("response_text")
+        .select("response_text,ai_verdict,ai_feedback,is_correct")
         .eq("attempt_id", attempt.id)
         .eq("question_id", data.questionId)
         .maybeSingle();
       if (!answer?.response_text?.trim())
         throw new AppError("There’s no written answer to grade.", "validation");
+
+      // Answers are locked once the exam is submitted, so a saved verdict is
+      // final: return it instead of paying for the same grading again.
+      if (answer.ai_verdict) {
+        const understood = answer.is_correct === true;
+        return {
+          verdict: answer.ai_verdict,
+          feedback: answer.ai_feedback ?? "",
+          sufficientUnderstanding: understood,
+          isCorrect: understood,
+        };
+      }
+
+      const { enforceRateLimit } = await import("@/server/auth/rate-limit.server");
+      await enforceRateLimit("examGrade", { user: context.userId });
 
       const { generateOpenAIJson } = await import("@/lib/openai.server");
       const { buildGradingPrompt, writtenGradeSchema, EXAM_SYSTEM_PROMPT } =

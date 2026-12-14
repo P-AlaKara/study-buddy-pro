@@ -36,6 +36,7 @@ import { InlineError } from "@/components/errors/inline-error";
 import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
 import { handleError } from "@/lib/notify";
+import { startVisibleInterval } from "@/lib/visible-interval";
 
 export const Route = createFileRoute("/usmle/")({
   head: () => ({
@@ -208,11 +209,12 @@ function StudentDiscovery() {
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <SectionTitle icon="🧑‍🏫" title="Browse coaches" />
-          <label className="flex items-center gap-2 rounded-full bg-card px-4 py-2 soft-inset">
-            <Search className="h-4 w-4 text-muted-foreground" />
+          <label className="flex items-center gap-2 rounded-full bg-card px-4 py-2 soft-inset focus-within:ring-2 focus-within:ring-primary">
+            <Search className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search coaches"
               placeholder="Name or expertise…"
               className="min-w-0 bg-transparent text-sm font-bold outline-none"
             />
@@ -693,8 +695,7 @@ function CoachThread({ studentId, studentName }: { studentId: string; studentNam
   }, [studentId]);
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 5000);
-    return () => window.clearInterval(timer);
+    return startVisibleInterval(load, 5000);
   }, [load]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });

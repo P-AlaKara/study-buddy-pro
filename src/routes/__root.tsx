@@ -10,6 +10,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import nunitoLatin from "../assets/fonts/nunito-latin.woff2?url";
+import nunitoSansLatin from "../assets/fonts/nunito-sans-latin.woff2?url";
 import { FeedbackWidget } from "../components/feedback-widget";
 import { AppToaster } from "@/components/app-toaster";
 import { AppErrorBoundary, RootErrorFallback } from "@/components/errors/error-boundary";
@@ -113,11 +115,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon-32.png", type: "image/png", sizes: "32x32" },
       { rel: "icon", href: "/favicon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      // Fonts are self-hosted (src/assets/fonts/fonts.css). Body text and
+      // headings use the latin files on every page, so fetch them early.
       {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap",
+        rel: "preload",
+        href: nunitoSansLatin,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+      {
+        rel: "preload",
+        href: nunitoLatin,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
       },
     ],
   }),

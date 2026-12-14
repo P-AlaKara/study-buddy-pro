@@ -3,9 +3,19 @@ import "./lib/error-capture";
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { logError } from "./lib/errors/log";
+import {
+  CSP_REPORT_PATH,
+  createCspNonce,
+  withSecurityHeaders,
+} from "./server/http/security-headers";
+import { handleCspReport } from "./server/http/csp-report";
 
 type ServerEntry = {
-  fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
+  // `context` becomes the request context: src/router.tsx reads the nonce from it.
+  fetch: (
+    request: Request,
+    opts?: { context?: { nonce?: string } },
+  ) => Promise<Response> | Response;
 };
 
 let serverEntryPromise: Promise<ServerEntry> | undefined;
@@ -48,18 +58,27 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+async function respond(request: Request, nonce: string): Promise<Response> {
+  if (new URL(request.url).pathname === CSP_REPORT_PATH) return handleCspReport(request);
+  try {
+    const handler = await getServerEntry();
+    const response = await handler.fetch(request, { context: { nonce } });
+    return await normalizeCatastrophicSsrResponse(response);
+  } catch (error) {
+    const correlationId = logError({ scope: "Server entry", error });
+    return new Response(renderErrorPage(correlationId), {
+      status: 500,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  }
+}
+
 export default {
-  async fetch(request: Request, env: unknown, ctx: unknown) {
-    try {
-      const handler = await getServerEntry();
-      const response = await handler.fetch(request, env, ctx);
-      return await normalizeCatastrophicSsrResponse(response);
-    } catch (error) {
-      const correlationId = logError({ scope: "Server entry", error });
-      return new Response(renderErrorPage(correlationId), {
-        status: 500,
-        headers: { "content-type": "text/html; charset=utf-8" },
-      });
-    }
+  async fetch(request: Request) {
+    // One nonce per response: TanStack puts it on its inline scripts and the
+    // Content-Security-Policy header allows exactly those.
+    const nonce = createCspNonce();
+    const response = await respond(request, nonce);
+    return withSecurityHeaders(response, { nonce, requestUrl: request.url });
   },
 };

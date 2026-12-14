@@ -181,7 +181,7 @@ export function CoachAdminScreen({
             </Button>
           ))}
         </div>
-        <label className="flex h-11 w-full items-center gap-2 rounded-full bg-muted px-4 soft-inset md:max-w-xs">
+        <label className="flex h-11 w-full items-center gap-2 rounded-full bg-muted px-4 soft-inset focus-within:ring-2 focus-within:ring-primary md:max-w-xs">
           <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="sr-only">Search coaches</span>
           <input

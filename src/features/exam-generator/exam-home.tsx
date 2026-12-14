@@ -10,6 +10,7 @@ import { deleteExam, listExams } from "./exam-generator.functions";
 import type { ExamListItem } from "./types";
 import { userMessage } from "@/lib/errors/classify";
 import { handleError } from "@/lib/notify";
+import { startVisibleInterval } from "@/lib/visible-interval";
 
 export function ExamHome() {
   const navigate = useNavigate();
@@ -34,8 +35,7 @@ export function ExamHome() {
   // Keep the library fresh while an exam is still generating.
   useEffect(() => {
     if (!exams.some((e) => e.status === "generating")) return;
-    const timer = window.setInterval(() => void load(), 5000);
-    return () => window.clearInterval(timer);
+    return startVisibleInterval(() => void load(), 5000);
   }, [exams, load]);
 
   const openExam = (exam: ExamListItem) => {

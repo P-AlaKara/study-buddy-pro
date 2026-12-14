@@ -35,3 +35,6 @@ supabase/.temp/
 
 # Histology Lab derivatives: built locally, served from the Supabase "histology" bucket
 .histology-media/
+
+# Local security/modernization audit notes (private until fixes ship)
+REVIEW.md

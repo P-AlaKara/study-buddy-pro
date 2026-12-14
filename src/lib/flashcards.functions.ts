@@ -90,6 +90,17 @@ export const saveDeck = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = await adminDb();
     if (data.save) {
+      // A saved deck counts as access in the review queue, so only decks the
+      // user can already see (official, or their own) may be saved.
+      const { data: deck, error } = await db
+        .from("flashcard_decks")
+        .select("id,is_official,owner_student_id")
+        .eq("id", data.deckId)
+        .maybeSingle();
+      if (error) throw dbError(error, "We couldn't save this deck.");
+      if (!deck || !(deck.is_official || deck.owner_student_id === context.profileId)) {
+        throw new AppError("Deck not found.", "not_found");
+      }
       await db.from("saved_decks").insert({ student_id: context.profileId, deck_id: data.deckId });
     } else {
       await db

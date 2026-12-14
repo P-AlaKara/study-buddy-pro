@@ -178,7 +178,12 @@ export const searchLibrary = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ term: z.string().trim().min(2).max(100) }).parse(d))
   .handler(async ({ data, context }): Promise<SearchResult> => {
     const db = await adminDb();
-    const term = `%${data.term.toLowerCase()}%`;
+    // The term goes into a PostgREST filter string, where , . : ( ) " \ are
+    // syntax and % _ * are wildcards. Anything but letters, digits, spaces,
+    // hyphens and apostrophes becomes "_" (match any one character), so the
+    // term can't add filter clauses and "ACE/ARB" still finds "ACE/ARB".
+    const safeTerm = data.term.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu, "_");
+    const term = `%${safeTerm}%`;
     const [cases, decks] = await Promise.all([
       // Published Case Challenge cases (by title and specialty; never the diagnosis).
       db

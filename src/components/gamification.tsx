@@ -25,6 +25,7 @@ import { InlineError } from "@/components/errors/inline-error";
 import { userMessage } from "@/lib/errors/classify";
 import { logProblem } from "@/lib/log-problem";
 import { handleError, reportBackgroundError } from "@/lib/notify";
+import { startVisibleInterval } from "@/lib/visible-interval";
 import { levelProgress, type LevelProgress } from "@/features/gamification/reward";
 
 type Achievement = {
@@ -132,8 +133,7 @@ export function CelebrationLayer({ student }: { student?: ActingStudent | undefi
       first = false;
     };
     void check();
-    const timer = setInterval(check, 12000);
-    return () => clearInterval(timer);
+    return startVisibleInterval(() => void check(), 12000);
   }, [student?.id]);
   const close = () => {
     setLevelUp(null);

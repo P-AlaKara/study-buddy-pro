@@ -1,17 +1,19 @@
-// Server-only rate limiting for the public auth endpoints, backed by the
-// auth_rate_limit_hit() database function (fixed windows, atomic counters).
+// Server-only rate limiting, backed by the auth_rate_limit_hit() database
+// function (fixed windows, atomic counters). Used by the public auth endpoints
+// and by features that cost money per call (AI generation and grading).
 //
-// Each action has rules per client network (see request-ip.server.ts) and/or
-// per email address. Per-IP limits are generous because campuses and mobile
-// carriers put many people behind one address; per-email limits are what stop
-// password guessing and inbox flooding. Bucket keys carry an HMAC of the IP or
-// email, never the raw value.
+// Each action has rules per client network (see request-ip.server.ts), per
+// email address and/or per signed-in account. Per-IP limits are generous
+// because campuses and mobile carriers put many people behind one address;
+// per-email limits are what stop password guessing and inbox flooding; per-user
+// limits cap what one account can spend. Bucket keys carry an HMAC of the IP,
+// email or user id, never the raw value.
 import { createHmac } from "node:crypto";
 
 import { AppError, dbError } from "@/lib/errors/app-error";
 import { getAuthConfig } from "./config.server";
 
-type Scope = "ip" | "email";
+type Scope = "ip" | "email" | "user";
 
 interface Rule {
   scope: Scope;
@@ -46,6 +48,22 @@ export const RATE_LIMITS = {
   // reported to the caller, so they can't reveal whether an account exists.
   verificationEmail: [{ scope: "email", limit: 5, windowSeconds: HOUR }],
   accountExistsEmail: [{ scope: "email", limit: 2, windowSeconds: DAY }],
+
+  // Exam Generator. One exam can be up to ~1M input tokens across many OpenAI
+  // calls, so new exams and retries share one budget per account.
+  examGenerate: [
+    { scope: "user", limit: 4, windowSeconds: HOUR },
+    { scope: "user", limit: 10, windowSeconds: DAY },
+  ],
+  // A graded answer is cached, so this only stops bursts (e.g. parallel calls
+  // for the same answer before the first verdict is saved).
+  examGrade: [{ scope: "user", limit: 60, windowSeconds: HOUR }],
+
+  // Feedback can be sent signed out, so cap it per network and per account.
+  feedback: [
+    { scope: "ip", limit: 30, windowSeconds: HOUR },
+    { scope: "user", limit: 10, windowSeconds: HOUR },
+  ],
 } as const satisfies Record<string, readonly Rule[]>;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
@@ -53,12 +71,17 @@ export type RateLimitAction = keyof typeof RATE_LIMITS;
 const MESSAGES: Partial<Record<RateLimitAction, string>> = {
   signIn: "Too many sign-in attempts. Wait 15 minutes and try again, or reset your password.",
   useAuthLink: "Too many attempts from this network. Wait 15 minutes and try again.",
+  examGenerate: "You’ve reached the limit for creating exams. Please try again in a few hours.",
+  examGrade: "You’ve graded a lot of answers in the last hour. Please try again later.",
+  feedback: "Thanks! We’ve received a lot of feedback from you. Please try again later.",
 };
 const DEFAULT_MESSAGE = "Too many requests. Wait a while and try again.";
 
 export interface RateLimitSubject {
   ip?: string;
   email?: string;
+  /** app_users.id of the signed-in account. */
+  user?: string;
 }
 
 /** HMAC so the table never holds a raw email or IP address. */

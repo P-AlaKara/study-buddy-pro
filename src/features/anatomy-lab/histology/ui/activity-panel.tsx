@@ -25,6 +25,7 @@ import type { Choice, CompareSide, MicroscopyActivityDef } from "../../pathways/
 import type { Response } from "../../pathways/engine/validate";
 import { derivativesOf, getSpecimen, VALIDATION_CONTEXT } from "../content";
 import { isResolved } from "./activity-overlay";
+import { isImeComposing } from "@/lib/ime";
 
 /**
  * Histology activity panel: instruction → interaction → validation → feedback →
@@ -293,6 +294,7 @@ function Controls(p: ActivityPanelProps & { locked: boolean; checked: boolean })
               spellCheck={false}
               onChange={(e) => respond(act, { kind: "text", text: e.target.value })}
               onKeyDown={(e) => {
+                if (isImeComposing(e)) return;
                 if (e.key === "Enter") {
                   e.preventDefault();
                   if (canCheck(def, a)) act({ type: "check" });

@@ -30,6 +30,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { isImeComposing } from "@/lib/ime";
 import { cn } from "@/lib/utils";
 
 /*
@@ -523,6 +524,7 @@ export function TagInput({
         placeholder={value.length ? "Add another…" : placeholder}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
+          if (isImeComposing(event)) return;
           if (event.key === "Enter" || event.key === ",") {
             event.preventDefault();
             commit();

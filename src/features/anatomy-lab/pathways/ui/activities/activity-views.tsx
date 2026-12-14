@@ -18,6 +18,7 @@ import type {
 import type { Response } from "../../engine/validate";
 import { displayName, matchesStructure } from "../../scene-config";
 import type { ModuleDef } from "../../schema";
+import { isImeComposing } from "@/lib/ime";
 
 /**
  * Response controls for each template. Every control works with keyboard and touch; nothing
@@ -259,6 +260,7 @@ export function Unlabel3dView({
         spellCheck={false}
         onChange={(e) => respond(act, { kind: "text", text: e.target.value })}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === "Enter") {
             e.preventDefault();
             onSubmit();

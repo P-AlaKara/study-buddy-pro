@@ -25,6 +25,7 @@
     "test:gamification": "bun scripts/test-gamification.ts",
     "test:coach-approval": "bun scripts/test-coach-approval.ts",
     "test:auth-links": "bun scripts/test-auth-links.ts",
+    "test:csp-reports": "bun scripts/test-csp-reports.ts",
     "test": "npm run validate:cases && npm run test:case-engine && npm run validate:osce && npm run test:osce-validator && npm run test:osce-engine && npm run test:osce-stations && npm run test:osce-library && npm run test:exams && npm run test:auth && npm run test:errors && npm run test:anatomy && npm run test:anatomy-pathways && npm run test:histology && npm run test:home",
     "lint": "eslint .",
     "format": "prettier --write ."
@@ -33,7 +34,7 @@
     "node": ">=22.12.0 <23.0.0"
   },
   "overrides": {
-    "rolldown": "1.2.1"
+    "rolldown": "1.4.0"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -79,7 +80,7 @@
     "input-otp": "^1.4.2",
     "jose": "^6.2.13",
     "lucide-react": "^0.575.0",
-    "openai": "^7.47.0",
+    "openai": "^7.74.0",
     "pdfjs-dist": "5.6.205",
     "react": "^19.2.0",
     "react-day-picker": "^9.14.0",
@@ -96,7 +97,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
-    "@eslint/js": "^9.32.0",
+    "@eslint/js": "^9.39.5",
     "@types/node": "^22.16.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
@@ -105,7 +106,7 @@
     "drizzle-kit": "0.x",
     "drizzle-orm": "0.x",
     "embedded-postgres": "17.11.0-beta.19",
-    "eslint": "^9.32.0",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-prettier": "^5.2.6",
     "eslint-plugin-react-hooks": "^5.2.0",
@@ -115,7 +116,7 @@
     "postgres": "^3.4.9",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5"
+    "typescript-eslint": "^8.75.0",
+    "vite": "8.4.2"
   }
 }
