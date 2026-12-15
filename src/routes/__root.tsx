@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import nunitoLatin from "../assets/fonts/nunito-latin.woff2?url";
 import nunitoSansLatin from "../assets/fonts/nunito-sans-latin.woff2?url";
 import { FeedbackWidget } from "../components/feedback-widget";
+import { IssueReportWidget } from "../components/issue-report-widget";
 import { AppToaster } from "@/components/app-toaster";
 import { AppErrorBoundary, RootErrorFallback } from "@/components/errors/error-boundary";
 import { AuthProvider } from "@/features/auth/auth-context";
@@ -177,6 +178,9 @@ function RootComponent() {
         <Outlet />
         <AppErrorBoundary scope="Feedback widget" fallback={() => null}>
           <FeedbackWidget />
+        </AppErrorBoundary>
+        <AppErrorBoundary scope="Issue report widget" fallback={() => null}>
+          <IssueReportWidget />
         </AppErrorBoundary>
       </AuthProvider>
       <AppToaster />

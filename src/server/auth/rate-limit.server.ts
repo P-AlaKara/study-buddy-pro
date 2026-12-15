@@ -64,6 +64,11 @@ export const RATE_LIMITS = {
     { scope: "ip", limit: 30, windowSeconds: HOUR },
     { scope: "user", limit: 10, windowSeconds: HOUR },
   ],
+  // Issue reports work the same way as feedback, with their own budget.
+  issueReport: [
+    { scope: "ip", limit: 30, windowSeconds: HOUR },
+    { scope: "user", limit: 10, windowSeconds: HOUR },
+  ],
 } as const satisfies Record<string, readonly Rule[]>;
 
 export type RateLimitAction = keyof typeof RATE_LIMITS;
@@ -74,6 +79,7 @@ const MESSAGES: Partial<Record<RateLimitAction, string>> = {
   examGenerate: "You’ve reached the limit for creating exams. Please try again in a few hours.",
   examGrade: "You’ve graded a lot of answers in the last hour. Please try again later.",
   feedback: "Thanks! We’ve received a lot of feedback from you. Please try again later.",
+  issueReport: "You’ve sent a lot of reports in the last hour. Please try again later.",
 };
 const DEFAULT_MESSAGE = "Too many requests. Wait a while and try again.";
 

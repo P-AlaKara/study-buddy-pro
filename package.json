@@ -26,6 +26,7 @@
     "test:coach-approval": "bun scripts/test-coach-approval.ts",
     "test:auth-links": "bun scripts/test-auth-links.ts",
     "test:csp-reports": "bun scripts/test-csp-reports.ts",
+    "test:issues": "bun scripts/test-issues.ts",
     "test": "npm run validate:cases && npm run test:case-engine && npm run validate:osce && npm run test:osce-validator && npm run test:osce-engine && npm run test:osce-stations && npm run test:osce-library && npm run test:exams && npm run test:auth && npm run test:errors && npm run test:anatomy && npm run test:anatomy-pathways && npm run test:histology && npm run test:home",
     "lint": "eslint .",
     "format": "prettier --write ."

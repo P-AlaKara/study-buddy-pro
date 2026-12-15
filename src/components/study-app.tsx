@@ -26,6 +26,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import type { CoachProfile } from "@/features/usmle/usmle.functions";
 import { CelebrationLayer, ProgressDashboard } from "@/components/gamification";
 import { FeedbackButton } from "@/components/feedback-widget";
+import { IssueReportButton } from "@/components/issue-report-widget";
 import { EXAM_GENERATOR_ENABLED } from "@/features/exam-generator/feature-flag";
 import { useStaffAccess } from "@/features/auth/use-staff-access";
 import { CoachStatusNotice } from "@/features/usmle/components/coach-status-notice";
@@ -107,7 +108,7 @@ export function StudyApp({
    * is hidden and the page draws its own app bar. Desktop keeps the header.
    */
   focused?: boolean;
-  /** Below `lg`, leave the feedback button out of the header (OSCE, flashcards). */
+  /** Below `lg`, leave the feedback and report buttons out of the header (OSCE, flashcards). */
   hideCompactFeedback?: boolean;
   children?: ReactNode;
 }) {
@@ -215,6 +216,7 @@ export function StudyApp({
               <Medal size={18} />
             </Link>
             <FeedbackButton className={hideCompactFeedback ? "max-lg:hidden" : ""} />
+            <IssueReportButton className={hideCompactFeedback ? "max-lg:hidden" : ""} />
             <div className="relative min-w-0">
               <Button
                 variant="secondary"
