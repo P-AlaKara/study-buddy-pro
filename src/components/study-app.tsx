@@ -215,7 +215,8 @@ export function StudyApp({
             >
               <Medal size={18} />
             </Link>
-            <FeedbackButton className={hideCompactFeedback ? "max-lg:hidden" : ""} />
+            {/* Feedback is collected from students only. */}
+            {!isCoach && <FeedbackButton className={hideCompactFeedback ? "max-lg:hidden" : ""} />}
             <IssueReportButton className={hideCompactFeedback ? "max-lg:hidden" : ""} />
             <div className="relative min-w-0">
               <Button

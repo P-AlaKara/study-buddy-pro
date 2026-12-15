@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouterState } from "@tanstack/react-router";
 import { Loader2, MessageSquarePlus, Send, Sparkles, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { useAuth } from "@/features/auth/auth-context";
 import { submitFeedback } from "@/features/feedback/feedback.functions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,10 @@ export function FeedbackWidget() {
   const onFocusedFlow = useRouterState({ select: (s) => isFocusedPath(s.location.pathname) });
   const onFocusedFlowRef = useRef(onFocusedFlow);
   onFocusedFlowRef.current = onFocusedFlow;
+  // Feedback is collected from students only: coaches never get the nudge.
+  const { isCoach } = useAuth();
+  const isCoachRef = useRef(isCoach);
+  isCoachRef.current = isCoach;
 
   // Gentle, one-time nudge after a few minutes of active use.
   useEffect(() => {
@@ -74,6 +79,7 @@ export function FeedbackWidget() {
     }
     const tick = () => {
       if (document.visibilityState !== "visible") return;
+      if (isCoachRef.current) return;
       if (onFocusedFlowRef.current && window.matchMedia(COMPACT_QUERY).matches) return;
       activeSeconds.current += 1;
       if (activeSeconds.current >= PROMPT_AFTER_SECONDS) {
@@ -153,7 +159,7 @@ export function FeedbackWidget() {
   return (
     <>
       {/* Timed, gentle nudge */}
-      {promptVisible && !open && (
+      {promptVisible && !open && !isCoach && (
         <div
           role="dialog"
           aria-label="Quick check-in"
