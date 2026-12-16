@@ -4,10 +4,16 @@
 export interface AuthConfig {
   jwtSecret: Uint8Array;
   cookieName: string;
-  /** Session lifetime in seconds. */
+  /** Session lifetime in seconds, counted from the last renewal. */
   sessionTtlSeconds: number;
-  /** Re-issue the cookie when fewer than this many seconds remain. */
-  renewThresholdSeconds: number;
+  /**
+   * Sliding renewal: once the session cookie is this old, the next signed-in
+   * request pushes the session's expiry out to a full TTL and re-issues the
+   * cookie. Active users stay signed in; a session lapses only after a full
+   * TTL with no visits. Renewing at most this often keeps it to roughly one
+   * database write per user per day.
+   */
+  renewAfterSeconds: number;
   secureCookies: boolean;
 }
 
@@ -31,7 +37,7 @@ export function getAuthConfig(): AuthConfig {
     jwtSecret: new TextEncoder().encode(secret),
     cookieName: process.env["AUTH_SESSION_COOKIE"] || "jua_session",
     sessionTtlSeconds,
-    renewThresholdSeconds: 7 * 86400,
+    renewAfterSeconds: Math.min(86400, Math.floor(sessionTtlSeconds / 2)),
     secureCookies: process.env["NODE_ENV"] === "production",
   };
   return cached;

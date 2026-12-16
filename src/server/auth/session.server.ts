@@ -90,7 +90,40 @@ export async function loadSession(): Promise<ActiveSession | null> {
     sessionId: claims.sessionId,
     role: claims.role,
   };
+  const { renewAfterSeconds } = getAuthConfig();
+  if (Date.now() / 1000 - claims.issuedAt >= renewAfterSeconds) {
+    await renewSession(client, session);
+  }
   return session;
+}
+
+/**
+ * Sliding renewal: push the session row's expiry out to a full TTL, then
+ * re-issue the cookie. Best effort: a failure never fails the request. The
+ * decision is made from the cookie's own age, so if the cookie can't be
+ * re-sent this time, the next request simply tries again. A session revoked
+ * since it was loaded is left alone and gets no new cookie.
+ */
+async function renewSession(
+  client: Awaited<ReturnType<typeof db>>,
+  session: ActiveSession,
+): Promise<void> {
+  try {
+    const { sessionTtlSeconds } = getAuthConfig();
+    const expiresAt = new Date(Date.now() + sessionTtlSeconds * 1000).toISOString();
+    const { data, error } = await client
+      .from("auth_sessions")
+      .update({ expires_at: expiresAt })
+      .eq("id", session.sessionId)
+      .is("revoked_at", null)
+      .select("id");
+    if (error) throw error;
+    if (!Array.isArray(data) || data.length === 0) return;
+    await writeSessionCookie(session);
+  } catch (error) {
+    const { logError } = await import("@/lib/errors/log");
+    logError({ scope: "Auth: session renewal", error, level: "warn" });
+  }
 }
 
 /** Revoke the current session (if any) and clear the cookie. */

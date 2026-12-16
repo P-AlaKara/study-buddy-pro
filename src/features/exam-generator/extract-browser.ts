@@ -47,9 +47,11 @@ async function extractPdf(
 ): Promise<ExtractedUnit[]> {
   const pdfjs = await loadPdfjs();
   throwIfAborted(signal);
+  // pdfjs 6 has no eval-based code paths left (the old isEvalSupported option
+  // is gone), and we only read text: fonts are never loaded into the page and
+  // the separate renderer worker is never set up (no rendererSrc).
   const task = pdfjs.getDocument({
     data: bytes,
-    isEvalSupported: false,
     disableFontFace: true,
     verbosity: pdfjs.VerbosityLevel.ERRORS,
   });

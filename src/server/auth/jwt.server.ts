@@ -32,7 +32,12 @@ export async function signSessionToken(claims: SessionClaims): Promise<string> {
     .sign(jwtSecret);
 }
 
-export async function verifySessionToken(token: string): Promise<SessionClaims | null> {
+export interface VerifiedSessionClaims extends SessionClaims {
+  /** When the token was signed (Unix seconds); drives sliding renewal. */
+  issuedAt: number;
+}
+
+export async function verifySessionToken(token: string): Promise<VerifiedSessionClaims | null> {
   const { jwtSecret } = getAuthConfig();
   try {
     const { payload } = await jwtVerify(token, jwtSecret, {
@@ -53,6 +58,8 @@ export async function verifySessionToken(token: string): Promise<SessionClaims |
       sessionId: payload["sid"] as string,
       profileId: payload["pid"] as string,
       role,
+      // Every token we sign has iat; a token without one counts as old and renews.
+      issuedAt: typeof payload.iat === "number" ? payload.iat : 0,
     };
   } catch {
     return null;
