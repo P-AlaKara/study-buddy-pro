@@ -31,6 +31,14 @@ import {
 } from "./extract-text";
 import { buildUploadedContent } from "./upload-content";
 import { userMessage } from "@/lib/errors/classify";
+import { QuestionMixPicker } from "./question-mix-picker";
+import {
+  DEFAULT_MIX_DRAFT,
+  QUESTION_TYPE_LABELS,
+  draftToMix,
+  validateQuestionMix,
+  type QuestionMixDraft,
+} from "./question-mix";
 
 const ACCEPT =
   ".pdf,.pptx,.ppt,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -78,6 +86,12 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
     fromWeakAreas ? "specific" : "general",
   );
   const [focusAreas, setFocusAreas] = useState(prefilledFocus);
+
+  // Question types and counts. The default (all on, all General) is the
+  // original behaviour: the system decides how many questions to write.
+  const [mixDraft, setMixDraft] = useState<QuestionMixDraft>(DEFAULT_MIX_DRAFT);
+  const questionMix = draftToMix(mixDraft);
+  const mixIssues = validateQuestionMix(questionMix);
 
   const updateEntry = (id: string, patch: Partial<Entry>) =>
     setEntries((cur) => cur.map((e) => (e.id === id ? { ...e, ...patch } : e)));
@@ -156,7 +170,8 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
     !busy &&
     !reading &&
     entries.some((e) => e.status === "ready") &&
-    (focusMode === "general" || focusAreas.trim().length >= 3);
+    (focusMode === "general" || focusAreas.trim().length >= 3) &&
+    mixIssues.length === 0;
 
   const build = async () => {
     if (entries.length === 0) {
@@ -174,6 +189,15 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
     const focus = focusMode === "specific" ? focusAreas.trim() : "";
     if (focusMode === "specific" && focus.length < 3) {
       setError("Tell us which areas to focus on, or switch to a general exam.");
+      return;
+    }
+    const mixIssue = mixIssues[0];
+    if (mixIssue) {
+      setError(
+        mixIssue.type
+          ? `Enter a whole number of 1 or more for ${QUESTION_TYPE_LABELS[mixIssue.type].plural}, or switch it to General.`
+          : mixIssue.message,
+      );
       return;
     }
     const skipped = entries.flatMap((e) =>
@@ -195,6 +219,7 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
       form.append("idempotencyKey", crypto.randomUUID());
       form.append("focusMode", focusMode);
       form.append("focusAreas", focus);
+      form.append("questionMix", JSON.stringify(questionMix));
       form.append("content", content, "content.json");
       const { examId } = await createExamFromUploads({ data: form });
       await navigate({ to: "/exams/$examId", params: { examId } });
@@ -349,6 +374,8 @@ export function UploadPanel({ initialFocus = null }: { initialFocus?: string | n
           </div>
         )}
       </section>
+
+      <QuestionMixPicker draft={mixDraft} onChange={setMixDraft} issues={mixIssues} />
 
       <p className="mt-6 flex items-start gap-1.5 text-xs text-muted-foreground lg:hidden">
         <Lock size={13} className="mt-px shrink-0" /> Your files are read on your device and never

@@ -11,6 +11,16 @@ import type {
   TopicPerformance,
 } from "./types";
 import type { CoverageMapOutput, GeneratedQuestion } from "./prompts";
+import {
+  QUESTION_TYPES,
+  enabledTypes,
+  exactCounts,
+  generalBudget,
+  generalTypes,
+  zeroCounts,
+  type QuestionMix,
+  type TypeCounts,
+} from "./question-mix";
 
 // ---------------------------------------------------------------------------
 // Records produced by the pipeline before persistence.
@@ -196,6 +206,385 @@ export function planGenerationBatches(
   });
   if (current.length) batches.push(current);
   return batches;
+}
+
+// ---------------------------------------------------------------------------
+// Student-chosen question types and counts (question-mix.ts). Only used when
+// the mix isn't the default; the default keeps the objective-driven plan above.
+//
+// Each objective gets a SlotSpec: `general` questions of whichever general
+// type fits (its usual target), plus exact numbers of the fixed-count types.
+// Exact counts are spread across objectives in proportion to their targets,
+// interleaving topics and types, so 10 MCQs don't all land on the first topic.
+// ---------------------------------------------------------------------------
+export interface SlotSpec {
+  general: number;
+  mcq: number;
+  short: number;
+  long: number;
+}
+export interface PlanItem extends SlotSpec {
+  objective: number;
+}
+
+const SLOT_KEYS = ["general", "mcq", "short", "long"] as const;
+
+export function slotDemand(spec: SlotSpec): number {
+  return spec.general + spec.mcq + spec.short + spec.long;
+}
+
+function emptySpec(): SlotSpec {
+  return { general: 0, mcq: 0, short: 0, long: 0 };
+}
+
+/**
+ * Tie-break order: the first objective of every topic, then the second of
+ * every topic, and so on, so ties spread across topics instead of filling the
+ * first topic before the next.
+ */
+export function spreadRank(objectives: { topic: string }[]): number[] {
+  const topicOrder = new Map<string, number>();
+  const seen = new Map<string, number>();
+  const keyed = objectives.map((o, i) => {
+    const key = normalizeStem(o.topic) || o.topic;
+    if (!topicOrder.has(key)) topicOrder.set(key, topicOrder.size);
+    const within = seen.get(key) ?? 0;
+    seen.set(key, within + 1);
+    return { i, within, topic: topicOrder.get(key)! };
+  });
+  keyed.sort((a, b) => a.within - b.within || a.topic - b.topic);
+  const rank = new Array<number>(objectives.length);
+  keyed.forEach((k, r) => {
+    rank[k.i] = r;
+  });
+  return rank;
+}
+
+/**
+ * The objective that most deserves the next question (Sainte-Laguë: highest
+ * weight / (2·load + 1), ties by spread rank). Compared as integer cross
+ * products so there is no floating-point drift. -1 when none is allowed.
+ */
+function pickObjective(
+  weights: number[],
+  load: number[],
+  rank: number[],
+  allowed?: (i: number) => boolean,
+): number {
+  let best = -1;
+  for (let i = 0; i < weights.length; i += 1) {
+    if (allowed && !allowed(i)) continue;
+    if (best === -1) {
+      best = i;
+      continue;
+    }
+    const lhs = weights[i]! * (2 * load[best]! + 1);
+    const rhs = weights[best]! * (2 * load[i]! + 1);
+    if (lhs > rhs || (lhs === rhs && rank[i]! < rank[best]!)) best = i;
+  }
+  return best;
+}
+
+/** One entry per question, types in proportion and interleaved (4 mcq + 2 short → m s m m s m). */
+export function interleaveTypes(counts: TypeCounts): QuestionType[] {
+  const total = counts.mcq + counts.short + counts.long;
+  const given = zeroCounts();
+  const out: QuestionType[] = [];
+  for (let k = 0; k < total; k += 1) {
+    let best: QuestionType | null = null;
+    let bestScore = Number.NEGATIVE_INFINITY;
+    for (const t of QUESTION_TYPES) {
+      if (given[t] >= counts[t]) continue;
+      // How far behind its share this type is, scaled by `total` to stay integral.
+      const score = counts[t] * (k + 1) - given[t] * total;
+      if (score > bestScore) {
+        best = t;
+        bestScore = score;
+      }
+    }
+    if (!best) break;
+    out.push(best);
+    given[best] += 1;
+  }
+  return out;
+}
+
+/** Largest-remainder split of `total` across `weights`; ties go to the lower `rank`. */
+export function apportion(weights: number[], total: number, rank?: number[]): number[] {
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (sum <= 0 || total <= 0) return weights.map(() => 0);
+  const out = weights.map((w) => Math.floor((w * total) / sum));
+  let left = total - out.reduce((a, b) => a + b, 0);
+  const order = weights
+    .map((w, i) => ({ i, remainder: (w * total) % sum }))
+    .sort((a, b) => b.remainder - a.remainder || (rank ? rank[a.i]! - rank[b.i]! : 0) || a.i - b.i);
+  for (const { i } of order) {
+    if (left <= 0) break;
+    out[i]! += 1;
+    left -= 1;
+  }
+  return out;
+}
+
+/**
+ * What to write for each objective under a custom mix. General types cover each
+ * objective at its usual target (scaled down only if exact counts leave less
+ * room than that under the cap); exact counts are spread across objectives.
+ */
+export function planObjectiveSlots(objectives: ObjectiveRecord[], mix: QuestionMix): SlotSpec[] {
+  const plan = objectives.map(emptySpec);
+  if (objectives.length === 0) return plan;
+  const weights = objectives.map((o) => Math.max(1, o.targetQuestions));
+  const rank = spreadRank(objectives);
+
+  if (generalTypes(mix).length > 0) {
+    const targets = objectives.map((o) => o.targetQuestions);
+    const budget = generalBudget(mix);
+    const sum = targets.reduce((a, b) => a + b, 0);
+    const general = budget != null && sum > budget ? apportion(weights, budget, rank) : targets;
+    general.forEach((g, i) => {
+      plan[i]!.general = g;
+    });
+  }
+
+  const load = objectives.map(() => 0);
+  for (const t of interleaveTypes(exactCounts(mix))) {
+    const o = pickObjective(weights, load, rank);
+    load[o]! += 1;
+    plan[o]![t] += 1;
+  }
+  return plan;
+}
+
+/**
+ * Pack plan items into generation batches with the same bounds as
+ * planGenerationBatches (≤ maxObjectives items, ≤ maxTargets questions). An
+ * objective asked for more than maxTargets questions is split across batches.
+ */
+export function packPlanItems(
+  items: PlanItem[],
+  opts: { maxObjectives?: number; maxTargets?: number } = {},
+): PlanItem[][] {
+  const maxObjectives = opts.maxObjectives ?? 6;
+  const maxTargets = opts.maxTargets ?? 12;
+  const pieces: PlanItem[] = [];
+  for (const item of items) {
+    const left: SlotSpec = {
+      general: item.general,
+      mcq: item.mcq,
+      short: item.short,
+      long: item.long,
+    };
+    while (slotDemand(left) > 0) {
+      const piece: PlanItem = { objective: item.objective, ...emptySpec() };
+      let room = maxTargets;
+      for (const key of SLOT_KEYS) {
+        const take = Math.min(left[key], room);
+        piece[key] = take;
+        left[key] -= take;
+        room -= take;
+      }
+      pieces.push(piece);
+    }
+  }
+  const batches: PlanItem[][] = [];
+  let current: PlanItem[] = [];
+  let sum = 0;
+  for (const piece of pieces) {
+    const demand = slotDemand(piece);
+    if (current.length > 0 && (current.length >= maxObjectives || sum + demand > maxTargets)) {
+      batches.push(current);
+      current = [];
+      sum = 0;
+    }
+    current.push(piece);
+    sum += demand;
+  }
+  if (current.length) batches.push(current);
+  return batches;
+}
+
+/** Generation batches for a whole custom plan (objectives with nothing to write are skipped). */
+export function planCustomBatches(plan: SlotSpec[]): PlanItem[][] {
+  return packPlanItems(
+    plan.map((spec, objective) => ({ objective, ...spec })).filter((i) => slotDemand(i) > 0),
+  );
+}
+
+/** Questions of each type in a list. */
+export function countByType(questions: { type: QuestionType }[]): TypeCounts {
+  const out = zeroCounts();
+  for (const q of questions) out[q.type] += 1;
+  return out;
+}
+
+/** How many more of each exact type are still needed. */
+export function exactShortfall(mix: QuestionMix, have: TypeCounts): TypeCounts {
+  const want = exactCounts(mix);
+  const out = zeroCounts();
+  for (const t of QUESTION_TYPES) out[t] = Math.max(0, want[t] - have[t]);
+  return out;
+}
+
+/** General questions still allowed under the cap; null = no limit. */
+export function generalRemaining(mix: QuestionMix, have: TypeCounts): number | null {
+  const budget = generalBudget(mix);
+  if (budget == null) return null;
+  const used = generalTypes(mix).reduce((n, t) => n + have[t], 0);
+  return Math.max(0, budget - used);
+}
+
+/**
+ * Enforce a custom mix on one batch of new (already de-duplicated) questions:
+ * drop types the student turned off, keep each exact type within what this
+ * batch asked for and what the exam still needs (questions written for the
+ * objective that asked for them first), and keep general types within the cap.
+ * Order is preserved.
+ */
+export function applyMixToBatch(
+  records: QuestionRecord[],
+  items: PlanItem[],
+  mix: QuestionMix,
+  existing: TypeCounts,
+): QuestionRecord[] {
+  const allowed = new Set(enabledTypes(mix));
+  const general = new Set(generalTypes(mix));
+  const need = exactShortfall(mix, existing);
+  let generalLeft = generalRemaining(mix, existing) ?? Number.POSITIVE_INFINITY;
+
+  const limit = zeroCounts();
+  const perObjective = new Map<number, TypeCounts>();
+  for (const item of items) {
+    const q = perObjective.get(item.objective) ?? zeroCounts();
+    for (const t of QUESTION_TYPES) {
+      limit[t] += item[t];
+      q[t] += item[t];
+    }
+    perObjective.set(item.objective, q);
+  }
+  for (const t of QUESTION_TYPES) limit[t] = Math.min(limit[t], need[t]);
+
+  const keep = records.map(() => false);
+  const kept = zeroCounts();
+  records.forEach((r, i) => {
+    if (!allowed.has(r.type)) return;
+    if (general.has(r.type)) {
+      if (generalLeft > 0) {
+        keep[i] = true;
+        generalLeft -= 1;
+      }
+      return;
+    }
+    const quota = r.objectiveIndex != null ? perObjective.get(r.objectiveIndex) : undefined;
+    if (quota && quota[r.type] > 0 && kept[r.type] < limit[r.type]) {
+      keep[i] = true;
+      quota[r.type] -= 1;
+      kept[r.type] += 1;
+    }
+  });
+  records.forEach((r, i) => {
+    if (keep[i] || !allowed.has(r.type) || general.has(r.type)) return;
+    if (kept[r.type] < limit[r.type]) {
+      keep[i] = true;
+      kept[r.type] += 1;
+    }
+  });
+  return records.filter((_, i) => keep[i]);
+}
+
+/**
+ * Gap-fill for a custom mix: objectives that were meant to get questions but
+ * have none, asked again for their plan (exact parts limited to what the exam
+ * still needs, general parts to the cap). Returns one batch, or [] when there
+ * is nothing worth asking for.
+ */
+export function planGapFillItems(
+  plan: SlotSpec[],
+  countsByObjective: number[],
+  shortfall: TypeCounts,
+  generalLeft: number | null,
+  opts: { maxObjectives?: number; maxTargets?: number } = {},
+): PlanItem[] {
+  const maxObjectives = opts.maxObjectives ?? 6;
+  const need = { ...shortfall };
+  let gen = generalLeft ?? Number.POSITIVE_INFINITY;
+  const items: PlanItem[] = [];
+  for (let i = 0; i < plan.length && items.length < maxObjectives; i += 1) {
+    const spec = plan[i]!;
+    if (slotDemand(spec) === 0 || (countsByObjective[i] ?? 0) > 0) continue;
+    const item: PlanItem = {
+      objective: i,
+      general: Math.min(spec.general, gen),
+      mcq: Math.min(spec.mcq, need.mcq),
+      short: Math.min(spec.short, need.short),
+      long: Math.min(spec.long, need.long),
+    };
+    if (slotDemand(item) === 0) continue;
+    gen -= item.general;
+    for (const t of QUESTION_TYPES) need[t] -= item[t];
+    items.push(item);
+  }
+  return packPlanItems(items, opts)[0] ?? [];
+}
+
+/**
+ * Top-up for exact counts the exam is still short of (usually because the
+ * de-duplicator dropped near-repeats). Picks the objectives with the fewest
+ * questions so far relative to their weight; `load` should include what
+ * earlier top-ups already asked of each objective, so one that keeps coming
+ * back empty is asked less and less.
+ */
+export function planTopUpItems(
+  weights: number[],
+  rank: number[],
+  load: number[],
+  shortfall: TypeCounts,
+  opts: { maxObjectives?: number; maxTargets?: number } = {},
+): PlanItem[] {
+  const maxObjectives = opts.maxObjectives ?? 6;
+  const maxTargets = opts.maxTargets ?? 12;
+  const local = load.slice();
+  const chosen = new Map<number, PlanItem>();
+  for (const t of interleaveTypes(shortfall).slice(0, maxTargets)) {
+    const o = pickObjective(
+      weights,
+      local,
+      rank,
+      chosen.size >= maxObjectives ? (i) => chosen.has(i) : undefined,
+    );
+    if (o < 0) break;
+    local[o]! += 1;
+    const item = chosen.get(o) ?? { objective: o, ...emptySpec() };
+    item[t] += 1;
+    chosen.set(o, item);
+  }
+  return [...chosen.values()].sort((a, b) => a.objective - b.objective);
+}
+
+/** How many top-up rounds an exam with this many exact questions may use. */
+export function maxTopUpRounds(exactQuestionTotal: number): number {
+  return Math.min(30, 3 + Math.ceil(exactQuestionTotal / 12));
+}
+
+/**
+ * Final objective statuses under a custom mix. An objective that was meant to
+ * be covered by general questions and got none is unassessable, as before.
+ * One left out only because of the counts the student chose stays 'pending'
+ * (not tested in this exam) rather than being flagged.
+ */
+export function finalizeCustomStatuses(
+  plan: SlotSpec[],
+  questionObjectiveIndexes: (number | null)[],
+): ObjectiveStatus[] {
+  const counts = plan.map(() => 0);
+  for (const idx of questionObjectiveIndexes) {
+    if (idx != null && idx >= 0 && idx < counts.length) counts[idx]! += 1;
+  }
+  return plan.map((spec, i): ObjectiveStatus => {
+    const c = counts[i]!;
+    if (c === 0) return spec.general > 0 ? "unassessable" : "pending";
+    return c >= slotDemand(spec) ? "covered" : "partial";
+  });
 }
 
 // ---------------------------------------------------------------------------

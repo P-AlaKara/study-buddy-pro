@@ -6,6 +6,7 @@ import { MAX_CONTENT_BYTES } from "./extract-text";
 import { requireExamGeneratorEnabled } from "./feature-flag";
 import { computeResultsSummary, gradeMcq, toFlashcard } from "./pipeline";
 import { parseUploadedContent } from "./upload-content";
+import { isDefaultMix, parseQuestionMix } from "./question-mix";
 import type {
   AttemptPayload,
   ExamAnswer,
@@ -211,6 +212,13 @@ export const createExamFromUploads = createServerFn({ method: "POST" })
     const focusAreas =
       focusMode === "specific" && focusAreasRaw.trim() ? focusAreasRaw.trim().slice(0, 600) : null;
 
+    // Which question types to include and how many of each. Absent ⇒ the
+    // default (every type, sized by the system), which is also never stored,
+    // so a default exam runs exactly the original generation path.
+    const mixResult = parseQuestionMix(data.get("questionMix"));
+    if (!mixResult.ok) throw new AppError(mixResult.message, "validation");
+    const questionMix = isDefaultMix(mixResult.mix) ? null : mixResult.mix;
+
     const idempotencyKey = (data.get("idempotencyKey") as string | null)?.slice(0, 100) || null;
     if (idempotencyKey) {
       const { data: existing } = await db
@@ -280,6 +288,8 @@ export const createExamFromUploads = createServerFn({ method: "POST" })
         warnings,
         // Read back by the generation worker to steer the coverage map.
         focusAreas,
+        // Read back by the worker to plan types and counts (custom mixes only).
+        ...(questionMix ? { questionMix } : {}),
       },
     });
     if (jobError) {

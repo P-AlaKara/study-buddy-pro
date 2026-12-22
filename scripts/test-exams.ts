@@ -1,25 +1,53 @@
 import * as assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { zipSync, strToU8 } from "fflate";
 import {
   accountCoverage,
+  applyMixToBatch,
   buildCoverageSummary,
   buildObjectiveRecords,
   chunkUnitsByChars,
   computeResultsSummary,
+  countByType,
   dedupHash,
   dedupeQuestions,
   estimateProgressPercent,
+  exactShortfall,
+  finalizeCustomStatuses,
   finalizeStatuses,
   gradeMcq,
   isNearDuplicate,
+  maxTopUpRounds,
   mergeCoverageMaps,
   normalizeGeneratedQuestion,
+  planCustomBatches,
+  planGapFillItems,
   planGenerationBatches,
+  planObjectiveSlots,
+  planTopUpItems,
   selectRelevantUnits,
+  slotDemand,
+  spreadRank,
   toFlashcard,
   type ObjectiveRecord,
+  type PlanItem,
   type QuestionRecord,
 } from "../src/features/exam-generator/pipeline.js";
+import {
+  DEFAULT_MIX_DRAFT,
+  DEFAULT_QUESTION_MIX,
+  draftToMix,
+  exactCounts,
+  exactTotal,
+  generalBudget,
+  generalTypes,
+  isDefaultMix,
+  parseCount,
+  parseQuestionMix,
+  readStoredMix,
+  validateQuestionMix,
+  type QuestionMix,
+} from "../src/features/exam-generator/question-mix.js";
 import {
   detectKind,
   extractPptx,
@@ -37,6 +65,7 @@ import {
   coverageMapSchema,
   questionBatchSchema,
   writtenGradeSchema,
+  buildCoverageMapPrompt,
   buildGradingPrompt,
   buildQuestionBatchPrompt,
 } from "../src/features/exam-generator/prompts.js";
@@ -644,6 +673,446 @@ test("coverageMapSchema and questionBatchSchema parse valid model output", () =>
   });
   assert.match(prompt, /OBJECTIVES/);
   assert.match(prompt, /SOURCE EXCERPT/);
+});
+
+// --- Question types and counts (question-mix.ts) ----------------------------
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+const mixOf = (
+  mcq: QuestionMix["mcq"]["count"] | false,
+  short: QuestionMix["short"]["count"] | false,
+  long: QuestionMix["long"]["count"] | false,
+): QuestionMix => ({
+  mcq: mcq === false ? { enabled: false, count: "general" } : { enabled: true, count: mcq },
+  short: short === false ? { enabled: false, count: "general" } : { enabled: true, count: short },
+  long: long === false ? { enabled: false, count: "general" } : { enabled: true, count: long },
+});
+
+// Three topics, eight objectives, mixed targets.
+const mixObjectives = (): ObjectiveRecord[] =>
+  [
+    ["Cardio", 3],
+    ["Cardio", 2],
+    ["Cardio", 1],
+    ["Renal", 2],
+    ["Renal", 1],
+    ["Resp", 3],
+    ["Resp", 1],
+    ["Resp", 2],
+  ].map(([topic, target], i) =>
+    objective({
+      topic: topic as string,
+      objective: `Objective ${i}`,
+      targetQuestions: target as number,
+      position: i,
+    }),
+  );
+
+const recordOf = (
+  type: QuestionRecord["type"],
+  objectiveIndex: number | null,
+  text: string,
+): QuestionRecord => ({
+  objectiveIndex,
+  type,
+  questionText: text,
+  options: null,
+  correctOption: null,
+  optionExplanations: null,
+  modelAnswer: "x",
+  explanation: "",
+  rubric: null,
+  topic: "T",
+  subtopic: null,
+  difficulty: 2,
+  bloom: null,
+  sourceDocument: null,
+  sourceRef: null,
+  dedupHash: dedupHash(text),
+});
+
+test("default prompts are byte-for-byte unchanged (custom mix is opt-in)", () => {
+  // Hashes of the prompts as they were before question types/counts existed.
+  const objectives = [
+    {
+      index: 0,
+      topic: "Heart failure",
+      subtopic: "Acute",
+      objective: "Recognise pulmonary oedema",
+      bloom: "application",
+      target: 2,
+    },
+    { index: 3, topic: "Renal", subtopic: null, objective: "Define AKI", bloom: null, target: 1 },
+  ];
+  const units = [
+    {
+      document: "notes.pdf",
+      unitKind: "page" as const,
+      unit: 1,
+      text: "AKI is a rise in creatinine.",
+    },
+  ];
+  const batch = buildQuestionBatchPrompt({
+    objectives,
+    sourceExcerpt: "[notes.pdf · page 1]\nAKI is a rise in creatinine.",
+  });
+  assert.equal(sha256(batch), "e328abb825caff45362ad9e8346ef588d11f421e9df8258b9ce4c12ba8b4167e");
+  assert.equal(
+    sha256(buildCoverageMapPrompt(units, null)),
+    "bdea7eac3a2fe8b14298d7a68535b5c202e9e4a85c0b4ef175c9f71eaeecf012",
+  );
+  assert.equal(
+    sha256(buildCoverageMapPrompt(units, "AKI", null)),
+    "c291d18a1af236f655f21b240677c8dddd893395ca04314ab3718b9ea8ebc82c",
+  );
+  // The exact-count note is added only when there are exact counts.
+  const withRequest = buildCoverageMapPrompt(units, null, {
+    total: 30,
+    description: "30 question(s) of type mcq",
+  });
+  assert.match(withRequest, /exactly 30 question\(s\) of type mcq/);
+  assert.ok(withRequest.indexOf("exactly 30") < withRequest.indexOf("SOURCE MATERIAL:"));
+});
+
+test("validateQuestionMix: defaults pass; counts must be positive whole numbers; ≥1 type; ≤300", () => {
+  assert.deepEqual(validateQuestionMix(DEFAULT_QUESTION_MIX), []);
+  assert.ok(isDefaultMix(DEFAULT_QUESTION_MIX));
+  assert.ok(isDefaultMix(draftToMix(DEFAULT_MIX_DRAFT)));
+
+  const none = validateQuestionMix(mixOf(false, false, false));
+  assert.equal(none.length, 1);
+  assert.equal(none[0]!.type, null);
+  assert.match(none[0]!.message, /at least one question type/);
+
+  for (const bad of [0, -3, 2.5, Number.NaN]) {
+    const issues = validateQuestionMix(mixOf(bad, "general", "general"));
+    assert.equal(issues.length, 1, `count ${bad} should be rejected`);
+    assert.equal(issues[0]!.type, "mcq");
+  }
+  // A bad count on a type that is switched off doesn't matter.
+  assert.deepEqual(
+    validateQuestionMix({ ...mixOf(false, 5, "general"), mcq: { enabled: false, count: 0 } }),
+    [],
+  );
+
+  assert.deepEqual(validateQuestionMix(mixOf(100, 100, 100)), []);
+  const over = validateQuestionMix(mixOf(200, 101, false));
+  assert.equal(over.length, 1);
+  assert.match(over[0]!.message, /301 questions/);
+  // Exact counts at the cap leave nothing for a General type.
+  assert.equal(validateQuestionMix(mixOf(300, "general", false)).length, 1);
+  assert.deepEqual(validateQuestionMix(mixOf(300, false, false)), []);
+  assert.deepEqual(validateQuestionMix(mixOf(1, false, false)), []);
+});
+
+test("draftToMix / parseCount read typed counts strictly", () => {
+  assert.equal(parseCount(" 12 "), 12);
+  for (const s of ["", "  ", "1.5", "-2", "1e2", "ten", "0x10"]) {
+    assert.ok(Number.isNaN(parseCount(s)), `"${s}" is not a count`);
+  }
+  assert.equal(parseCount("0"), 0); // a number, rejected by validateQuestionMix
+  const mix = draftToMix({
+    mcq: { enabled: true, mode: "exact", value: "25" },
+    short: { enabled: true, mode: "general", value: "40" },
+    long: { enabled: false, mode: "exact", value: "" },
+  });
+  assert.deepEqual(mix.mcq, { enabled: true, count: 25 });
+  assert.deepEqual(mix.short, { enabled: true, count: "general" });
+  assert.equal(mix.long.enabled, false);
+  assert.deepEqual(validateQuestionMix(mix), []);
+  assert.deepEqual(exactCounts(mix), { mcq: 25, short: 0, long: 0 });
+  assert.equal(exactTotal(mix), 25);
+  assert.equal(generalBudget(mix), 275);
+  assert.equal(generalBudget(mixOf("general", false, "general")), null);
+});
+
+test("parseQuestionMix: absent → default; validates; normalises types that are off", () => {
+  for (const raw of [null, undefined, ""]) {
+    const r = parseQuestionMix(raw);
+    assert.ok(r.ok && isDefaultMix(r.mix));
+  }
+  const ok = parseQuestionMix(
+    JSON.stringify({
+      mcq: { enabled: true, count: 20 },
+      short: { enabled: false, count: 999 },
+      long: { enabled: true, count: "general" },
+    }),
+  );
+  assert.ok(ok.ok);
+  if (ok.ok) {
+    assert.deepEqual(ok.mix.short, { enabled: false, count: "general" });
+    assert.deepEqual(ok.mix.mcq, { enabled: true, count: 20 });
+  }
+  assert.equal(parseQuestionMix("{not json").ok, false);
+  assert.equal(parseQuestionMix(JSON.stringify({ mcq: { enabled: true } })).ok, false);
+  assert.equal(parseQuestionMix(JSON.stringify(mixOf(0, false, false))).ok, false);
+  assert.equal(parseQuestionMix(JSON.stringify(mixOf(false, false, false))).ok, false);
+  assert.equal(parseQuestionMix(JSON.stringify(mixOf(250, 51, false))).ok, false);
+  assert.equal(parseQuestionMix(JSON.stringify(mixOf(1.5, false, false))).ok, false);
+  // Stored on the job: the default (or garbage) reads as null → original path.
+  assert.equal(readStoredMix(undefined), null);
+  assert.equal(readStoredMix(DEFAULT_QUESTION_MIX), null);
+  assert.equal(readStoredMix({ junk: true }), null);
+  assert.deepEqual(readStoredMix(mixOf(10, false, false)), mixOf(10, false, false));
+});
+
+test("planObjectiveSlots spreads exact counts across topics and types, summing exactly", () => {
+  const objectives = mixObjectives();
+  const plan = planObjectiveSlots(objectives, mixOf(4, 2, false));
+  const sum = (k: "general" | "mcq" | "short" | "long") => plan.reduce((n, s) => n + s[k], 0);
+  assert.equal(sum("mcq"), 4);
+  assert.equal(sum("short"), 2);
+  assert.equal(sum("long"), 0);
+  assert.equal(sum("general"), 0);
+  // Six questions over three topics: every topic gets some.
+  for (const topic of ["Cardio", "Renal", "Resp"]) {
+    const n = plan.reduce(
+      (acc, s, i) => acc + (objectives[i]!.topic === topic ? slotDemand(s) : 0),
+      0,
+    );
+    assert.ok(n > 0, `${topic} got no questions`);
+  }
+  // Large counts land in proportion to the objectives' targets.
+  const big = planObjectiveSlots(objectives, mixOf(150, false, false));
+  assert.equal(
+    big.reduce((n, s) => n + s.mcq, 0),
+    150,
+  );
+  assert.ok(big[0]!.mcq > big[2]!.mcq, "target-3 objective should get more than target-1");
+});
+
+test("a General-only subset keeps the original targets and batches", () => {
+  const objectives = Array.from({ length: 40 }, (_, i) =>
+    objective({ position: i, topic: `T${i % 4}`, targetQuestions: (i % 6) + 1 }),
+  );
+  const plan = planObjectiveSlots(objectives, mixOf("general", false, false));
+  assert.deepEqual(
+    plan.map((s) => s.general),
+    objectives.map((o) => o.targetQuestions),
+  );
+  const custom = planCustomBatches(plan).map((b) => b.map((i) => i.objective));
+  assert.deepEqual(custom, planGenerationBatches(objectives));
+});
+
+test("mixed General + exact counts never plan more than 300 questions", () => {
+  const objectives = Array.from({ length: 200 }, (_, i) =>
+    objective({ position: i, topic: `T${i % 7}`, targetQuestions: 3 }),
+  );
+  const mix = mixOf(100, "general", false);
+  const plan = planObjectiveSlots(objectives, mix);
+  const general = plan.reduce((n, s) => n + s.general, 0);
+  assert.equal(general, 200); // 600 wanted, scaled to the 200 left under the cap
+  assert.equal(
+    plan.reduce((n, s) => n + s.mcq, 0),
+    100,
+  );
+  // Small uploads keep their full General targets.
+  const small = planObjectiveSlots(mixObjectives(), mix);
+  assert.deepEqual(
+    small.map((s) => s.general),
+    mixObjectives().map((o) => o.targetQuestions),
+  );
+});
+
+test("packPlanItems splits heavy objectives and respects batch bounds", () => {
+  const plan = planObjectiveSlots(
+    [objective({ targetQuestions: 2 }), objective({ topic: "Other", targetQuestions: 1 })],
+    mixOf(40, 9, false),
+  );
+  const batches = planCustomBatches(plan);
+  const flat = batches.flat();
+  assert.equal(
+    flat.reduce((n, i) => n + i.mcq, 0),
+    40,
+  );
+  assert.equal(
+    flat.reduce((n, i) => n + i.short, 0),
+    9,
+  );
+  for (const batch of batches) {
+    assert.ok(batch.length <= 6);
+    assert.ok(batch.reduce((n, i) => n + slotDemand(i), 0) <= 12);
+  }
+  assert.ok(batches.length >= Math.ceil(49 / 12));
+});
+
+test("applyMixToBatch drops switched-off types and holds exact types to their quota", () => {
+  const mix = mixOf(5, "general", false);
+  const items: PlanItem[] = [
+    { objective: 0, general: 1, mcq: 2, short: 0, long: 0 },
+    { objective: 1, general: 0, mcq: 1, short: 0, long: 0 },
+  ];
+  const records = [
+    recordOf("mcq", 0, "m0a"),
+    recordOf("long", 0, "l0"), // switched off
+    recordOf("mcq", 0, "m0b"),
+    recordOf("mcq", 0, "m0c"), // objective 0 already has its 2…
+    recordOf("short", 0, "s0"), // general type, kept
+    recordOf("mcq", 1, "m1"),
+  ];
+  const kept = applyMixToBatch(records, items, mix, { mcq: 0, short: 0, long: 0 });
+  assert.deepEqual(
+    kept.map((r) => r.questionText),
+    ["m0a", "m0b", "s0", "m1"],
+  );
+  // The batch asked for 3 MCQs, but the exam only needs 1 more.
+  const nearlyDone = applyMixToBatch(records, items, mix, { mcq: 4, short: 0, long: 0 });
+  assert.equal(nearlyDone.filter((r) => r.type === "mcq").length, 1);
+  // An MCQ written for the wrong objective still fills the batch's quota.
+  const stray = applyMixToBatch(
+    [recordOf("mcq", 7, "stray"), recordOf("mcq", 0, "m0")],
+    items,
+    mix,
+    { mcq: 0, short: 0, long: 0 },
+  );
+  assert.equal(stray.length, 2);
+  // General types are held to what's left under the 300 cap.
+  const capped = applyMixToBatch(
+    [recordOf("short", 0, "a"), recordOf("short", 0, "b")],
+    items,
+    mixOf(299, "general", false),
+    { mcq: 299, short: 0, long: 0 },
+  );
+  assert.equal(capped.length, 1);
+});
+
+test("gap-fill and top-up plans target the right objectives", () => {
+  const objectives = mixObjectives();
+  const mix = mixOf(6, "general", false);
+  const plan = planObjectiveSlots(objectives, mix);
+  const counts = objectives.map((_, i) => (i === 2 || i === 4 ? 0 : 3));
+  const gap = planGapFillItems(plan, counts, { mcq: 0, short: 0, long: 0 }, null);
+  assert.deepEqual(
+    gap.map((i) => i.objective),
+    [2, 4],
+  );
+  assert.ok(
+    gap.every((i) => i.mcq === 0),
+    "no exact questions asked for once the count is met",
+  );
+
+  const weights = objectives.map((o) => o.targetQuestions);
+  const rank = spreadRank(objectives);
+  const load = objectives.map((_, i) => (i === 5 ? 0 : 4));
+  const topUp = planTopUpItems(weights, rank, load, { mcq: 2, short: 1, long: 0 });
+  assert.equal(
+    topUp.reduce((n, i) => n + slotDemand(i), 0),
+    3,
+  );
+  assert.equal(topUp[0]!.objective, 5, "the emptiest objective is asked first");
+  const many = planTopUpItems(
+    weights,
+    rank,
+    objectives.map(() => 0),
+    { mcq: 50, short: 0, long: 0 },
+  );
+  assert.ok(many.length <= 6);
+  assert.equal(
+    many.reduce((n, i) => n + i.mcq, 0),
+    12,
+  );
+});
+
+test("finalizeCustomStatuses: left-out objectives stay pending, not unassessable", () => {
+  const plan = [
+    { general: 2, mcq: 0, short: 0, long: 0 },
+    { general: 0, mcq: 1, short: 0, long: 0 },
+    { general: 0, mcq: 0, short: 0, long: 0 },
+    { general: 0, mcq: 2, short: 0, long: 0 },
+  ];
+  assert.deepEqual(finalizeCustomStatuses(plan, [1, 2, 3]), [
+    "unassessable",
+    "covered",
+    "covered",
+    "partial",
+  ]);
+});
+
+test("custom batch prompt asks only for allowed types and exact numbers", () => {
+  const prompt = buildQuestionBatchPrompt({
+    objectives: [
+      {
+        index: 4,
+        topic: "Renal",
+        subtopic: null,
+        objective: "Define AKI",
+        bloom: null,
+        target: 2,
+        exact: { mcq: 3, short: 0, long: 0 },
+      },
+    ],
+    sourceExcerpt: "AKI is…",
+    types: { allowed: ["mcq", "short"], general: ["short"] },
+    avoid: ["What is AKI?"],
+  });
+  assert.match(prompt, /Write ONLY these types: mcq, short\./);
+  assert.match(prompt, /Never write a question of type long\./);
+  assert.match(prompt, /#4 .*write 2 question\(s\) of type short \+ exactly 3 of type mcq/);
+  assert.match(prompt, /ALREADY IN THE EXAM[^\n]*\n- What is AKI\?/);
+  assert.doesNotMatch(prompt, /- long: structured/);
+  assert.match(prompt, /- mcq: single best answer/);
+});
+
+// Simulates generation end to end with a fake model, to check exact counts are
+// met even when the model over-delivers, writes switched-off types, or skips
+// questions (which the top-up rounds must make good).
+function simulate(mix: QuestionMix, dropEvery: number): Record<QuestionRecord["type"], number> {
+  const objectives = mixObjectives();
+  const stored: QuestionRecord[] = [];
+  let serial = 0;
+  const fakeModel = (items: PlanItem[]): QuestionRecord[] => {
+    const out: QuestionRecord[] = [];
+    const emit = (type: QuestionRecord["type"], o: number) => {
+      serial += 1;
+      if (dropEvery > 0 && serial % dropEvery === 0) return; // model skipped it
+      out.push(recordOf(type, o, `q${serial} ${type} objective ${o} unique stem ${serial * 7919}`));
+    };
+    for (const item of items) {
+      for (let k = 0; k < item.general; k += 1)
+        emit(generalTypes(mix)[k % generalTypes(mix).length]!, item.objective);
+      for (const t of ["mcq", "short", "long"] as const) {
+        for (let k = 0; k < item[t]; k += 1) emit(t, item.objective);
+      }
+      emit("long", item.objective); // an unasked-for extra
+      emit("mcq", item.objective); // and another
+    }
+    return out;
+  };
+  const store = (items: PlanItem[]) => {
+    const have = countByType(stored);
+    const kept = applyMixToBatch(fakeModel(items), items, mix, have);
+    stored.push(...kept);
+    return kept.length;
+  };
+  for (const batch of planCustomBatches(planObjectiveSlots(objectives, mix))) store(batch);
+  const requested = objectives.map(() => 0);
+  let stalls = 0;
+  for (let round = 0; round < maxTopUpRounds(exactTotal(mix)); round += 1) {
+    const shortfall = exactShortfall(mix, countByType(stored));
+    if (shortfall.mcq + shortfall.short + shortfall.long === 0 || stalls >= 2) break;
+    const counts = objectives.map((_, i) => stored.filter((q) => q.objectiveIndex === i).length);
+    const items = planTopUpItems(
+      objectives.map((o) => o.targetQuestions),
+      spreadRank(objectives),
+      counts.map((c, i) => c + requested[i]!),
+      shortfall,
+    );
+    for (const item of items) requested[item.objective]! += slotDemand(item);
+    stalls = store(items) > 0 ? 0 : stalls + 1;
+  }
+  return countByType(stored);
+}
+
+test("simulated generation hits exact counts and never includes switched-off types", () => {
+  assert.deepEqual(simulate(mixOf(25, 7, false), 0), { mcq: 25, short: 7, long: 0 });
+  // The model skips every 4th question: top-ups make up the difference.
+  assert.deepEqual(simulate(mixOf(25, 7, false), 4), { mcq: 25, short: 7, long: 0 });
+  assert.deepEqual(simulate(mixOf(false, false, 300), 3), { mcq: 0, short: 0, long: 300 });
+  // Mixed: exact MCQs, General SAQs (target-sized), no LAQs.
+  const mixed = simulate(mixOf(12, "general", false), 5);
+  assert.equal(mixed.mcq, 12);
+  assert.equal(mixed.long, 0);
+  assert.ok(mixed.short > 0);
 });
 
 let failed = 0;

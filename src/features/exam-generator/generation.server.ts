@@ -17,21 +17,46 @@ import {
 } from "./prompts";
 import {
   accountCoverage,
+  applyMixToBatch,
   buildCoverageSummary,
   buildObjectiveRecords,
   chunkUnitsByChars,
+  countByType,
   dedupeQuestions,
   estimateProgressPercent,
+  exactShortfall,
+  finalizeCustomStatuses,
   finalizeStatuses,
+  generalRemaining,
+  maxTopUpRounds,
   mergeCoverageMaps,
   normalizeGeneratedQuestion,
+  planCustomBatches,
+  planGapFillItems,
   planGenerationBatches,
+  planObjectiveSlots,
+  planTopUpItems,
   selectRelevantUnits,
+  slotDemand,
+  spreadRank,
   type ObjectiveRecord,
+  type PlanItem,
   type QuestionRecord,
+  type SlotSpec,
   type SourceUnit,
 } from "./pipeline";
-import type { GenerationProgress, JobStage } from "./types";
+import {
+  QUESTION_TYPES,
+  QUESTION_TYPE_LABELS,
+  enabledTypes,
+  exactCounts,
+  exactTotal,
+  generalTypes,
+  readStoredMix,
+  type QuestionMix,
+} from "./question-mix";
+import type { ObjectiveForPrompt } from "./prompts";
+import type { GenerationProgress, JobStage, QuestionType } from "./types";
 import { AppError, dbError } from "@/lib/errors/app-error";
 import { classifyServerError, userMessage } from "@/lib/errors/classify";
 import { logError } from "@/lib/errors/log";
@@ -40,6 +65,22 @@ import { redactText } from "@/lib/errors/redact";
 const STALE_LOCK_MS = 120_000;
 const MAX_ATTEMPTS = 6;
 const MAX_AUDIT_BATCHES = 3;
+/** Custom mixes: stop topping up after this many rounds in a row add nothing. */
+const MAX_TOPUP_STALLS = 2;
+/** Custom mixes: existing stems shown to the model so it doesn't repeat them. */
+const MAX_AVOID_STEMS = 30;
+const AVOID_STEM_CHARS = 180;
+
+/** "40 of type mcq and 10 of type short", for the coverage-map prompt; null without exact counts. */
+function describeExactRequest(mix: QuestionMix): { total: number; description: string } | null {
+  const total = exactTotal(mix);
+  if (total === 0) return null;
+  const counts = exactCounts(mix);
+  const parts = QUESTION_TYPES.filter((t) => counts[t] > 0).map(
+    (t) => `${counts[t]} question(s) of type ${t}`,
+  );
+  return { total, description: parts.join(" and ") };
+}
 
 async function adminDb() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -215,10 +256,16 @@ async function mapStep(db: any, job: any, progress: any, units: SourceUnit[]): P
   }
   const index = progress.mapChunks.done as number;
   const chunk = chunks[index] ?? [];
+  // null = the default mix (every type, sized by the system): the original path.
+  const mix = readStoredMix(progress.questionMix);
 
   const map = await generateOpenAIJson({
     system: EXAM_SYSTEM_PROMPT,
-    prompt: buildCoverageMapPrompt(chunk, (progress.focusAreas as string | null) ?? null),
+    prompt: buildCoverageMapPrompt(
+      chunk,
+      (progress.focusAreas as string | null) ?? null,
+      mix ? describeExactRequest(mix) : null,
+    ),
     schema: coverageMapSchema,
     schemaName: "coverage_map",
     role: "generation",
@@ -257,7 +304,10 @@ async function mapStep(db: any, job: any, progress: any, units: SourceUnit[]): P
 
   const topicChips = [...new Set(objectives.map((o) => o.topic))].slice(0, 12);
   progress.objectivesTotal = objectives.length;
-  progress.batchPlan = planGenerationBatches(objectives);
+  // Default mix: objective indexes per batch. Custom mix: PlanItems per batch.
+  progress.batchPlan = mix
+    ? planCustomBatches(planObjectiveSlots(objectives, mix))
+    : planGenerationBatches(objectives);
   progress.batchCursor = 0;
   progress.questionsGenerated = 0;
   progress.objectivesCovered = 0;
@@ -298,12 +348,12 @@ async function loadExistingQuestions(
   hashes: Set<string>;
   stems: string[];
   count: number;
-  objectiveIndexById: Map<string, number>;
+  rows: { question_text: string | null; objective_id: string | null; type: QuestionType }[];
 }> {
   const rows = await selectAll(() =>
     db
       .from("exam_questions")
-      .select("question_text,dedup_hash,objective_id")
+      .select("question_text,dedup_hash,objective_id,type")
       .eq("exam_id", examId)
       .order("position"),
   );
@@ -313,7 +363,13 @@ async function loadExistingQuestions(
     if (r.dedup_hash) hashes.add(r.dedup_hash);
     if (r.question_text) stems.push(r.question_text);
   }
-  return { hashes, stems, count: rows.length, objectiveIndexById: new Map() };
+  return { hashes, stems, count: rows.length, rows };
+}
+
+/** A batch under a custom question mix: what to write per objective, and the rules. */
+interface CustomBatch {
+  items: PlanItem[];
+  mix: QuestionMix;
 }
 
 async function generateBatchForObjectives(
@@ -323,16 +379,57 @@ async function generateBatchForObjectives(
   objectiveIdxs: number[],
   units: SourceUnit[],
   startPosition: number,
+  custom?: CustomBatch,
 ): Promise<number> {
-  const batchObjectives = objectiveIdxs.map((i) => objectives[i]!);
-  const promptObjectives = objectiveIdxs.map((i) => ({
-    index: i,
-    topic: objectives[i]!.topic,
-    subtopic: objectives[i]!.subtopic,
-    objective: objectives[i]!.objective,
-    bloom: objectives[i]!.bloom,
-    target: objectives[i]!.targetQuestions,
-  }));
+  let idxs = objectiveIdxs;
+  let promptObjectives: ObjectiveForPrompt[];
+  let avoid: string[] | undefined;
+  if (custom) {
+    // Sum the batch's items per objective (an objective can appear only once
+    // per batch today, but adding is safe either way).
+    const byObjective = new Map<number, SlotSpec>();
+    for (const item of custom.items) {
+      if (!objectives[item.objective]) continue;
+      const spec = byObjective.get(item.objective) ?? { general: 0, mcq: 0, short: 0, long: 0 };
+      spec.general += item.general;
+      spec.mcq += item.mcq;
+      spec.short += item.short;
+      spec.long += item.long;
+      byObjective.set(item.objective, spec);
+    }
+    idxs = [...byObjective.keys()];
+    promptObjectives = idxs.map((i) => {
+      const spec = byObjective.get(i)!;
+      return {
+        index: i,
+        topic: objectives[i]!.topic,
+        subtopic: objectives[i]!.subtopic,
+        objective: objectives[i]!.objective,
+        bloom: objectives[i]!.bloom,
+        target: spec.general,
+        exact: { mcq: spec.mcq, short: spec.short, long: spec.long },
+      };
+    });
+    // Several calls can target the same objective (large exact counts, gap
+    // fill, top-ups); showing what's already written keeps them from repeating.
+    const ids = new Set(idxs.map((i) => objectives[i]!.id));
+    const before = await loadExistingQuestions(db, job.exam_id);
+    avoid = before.rows
+      .filter((r) => r.objective_id && ids.has(r.objective_id) && r.question_text)
+      .slice(-MAX_AVOID_STEMS)
+      .map((r) => r.question_text!.replace(/\s+/g, " ").trim().slice(0, AVOID_STEM_CHARS));
+  } else {
+    promptObjectives = idxs.map((i) => ({
+      index: i,
+      topic: objectives[i]!.topic,
+      subtopic: objectives[i]!.subtopic,
+      objective: objectives[i]!.objective,
+      bloom: objectives[i]!.bloom,
+      target: objectives[i]!.targetQuestions,
+    }));
+  }
+  if (idxs.length === 0) return 0;
+  const batchObjectives = idxs.map((i) => objectives[i]!);
   const excerptUnits = selectRelevantUnits(batchObjectives, units);
   const sourceExcerpt = excerptUnits
     .map((u) => `[${u.document} · ${u.unitKind} ${u.unit}]\n${u.text}`)
@@ -340,24 +437,38 @@ async function generateBatchForObjectives(
 
   const out = await generateOpenAIJson({
     system: EXAM_SYSTEM_PROMPT,
-    prompt: buildQuestionBatchPrompt({ objectives: promptObjectives, sourceExcerpt }),
+    prompt: custom
+      ? buildQuestionBatchPrompt({
+          objectives: promptObjectives,
+          sourceExcerpt,
+          types: { allowed: enabledTypes(custom.mix), general: generalTypes(custom.mix) },
+          avoid,
+        })
+      : buildQuestionBatchPrompt({ objectives: promptObjectives, sourceExcerpt }),
     schema: questionBatchSchema,
     schemaName: "question_batch",
     role: "generation",
     maxTokens: 12000,
   });
 
+  const allowed = custom ? new Set(enabledTypes(custom.mix)) : null;
   const records: QuestionRecord[] = [];
   for (const gen of out.questions) {
     const objective = objectives[gen.objective_index] ?? null;
     const record = normalizeGeneratedQuestion(gen, objective);
-    if (record) records.push(record);
+    // A type the student turned off is dropped before de-duplication, so it
+    // can't crowd out an allowed question that resembles it.
+    if (record && (!allowed || allowed.has(record.type))) records.push(record);
   }
   if (records.length === 0) return 0;
 
   // Dedupe against everything already stored for this exam.
   const existing = await loadExistingQuestions(db, job.exam_id);
-  const { kept } = dedupeQuestions(records, existing.hashes, existing.stems);
+  const { kept: unique } = dedupeQuestions(records, existing.hashes, existing.stems);
+  // Custom mix: hold each type to the counts the student asked for.
+  const kept = custom
+    ? applyMixToBatch(unique, custom.items, custom.mix, countByType(existing.rows))
+    : unique;
   if (kept.length === 0) return 0;
 
   const rows = kept.map((r, i) => {
@@ -397,7 +508,7 @@ async function generateStep(
   progress: any,
   units: SourceUnit[],
 ): Promise<StepResult> {
-  const batchPlan: number[][] = progress.batchPlan ?? [];
+  const batchPlan: unknown[] = progress.batchPlan ?? [];
   const cursor: number = progress.batchCursor ?? 0;
   if (cursor >= batchPlan.length) {
     progress.message = "Checking coverage…";
@@ -405,20 +516,30 @@ async function generateStep(
     return { stage: "auditing", progress };
   }
 
+  const mix = readStoredMix(progress.questionMix);
   const objectives = await loadObjectives(db, job.exam_id);
   const existing = await loadExistingQuestions(db, job.exam_id);
-  const added = await generateBatchForObjectives(
-    db,
-    job,
-    objectives,
-    batchPlan[cursor]!,
-    units,
-    existing.count,
-  );
+  const added = mix
+    ? await generateBatchForObjectives(db, job, objectives, [], units, existing.count, {
+        items: batchPlan[cursor] as PlanItem[],
+        mix,
+      })
+    : await generateBatchForObjectives(
+        db,
+        job,
+        objectives,
+        batchPlan[cursor] as number[],
+        units,
+        existing.count,
+      );
 
   progress.questionsGenerated = (progress.questionsGenerated ?? 0) + added;
   progress.batchCursor = cursor + 1;
-  progress.objectivesCovered = Math.min(progress.objectivesTotal ?? 0, (cursor + 1) * 5);
+  // A custom plan can skip objectives (or visit one several times), so its
+  // progress is the share of batches done rather than ~5 objectives a batch.
+  progress.objectivesCovered = mix
+    ? Math.round(((progress.objectivesTotal ?? 0) * (cursor + 1)) / batchPlan.length)
+    : Math.min(progress.objectivesTotal ?? 0, (cursor + 1) * 5);
   progress.message = `Generating questions… (${progress.questionsGenerated} so far)`;
   progress.percent = estimateProgressPercent("generating", progress);
 
@@ -436,6 +557,9 @@ async function auditStep(
   progress: any,
   units: SourceUnit[],
 ): Promise<StepResult> {
+  const mix = readStoredMix(progress.questionMix);
+  if (mix) return customAuditStep(db, job, progress, units, mix);
+
   const objectives = await loadObjectives(db, job.exam_id);
   const questionRows = await selectAll(() =>
     db.from("exam_questions").select("objective_id").eq("exam_id", job.exam_id).order("position"),
@@ -470,11 +594,101 @@ async function auditStep(
   return finalize(db, job, objectives, progress);
 }
 
+/**
+ * Audit under a custom mix, one AI call per step: first re-ask objectives that
+ * were meant to get questions and have none (as the default audit does), then
+ * top up any exact count the exam is still short of, then finalise.
+ */
+async function customAuditStep(
+  db: any,
+  job: any,
+  progress: any,
+  units: SourceUnit[],
+  mix: QuestionMix,
+): Promise<StepResult> {
+  const objectives = await loadObjectives(db, job.exam_id);
+  const questionRows = await selectAll(() =>
+    db
+      .from("exam_questions")
+      .select("objective_id,type")
+      .eq("exam_id", job.exam_id)
+      .order("position"),
+  );
+  const idToIndex = new Map(objectives.map((o, i) => [o.id, i]));
+  const counts = objectives.map(() => 0);
+  for (const q of questionRows) {
+    const i = q.objective_id ? idToIndex.get(q.objective_id) : undefined;
+    if (i != null) counts[i]! += 1;
+  }
+  const have = countByType(questionRows);
+  const shortfall = exactShortfall(mix, have);
+  const plan = planObjectiveSlots(objectives, mix);
+
+  const auditBatches: number = progress.auditBatches ?? 0;
+  if (auditBatches < MAX_AUDIT_BATCHES) {
+    const items = planGapFillItems(plan, counts, shortfall, generalRemaining(mix, have));
+    if (items.length > 0) {
+      const added = await generateBatchForObjectives(
+        db,
+        job,
+        objectives,
+        [],
+        units,
+        questionRows.length,
+        { items, mix },
+      );
+      progress.questionsGenerated = (progress.questionsGenerated ?? questionRows.length) + added;
+      progress.auditBatches = auditBatches + 1;
+      progress.message = "Filling coverage gaps…";
+      progress.percent = estimateProgressPercent("auditing", progress);
+      return { stage: "auditing", progress };
+    }
+  }
+
+  const missing = shortfall.mcq + shortfall.short + shortfall.long;
+  const rounds: number = progress.topUpRounds ?? 0;
+  const stalls: number = progress.topUpStalls ?? 0;
+  if (missing > 0 && rounds < maxTopUpRounds(exactTotal(mix)) && stalls < MAX_TOPUP_STALLS) {
+    const requested: number[] =
+      Array.isArray(progress.topUpRequested) && progress.topUpRequested.length === objectives.length
+        ? progress.topUpRequested
+        : objectives.map(() => 0);
+    const items = planTopUpItems(
+      objectives.map((o) => Math.max(1, o.targetQuestions)),
+      spreadRank(objectives),
+      counts.map((c, i) => c + (requested[i] ?? 0)),
+      shortfall,
+    );
+    if (items.length > 0) {
+      const added = await generateBatchForObjectives(
+        db,
+        job,
+        objectives,
+        [],
+        units,
+        questionRows.length,
+        { items, mix },
+      );
+      for (const item of items) requested[item.objective]! += slotDemand(item);
+      progress.topUpRequested = requested;
+      progress.topUpRounds = rounds + 1;
+      progress.topUpStalls = added > 0 ? 0 : stalls + 1;
+      progress.questionsGenerated = (progress.questionsGenerated ?? questionRows.length) + added;
+      progress.message = `Writing ${missing} more question${missing === 1 ? "" : "s"}…`;
+      progress.percent = estimateProgressPercent("auditing", progress);
+      return { stage: "auditing", progress };
+    }
+  }
+
+  return finalize(db, job, objectives, progress, mix);
+}
+
 async function finalize(
   db: any,
   job: any,
   objectives: (ObjectiveRecord & { id: string })[],
   progress: any,
+  mix: QuestionMix | null = null,
 ): Promise<StepResult> {
   const questionRows = await selectAll(() =>
     db
@@ -487,7 +701,9 @@ async function finalize(
   const indexes = questionRows.map((q: any) =>
     q.objective_id ? (idToIndex.get(q.objective_id) ?? null) : null,
   );
-  const statuses = finalizeStatuses(objectives, indexes);
+  const statuses = mix
+    ? finalizeCustomStatuses(planObjectiveSlots(objectives, mix), indexes)
+    : finalizeStatuses(objectives, indexes);
 
   // Persist objective statuses grouped by value (few updates).
   const byStatus = new Map<string, string[]>();
@@ -508,13 +724,36 @@ async function finalize(
       `${unassessable} learning objective${unassessable === 1 ? "" : "s"} could not be assessed from the material and ${unassessable === 1 ? "is" : "are"} flagged for manual review.`,
     );
   }
+  let shortBy = 0;
+  if (mix) {
+    const have = countByType(questionRows);
+    const want = exactCounts(mix);
+    const shortfall = exactShortfall(mix, have);
+    for (const t of QUESTION_TYPES) {
+      if (shortfall[t] === 0) continue;
+      shortBy += shortfall[t];
+      const name = QUESTION_TYPE_LABELS[t].plural;
+      warnings.push(
+        have[t] === 0
+          ? `None of the ${want[t]} ${name} you asked for could be written from your notes.`
+          : `Only ${have[t]} of the ${want[t]} ${name} you asked for could be written. Your notes didn’t support more distinct questions of that type.`,
+      );
+    }
+    const left = statuses.filter((s) => s === "pending").length;
+    if (left > 0) {
+      warnings.push(
+        `${left} of the ${objectives.length} learning objectives in your notes ${left === 1 ? "isn’t" : "aren’t"} tested, because of the question counts you chose. Set the counts to General to cover all of your material.`,
+      );
+    }
+  }
   const coverage = buildCoverageSummary(
     objectives.map((o, i) => ({ topic: o.topic, status: statuses[i]! })),
     questionRows.map((q: any) => ({ type: q.type })),
     warnings,
   );
   const questionCount = questionRows.length;
-  const examStatus = questionCount === 0 ? "failed" : unassessable > 0 ? "partial" : "ready";
+  const examStatus =
+    questionCount === 0 ? "failed" : unassessable > 0 || shortBy > 0 ? "partial" : "ready";
 
   await db
     .from("exams")

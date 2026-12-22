@@ -4,6 +4,7 @@
 // anywhere. Every schema is OpenAI-strict friendly: all fields required, with
 // `.nullable()` (never `.optional()`) for fields that may be absent.
 import { z } from "zod";
+import type { QuestionType } from "./types";
 
 export const EXAM_SYSTEM_PROMPT = [
   "You are an expert medical examiner writing assessment items for health-science students.",
@@ -45,10 +46,21 @@ export interface SourceUnitForPrompt {
 export function buildCoverageMapPrompt(
   units: SourceUnitForPrompt[],
   focusAreas?: string | null,
+  /** Exact question counts the student asked for, e.g. "40 of type mcq and 10 of type short". */
+  exactRequest?: { total: number; description: string } | null,
 ): string {
   const body = units
     .map((u) => `[${u.document} · ${u.unitKind} ${u.unit}]\n${u.text}`)
     .join("\n\n");
+  const requestBlock =
+    exactRequest && exactRequest.total > 0
+      ? [
+          `The student has asked for exactly ${exactRequest.description} in this exam. Make the`,
+          "objectives fine-grained enough to support that many distinct, non-overlapping questions,",
+          "but only where the material supports them.",
+          "",
+        ]
+      : [];
   const focus = focusAreas?.trim();
   const focusBlock = focus
     ? [
@@ -82,6 +94,7 @@ export function buildCoverageMapPrompt(
       ? "within the focus just to keep the list short — depth on the focus areas is the priority."
       : "just to keep the list short — coverage is the priority.",
     "",
+    ...requestBlock,
     "SOURCE MATERIAL:",
     body,
   ].join("\n");
@@ -112,13 +125,61 @@ export interface ObjectiveForPrompt {
   subtopic: string | null;
   objective: string;
   bloom: string | null;
+  /** Questions to write; with `types`, these are of whichever general type fits best. */
   target: number;
+  /** With `types` only: questions of a fixed-count type to write for this objective. */
+  exact?: Partial<Record<QuestionType, number>>;
+}
+
+/** The student's question type choices, for an exam that doesn't use the default mix. */
+export interface QuestionTypeRules {
+  /** Every type the exam may contain. */
+  allowed: QuestionType[];
+  /** Allowed types whose count the system decides; an objective's `target` uses these. */
+  general: QuestionType[];
+}
+
+const TYPE_GUIDE: Record<QuestionType, string> = {
+  mcq: [
+    "- mcq: single best answer, 4–5 options with ids A,B,C,D(,E); set `correct_option` to the correct",
+    "  id and give `option_explanations` for every option (why right/wrong). Clinical vignettes where",
+    "  the material supports them. Leave model_answer and rubric null.",
+  ].join("\n"),
+  short: [
+    "- short: active-recall prompts (define/list/identify/state/differentiate/outline). Set",
+    "  `model_answer`; leave options/correct_option/rubric null.",
+  ].join("\n"),
+  long: [
+    "- long: structured questions (explain/describe/compare/discuss). Set a thorough `model_answer`",
+    "  and a `rubric` of marking points with marks; leave options/correct_option null.",
+  ].join("\n"),
+};
+
+function describeObjectiveDemand(o: ObjectiveForPrompt, rules: QuestionTypeRules): string {
+  const parts: string[] = [];
+  if (o.target > 0) {
+    parts.push(
+      rules.general.length === 1
+        ? `${o.target} question(s) of type ${rules.general[0]}`
+        : `${o.target} question(s) of the most fitting type (${rules.general.join(" or ")})`,
+    );
+  }
+  for (const t of ["mcq", "short", "long"] as const) {
+    const n = o.exact?.[t] ?? 0;
+    if (n > 0) parts.push(`exactly ${n} of type ${t}`);
+  }
+  return parts.join(" + ");
 }
 
 export function buildQuestionBatchPrompt(input: {
   objectives: ObjectiveForPrompt[];
   sourceExcerpt: string;
+  /** Omitted for the default mix, which leaves the prompt exactly as it always was. */
+  types?: QuestionTypeRules;
+  /** Stems already in the exam for these objectives, so they aren't written again. */
+  avoid?: string[] | undefined;
 }): string {
+  if (input.types) return buildCustomQuestionBatchPrompt({ ...input, types: input.types });
   const objectives = input.objectives
     .map(
       (o) =>
@@ -142,6 +203,55 @@ export function buildQuestionBatchPrompt(input: {
     "If the excerpt cannot support a safe question for an objective, omit it rather than invent one.",
     "",
     `OBJECTIVES:\n${objectives}`,
+    "",
+    `SOURCE EXCERPT:\n${input.sourceExcerpt}`,
+  ].join("\n");
+}
+
+/** The batch prompt when the student has chosen which types to include and how many. */
+function buildCustomQuestionBatchPrompt(input: {
+  objectives: ObjectiveForPrompt[];
+  sourceExcerpt: string;
+  types: QuestionTypeRules;
+  avoid?: string[] | undefined;
+}): string {
+  const { allowed, general } = input.types;
+  const objectives = input.objectives
+    .map(
+      (o) =>
+        `#${o.index} — Topic: ${o.topic}${o.subtopic ? ` / ${o.subtopic}` : ""} — Objective: ${o.objective} — write ${describeObjectiveDemand(o, input.types)}${o.bloom ? ` — Bloom: ${o.bloom}` : ""}`,
+    )
+    .join("\n");
+  const excluded = (["mcq", "short", "long"] as const).filter((t) => !allowed.includes(t));
+  const avoid = (input.avoid ?? []).filter((s) => s.trim());
+  return [
+    "Write exam questions for the objectives below, grounded ONLY in the source excerpt. Reference",
+    "each question's objective with `objective_index`.",
+    "",
+    `The student chose the question types for this exam. Write ONLY these types: ${allowed.join(", ")}.`,
+    ...(excluded.length ? [`Never write a question of type ${excluded.join(" or ")}.`] : []),
+    'Where an objective asks for "exactly N of type X", write exactly N questions of that type for it.',
+    ...(general.length
+      ? [
+          `Where it asks for questions of the most fitting type, choose between ${general.join(" and ")}`,
+          "and mix them across the batch where the material allows.",
+        ]
+      : []),
+    "When an objective needs several questions, each must test a different fact, mechanism, finding",
+    "or application. Never rephrase another question.",
+    "",
+    ...allowed.map((t) => TYPE_GUIDE[t]),
+    "",
+    "Always set a concise `explanation`. Set `difficulty` 1–5. Do not produce near-duplicate questions.",
+    "If the excerpt cannot support a safe question for an objective, omit it rather than invent one.",
+    "",
+    `OBJECTIVES:\n${objectives}`,
+    ...(avoid.length
+      ? [
+          "",
+          `ALREADY IN THE EXAM (do not repeat or rephrase these):\n${avoid.map((s) => `- ${s}`).join("\n")}`,
+        ]
+      : []),
     "",
     `SOURCE EXCERPT:\n${input.sourceExcerpt}`,
   ].join("\n");
