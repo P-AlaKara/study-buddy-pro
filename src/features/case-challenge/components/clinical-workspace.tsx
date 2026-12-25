@@ -16,6 +16,7 @@ import {
 import { encounterLog } from "../encounter-log.js";
 import type { GameState } from "../engine.js";
 import type { ActionCategory, MedicalCase } from "../schema.js";
+import { diagnosisChoices } from "../workbench.js";
 import { DR_AMBROSE, DrAmbrose, type AmbroseExpression } from "./dr-ambrose.js";
 import { workspaceToolMeta, type RightTab } from "./case-constants.js";
 import { ChoiceResult } from "./choice-result.js";
@@ -268,7 +269,7 @@ function DifferentialBoard({
 }) {
   const diagnosisSelectId = useId();
   const ranked = [...game.differential].sort((a, b) => a.rank - b.rank);
-  const available = caseDefinition.differential.filter(
+  const available = diagnosisChoices(caseDefinition).filter(
     (diagnosis) => !ranked.some((entry) => entry.diagnosisId === diagnosis.id),
   );
   return (

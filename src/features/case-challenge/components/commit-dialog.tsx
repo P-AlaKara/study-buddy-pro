@@ -2,6 +2,7 @@ import { AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { CommitReadiness } from "../engine.js";
 import type { MedicalCase } from "../schema.js";
+import { diagnosisChoices } from "../workbench.js";
 
 export function CommitDialog({
   open,
@@ -50,7 +51,7 @@ export function CommitDialog({
           <legend className="mb-2 text-xs font-black uppercase tracking-wider text-slate-500">
             Final diagnosis
           </legend>
-          {caseDefinition.differential.map((diagnosis) => (
+          {diagnosisChoices(caseDefinition).map((diagnosis) => (
             <label
               key={diagnosis.id}
               className={`flex cursor-pointer items-center gap-3 rounded-2xl p-3 text-sm font-bold ${
@@ -113,7 +114,7 @@ export function CommitDialog({
             disabled={!diagnosisId}
             className="case-primary-button justify-center px-5 py-3"
           >
-            Commit and see outcome
+            {diagnosisId ? "Commit and see outcome" : "Choose a diagnosis first"}
           </button>
         </div>
       </DialogContent>

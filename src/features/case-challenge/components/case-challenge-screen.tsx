@@ -327,8 +327,8 @@ export function CaseChallengeScreen({
   }
 
   function showCommit() {
-    const leading = [...game.differential].sort((a, b) => a.rank - b.rank)[0]?.diagnosisId;
-    setCommitDiagnosis(leading ?? caseDefinition.differential[0]?.id ?? "");
+    // Nothing is chosen for the student: the final diagnosis is theirs to make.
+    setCommitDiagnosis("");
     setCommitTreatments(
       game.completedActions
         .map((entry) => entry.actionId)

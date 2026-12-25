@@ -89,6 +89,18 @@ function caseIndex({ actions }: Pick<MedicalCase, "actions">): CaseIndex {
   return index;
 }
 
+/**
+ * The diagnoses a student can choose from, alphabetically. Authors tend to
+ * write the correct one first, so the case's own order would give it away.
+ */
+export function diagnosisChoices({
+  differential,
+}: Pick<MedicalCase, "differential">): MedicalCase["differential"] {
+  return [...differential].sort((a, b) =>
+    a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
+  );
+}
+
 /** Every action that can appear in an encounter: the case's own and the catalogue's. */
 export function actionIndex(
   caseDefinition: Pick<MedicalCase, "actions">,

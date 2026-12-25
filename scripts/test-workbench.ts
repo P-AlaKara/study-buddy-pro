@@ -56,6 +56,7 @@ import { validateCase } from "../src/features/case-challenge/validator.js";
 import {
   actionIndex,
   countDone,
+  diagnosisChoices,
   doneItemIds,
   entryActions,
   mergeFindings,
@@ -794,6 +795,19 @@ test("an action filed nowhere is still offered, under its own name", () => {
   assert.equal(state.completedActions[0]?.entryId, undefined);
   assert.equal(countDone(state.completedActions, draft, "history"), 1);
   assert.ok(actionIndex(draft).has("ix.fbc"));
+});
+
+test("diagnoses are offered alphabetically, whatever order the case lists them in", () => {
+  for (const definition of SEED_CASES) {
+    const offered = diagnosisChoices(definition).map(({ label }) => label);
+    assert.deepEqual(offered, [...offered].sort());
+    assert.equal(offered.length, definition.differential.length);
+    const reversed = { ...definition, differential: [...definition.differential].reverse() };
+    assert.deepEqual(
+      diagnosisChoices(reversed).map(({ label }) => label),
+      offered,
+    );
+  }
 });
 
 test("publishing needs every finding filed and a clinical profile", () => {
