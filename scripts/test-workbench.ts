@@ -810,21 +810,45 @@ test("diagnoses are offered alphabetically, whatever order the case lists them i
   }
 });
 
+const GIVEAWAYS: Record<string, RegExp> = {
+  "The Long Flight": /embol|\bPE\b|clot/i,
+  "The Tearing Pain": /dissect|aort|rupture|pericard|tamponade|shear/i,
+  "The Sweet Breath": /keto|\bDKA\b|diabet|metabolic|acidosis/i,
+  "The Missed Period": /ectopic|pregnan|\bhCG\b|RhD|salping|is bleeding|keeps bleeding/i,
+};
+
 test("treatments never name the diagnosis or say they are wrong before they are chosen", () => {
-  const giveaways: Record<string, RegExp> = {
-    "The Long Flight": /embol|\bPE\b|clot/i,
-    "The Tearing Pain": /dissect|aort|rupture/i,
-    "The Sweet Breath": /keto|\bDKA\b|diabet|metabolic/i,
-    "The Missed Period": /ectopic|pregnan|\bhCG\b|RhD/i,
-  };
   const verdicts = /untreated|catastrophic|wrong|delay|definitive|does not have|no proven/i;
   for (const definition of SEED_CASES) {
-    const giveaway = giveaways[definition.title];
+    const giveaway = GIVEAWAYS[definition.title];
     assert.ok(giveaway, definition.title);
     for (const { category, label, riskNote } of definition.actions) {
       if (category !== "treat") continue;
       assert.doesNotMatch(`${label}. ${riskNote}`, giveaway);
       assert.doesNotMatch(riskNote, verdicts);
+    }
+  }
+});
+
+test("a treatment's response does not name the diagnosis while the case is running", () => {
+  for (const definition of SEED_CASES) {
+    const tests = new Set(
+      definition.actions.filter(({ category }) => category === "test").map(({ id }) => id),
+    );
+    for (const action of definition.actions) {
+      // A response that ends the case may say what happened.
+      if (action.category !== "treat" || action.immediateFailure) continue;
+      const responses = [
+        action.result.content,
+        action.safeWhen?.explanation ?? "",
+        // Nor does one that follows a test hide what the student has already seen.
+        ...(action.variants ?? [])
+          .filter(({ when }) => !when.afterActions?.some((id) => tests.has(id)))
+          .map(({ result }) => result.content ?? ""),
+      ];
+      for (const text of responses) {
+        assert.doesNotMatch(text, GIVEAWAYS[definition.title]!, action.id);
+      }
     }
   }
 });

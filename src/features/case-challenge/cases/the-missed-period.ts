@@ -710,15 +710,14 @@ export const theMissedPeriod: MedicalCase = {
       riskNote: "Reassess after each bolus; risk of fluid overload.",
       result: {
         type: "text",
-        content:
-          "A warmed 500 mL crystalloid bolus runs in under pressure. HR {hr}, BP {bp}: better, but only blood and a surgeon will fix the source.",
+        content: "A warmed 500 mL crystalloid bolus runs in under pressure. HR {hr}, BP {bp}.",
       },
       variants: [
         {
           when: BLEEDING,
           result: {
             content:
-              "Two rapid warmed boluses are given through both lines. Her pressure climbs to {bp} and she opens her eyes — but she has already lost a lot of blood.",
+              "Two rapid warmed boluses are given through both lines. Her pressure climbs to {bp} and she opens her eyes.",
           },
           vitalsEffect: { hr: -12, systolicBp: 14, diastolicBp: 8 },
         },
@@ -768,21 +767,21 @@ export const theMissedPeriod: MedicalCase = {
       result: {
         type: "text",
         content:
-          "The gynaecology registrar accepts her on the picture of a positive pregnancy test, pain and shock, and books the emergency theatre for laparoscopy.",
+          "The gynaecology registrar accepts her on the clinical picture and books the emergency theatre for laparoscopy.",
       },
       variants: [
         {
           when: BLEEDING,
           result: {
             content:
-              "The gynaecology team comes straight down. With a shocked patient and a positive pregnancy test she goes directly to theatre for laparotomy.",
+              "The gynaecology team comes straight down. She is now in shock and goes directly to theatre for laparotomy.",
           },
         },
         {
           when: { afterActions: ["bedside_ultrasound"] },
           result: {
             content:
-              "The gynaecology registrar reviews the free fluid on your bedside scan and takes her straight to theatre for laparoscopic salpingectomy.",
+              "The gynaecology registrar reviews the free fluid on your bedside scan and takes her straight to theatre for laparoscopy.",
           },
         },
       ],
@@ -799,7 +798,7 @@ export const theMissedPeriod: MedicalCase = {
           "order_pelvic_ultrasound",
         ],
         explanation:
-          "Call gynaecology as soon as pregnancy is confirmed in a woman with pain and signs of bleeding; do not wait for a formal scan.",
+          "An urgent referral needs findings that support it, but there is no need to wait for a formal scan.",
       },
     },
     {
@@ -831,8 +830,7 @@ export const theMissedPeriod: MedicalCase = {
       riskNote: "Can harm the bone marrow and liver; needs baseline bloods and follow-up.",
       result: {
         type: "text",
-        content:
-          "Methotrexate is given. It will take days to work; she is bleeding into her abdomen now and needs an operation, not a drug.",
+        content: "Methotrexate is given. Her pain continues, and her pressure is {bp}.",
       },
       clueTier: "none",
       supports: ["ectopic_pregnancy"],
@@ -851,7 +849,7 @@ export const theMissedPeriod: MedicalCase = {
       result: {
         type: "text",
         content:
-          "The surgical registrar reviews her, asks for a pregnancy test and a gynaecology opinion, and twelve minutes have passed while she keeps bleeding.",
+          "The surgical registrar reviews her but does not list her for theatre. Twelve minutes have passed, and her pressure is {bp}.",
       },
       clueTier: "none",
       supports: ["appendicitis"],
@@ -870,7 +868,7 @@ export const theMissedPeriod: MedicalCase = {
       result: {
         type: "text",
         content:
-          "IV antibiotics for presumed pelvic inflammatory disease are given. She is afebrile, has no discharge, and is still bleeding.",
+          "IV antibiotics are given for presumed pelvic inflammatory disease. Her pain continues, and her pressure is {bp}.",
       },
       clueTier: "none",
       supports: ["pelvic_inflammatory_disease"],

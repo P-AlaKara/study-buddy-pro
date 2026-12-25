@@ -854,14 +854,14 @@ export const theTearingPain: MedicalCase = {
       result: {
         type: "text",
         content:
-          "IV esmolol is titrated: heart rate falls to {hr} bpm (target ≤60) and right-arm pressure to {bp}. Systolic is still above the 100–120 target; with the rate controlled, a vasodilator can now be added safely.",
+          "IV esmolol is titrated: heart rate falls to {hr} bpm and right-arm pressure to {bp}.",
       },
       variants: [
         {
           when: { afterActions: ["give_vasodilator_alone"] },
           result: {
             content:
-              "IV esmolol blunts the reflex tachycardia from the vasodilator: heart rate falls to {hr} bpm (target ≤60) and right-arm pressure to {bp}.",
+              "IV esmolol blunts the reflex tachycardia from the vasodilator: heart rate falls to {hr} bpm and right-arm pressure to {bp}.",
           },
         },
       ],
@@ -881,8 +881,7 @@ export const theTearingPain: MedicalCase = {
       riskNote: "Can drop the blood pressure and cause a reflex tachycardia.",
       result: {
         type: "text",
-        content:
-          "GTN lowers the pressure to {bp}, but reflex tachycardia to {hr} bpm increases the force on the injured aortic wall.",
+        content: "GTN lowers the pressure to {bp}, but his heart rate climbs to {hr} bpm.",
       },
       variants: [
         {
@@ -902,7 +901,7 @@ export const theTearingPain: MedicalCase = {
       safeWhen: {
         allActionIds: ["give_beta_blocker"],
         explanation:
-          "Add a vasodilator only after beta-blockade has controlled the heart rate; otherwise reflex tachycardia increases aortic wall shear.",
+          "The heart rate was not controlled first, so lowering the pressure set off a reflex tachycardia.",
       },
       vitalsEffect: { hr: 16, systolicBp: -12 },
     },
@@ -917,14 +916,14 @@ export const theTearingPain: MedicalCase = {
       result: {
         type: "text",
         content:
-          "The cardiothoracic team accepts him on the clinical picture and activates the emergency theatre pathway for suspected type A dissection, asking for CT aortography on the way.",
+          "The cardiothoracic team accepts him on the clinical picture, alerts theatre and asks for urgent imaging on the way.",
       },
       variants: [
         {
           when: BLEEDING,
           result: {
             content:
-              "The cardiothoracic team comes straight down: with falling pressure and a likely haemopericardium, he is taken directly to theatre.",
+              "The cardiothoracic team comes straight down. With his pressure falling, he is taken directly to theatre.",
           },
         },
         {
@@ -948,7 +947,7 @@ export const theTearingPain: MedicalCase = {
           "check_both_arm_bp",
         ],
         explanation:
-          "Early surgical discussion is appropriate as soon as type A dissection is strongly suspected; do not wait for every result.",
+          "An urgent referral needs findings that support it, but there is no need to wait for every result.",
       },
     },
     {
@@ -961,8 +960,7 @@ export const theTearingPain: MedicalCase = {
       riskNote: "Bleeding risk; check contraindications first.",
       result: {
         type: "text",
-        content:
-          "Antithrombotic treatment is given for presumed ACS. His pressure drops to {bp} as the risk of catastrophic haemorrhage rises sharply.",
+        content: "Aspirin and heparin are given for presumed ACS. His pressure drops to {bp}.",
       },
       clueTier: "none",
       supports: ["acute_coronary_syndrome"],
@@ -1001,8 +999,7 @@ export const theTearingPain: MedicalCase = {
       riskNote: "Takes time to see whether it helps.",
       result: {
         type: "text",
-        content:
-          "The antacid has no effect. His pain continues while definitive imaging and impulse control are delayed.",
+        content: "The antacid has no effect. His pain continues.",
       },
       clueTier: "none",
       supports: ["acid_reflux"],

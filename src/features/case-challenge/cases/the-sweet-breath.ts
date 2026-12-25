@@ -933,14 +933,14 @@ export const theSweetBreath: MedicalCase = {
       result: {
         type: "text",
         content:
-          "A fixed-rate IV insulin infusion (0.1 units/kg/hour) is started with the fluids running. Hourly glucose, ketone and potassium checks are set up.",
+          "A fixed-rate IV insulin infusion (0.1 units/kg/hour) is started. Hourly blood checks are set up.",
       },
       variants: [
         {
           when: ACIDOTIC,
           result: {
             content:
-              "A fixed-rate IV insulin infusion is finally started. Ketone production will now switch off, but the acidosis was allowed to deepen for too long.",
+              "A fixed-rate IV insulin infusion is started and hourly blood checks are set up. He is still breathing at {rr} a minute.",
           },
         },
       ],
@@ -967,7 +967,7 @@ export const theSweetBreath: MedicalCase = {
       riskNote: "",
       result: {
         type: "text",
-        content: "IV ondansetron settles the vomiting. It does nothing for the cause.",
+        content: "IV ondansetron settles the vomiting.",
       },
       clueTier: "none",
       supports: [],
@@ -984,8 +984,7 @@ export const theSweetBreath: MedicalCase = {
       riskNote: "Adds a large sodium load and can lower potassium.",
       result: {
         type: "text",
-        content:
-          "Bicarbonate is pushed to 'fix the pH'. His potassium drops further and the sodium load adds to the osmotic stress on his brain — with no faster recovery of the acidosis.",
+        content: "Bicarbonate is given. His potassium falls, and he is no more alert.",
       },
       clueTier: "none",
       supports: [],
@@ -1004,7 +1003,7 @@ export const theSweetBreath: MedicalCase = {
       result: {
         type: "text",
         content:
-          "He vomits the oral rehydration solution within minutes. Ten minutes pass without IV fluid while his pressure drifts down to {bp}.",
+          "He vomits the oral rehydration solution within minutes. Over the next ten minutes his pressure drifts down to {bp}.",
       },
       clueTier: "none",
       supports: ["gastroenteritis"],
@@ -1024,7 +1023,7 @@ export const theSweetBreath: MedicalCase = {
       result: {
         type: "text",
         content:
-          "The surgical registrar examines him, finds a soft abdomen and asks whether anyone has checked a glucose. Ten minutes gone.",
+          "The surgical registrar examines him, finds a soft abdomen and does not plan an operation. Ten minutes have passed.",
       },
       clueTier: "none",
       supports: [],

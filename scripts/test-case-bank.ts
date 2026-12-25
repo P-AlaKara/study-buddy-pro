@@ -11,7 +11,8 @@ import { startTestDatabase } from "./gamification/pg-harness";
 
 const BEFORE = "20261215120000_issues.sql";
 const WORKBENCHES = "20261223120000_case_workbenches.sql";
-const WORDING = "20261225120000_neutral_treatment_notes.sql";
+const NOTES = "20261225120000_neutral_treatment_notes.sql";
+const RESPONSES = "20261225180000_neutral_treatment_responses.sql";
 const [untouched, withImages, edited, drafted] = SEED_CASES.map(({ id }) => id) as [
   string,
   string,
@@ -50,17 +51,23 @@ try {
     UPDATE clinical_cases
     SET published = jsonb_set(published, '{actions,0,label}', '"Reworded in the studio"')
     WHERE id = ${edited}`;
-  // A treatment note this creator has already rewritten, beside ones still as seeded.
+  // Treatment wording this creator has already rewritten, beside texts still as seeded.
   const reworded = "Reworded by a clinician.";
-  const [vomiting] = await sql<{ at: number }[]>`
-    SELECT (item.position - 1)::int AS at
-    FROM clinical_cases, jsonb_array_elements(published->'actions') WITH ORDINALITY AS item(action, position)
-    WHERE id = ${edited} AND item.action->>'id' = 'give_oral_rehydration_only'`;
-  await sql`
-    UPDATE clinical_cases
-    SET published = jsonb_set(
-      published, ARRAY['actions', ${String(vomiting!.at)}, 'riskNote'], to_jsonb(${reworded}::text))
-    WHERE id = ${edited}`;
+  const rewordedReply = "He stops vomiting. Reworded by a clinician.";
+  const rewrite = async (actionId: string, path: string[], text: string) => {
+    const [found] = await sql<{ at: number }[]>`
+      SELECT (item.position - 1)::int AS at
+      FROM clinical_cases,
+        jsonb_array_elements(published->'actions') WITH ORDINALITY AS item(action, position)
+      WHERE id = ${edited} AND item.action->>'id' = ${actionId}`;
+    await sql`
+      UPDATE clinical_cases
+      SET published = jsonb_set(
+        published, ${["actions", String(found!.at), ...path]}::text[], to_jsonb(${text}::text))
+      WHERE id = ${edited}`;
+  };
+  await rewrite("give_oral_rehydration_only", ["riskNote"], reworded);
+  await rewrite("give_antiemetic", ["result", "content"], rewordedReply);
   // An unpublished change to something other than the actions.
   await sql`
     UPDATE clinical_cases
@@ -73,7 +80,7 @@ try {
   assert.deepEqual(await read(edited), before.get(edited));
   console.log("✓ the workbenches update leaves a case edited in the studio exactly as it was");
 
-  assert.ok((await db.migrateTo(WORDING)).includes(WORDING));
+  assert.deepEqual(await db.migrateTo(RESPONSES), [NOTES, RESPONSES]);
   assert.deepEqual((await read(untouched)).published, seed(untouched));
   assert.deepEqual(validateCase((await read(untouched)).published), []);
   console.log("✓ an unedited case matches the version in the repository, and passes validation");
@@ -96,14 +103,23 @@ try {
     treatment(ours, "give_bicarbonate").riskNote,
     treatment(seed(edited), "give_bicarbonate").riskNote,
   );
-  assert.deepEqual(
-    ours.actions.map(({ riskNote: _note, ...rest }) => rest),
-    theirs.actions.map(({ riskNote: _note, ...rest }) => rest),
+  assert.equal(
+    treatment(ours, "give_bicarbonate").result.content,
+    treatment(seed(edited), "give_bicarbonate").result.content,
   );
+  assert.equal(treatment(ours, "give_antiemetic").result.content, rewordedReply);
+  // Everything but the wording under test is as the creator left it.
+  const structure = ({ actions }: MedicalCase) =>
+    actions.map(({ riskNote: _note, result: _result, variants, safeWhen, ...rest }) => ({
+      ...rest,
+      variants: variants?.map(({ when }) => when),
+      safeWhen: { ...safeWhen, explanation: "" },
+    }));
+  assert.deepEqual(structure(ours), structure(theirs));
   console.log("✓ neutral wording reaches an edited case without touching the creator's own words");
 
   const settled = await Promise.all(SEED_CASES.map(({ id }) => read(id)));
-  for (const name of [WORKBENCHES, WORDING]) {
+  for (const name of [WORKBENCHES, NOTES, RESPONSES]) {
     const file = new URL(`../supabase/migrations/${name}`, import.meta.url);
     // One connection: the file carries its own BEGIN and COMMIT.
     await db.pool(1).unsafe(readFileSync(fileURLToPath(file), "utf8"));

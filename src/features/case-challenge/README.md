@@ -37,7 +37,7 @@ History has no rules: a blank topic, or a field the case did not fill in, reads 
 
 A test is **low yield** (`results/relevance.ts`), and costs `scoring.perUnnecessaryTest`, when it is not a routine baseline, not written into the case, and not sensible for the patient's conditions or any listed differential.
 
-Nothing on screen may reveal whether the case wrote an entry: labels, times and costs come from the catalogue, both kinds look the same, and `npm run test:workbench` checks this. The same goes for diagnoses: `diagnosisChoices` lists them alphabetically, and the commit window opens with none selected. A treatment's name and `riskNote` are read before it is chosen, so they give its own risks and never say whether it is right; the debrief explains that. `encounter-log.ts` turns completed actions into one entry per choice for the interaction history, patient chart and response card.
+Nothing on screen may reveal whether the case wrote an entry: labels, times and costs come from the catalogue, both kinds look the same, and `npm run test:workbench` checks this. The same goes for diagnoses: `diagnosisChoices` lists them alphabetically, and the commit window opens with none selected. A treatment's name and `riskNote` are read before it is chosen, so they give its own risks and never say whether it is right. Its response and safety warning say only what happens to the patient, unless it ends the case. The debrief explains the rest. `encounter-log.ts` turns completed actions into one entry per choice for the interaction history, patient chart and response card.
 
 ## State-dependent results
 

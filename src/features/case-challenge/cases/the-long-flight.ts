@@ -789,7 +789,7 @@ export const theLongFlight: MedicalCase = {
           when: HYPOXIC,
           result: {
             content:
-              "Oxygen is applied via a non-rebreather mask. Her saturation climbs only to {spo2}%: better, but she is still hypoxaemic until the cause is treated.",
+              "Oxygen is applied via a non-rebreather mask. Her saturation climbs only to {spo2}%: better, but she is still hypoxaemic.",
           },
         },
       ],
@@ -874,14 +874,14 @@ export const theLongFlight: MedicalCase = {
       result: {
         type: "text",
         content:
-          "Thrombolysis is given although her blood pressure is holding at {bp}. Without shock, it exposes Amara to major and intracranial bleeding risk for no survival benefit.",
+          "Thrombolysis is given. Her blood pressure is holding at {bp}, and she now needs close watching for bleeding.",
       },
       variants: [
         {
           when: { afterActions: ["start_anticoagulation"] },
           result: {
             content:
-              "Thrombolysis is given on top of therapeutic anticoagulation, although her blood pressure is holding at {bp}. Without shock, the combination adds major and intracranial bleeding risk for no survival benefit.",
+              "Thrombolysis is given on top of therapeutic anticoagulation. Her blood pressure is holding at {bp}, and she now needs close watching for bleeding.",
           },
         },
       ],
@@ -901,8 +901,7 @@ export const theLongFlight: MedicalCase = {
       riskNote: "Allergy and other adverse drug effects.",
       result: {
         type: "text",
-        content:
-          "Antibiotics are given, but they do not address her worsening hypoxaemia or thromboembolic disease.",
+        content: "Antibiotics are given. She is no less breathless, and her saturation is {spo2}%.",
       },
       clueTier: "none",
       supports: ["pneumonia"],
