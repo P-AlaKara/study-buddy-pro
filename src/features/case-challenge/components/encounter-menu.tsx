@@ -2,6 +2,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Clock3, Compass, Gauge, Lightbulb, MoreHorizontal } from "lucide-react";
 import { formatCaseClock, type GameState } from "../engine.js";
 import type { MedicalCase } from "../schema.js";
+import { liveScore } from "./case-constants.js";
 import { HudTip } from "./hud-tooltip.js";
 
 /**
@@ -23,7 +24,8 @@ export function EncounterMenu({
   onOpenChange: (open: boolean) => void;
   onOpenTour: () => void;
 }) {
-  const { total, maximum } = game.score;
+  const { maximum } = game.score;
+  const total = liveScore(game.score);
   const percent = maximum > 0 ? Math.round((Math.max(0, total) / maximum) * 100) : 0;
   const hintsUsed = game.hintsUsed.length;
   const hintsTotal = caseDefinition.hints.length;

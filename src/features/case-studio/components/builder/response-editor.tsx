@@ -31,6 +31,7 @@ import {
   TextArea,
   TextInput,
 } from "../studio-ui";
+import { FindingsEditor } from "./findings-editor";
 import { AddRow } from "./small-editors";
 
 /* ---- Response text with live values -------------------------------------- */
@@ -41,6 +42,7 @@ export function ResponseTextField({
   value,
   onChange,
   label,
+  required = true,
   anchor,
 }: {
   definition: MedicalCase;
@@ -48,6 +50,7 @@ export function ResponseTextField({
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  required?: boolean;
   anchor?: string;
 }) {
   const meta = CATEGORY_META[category];
@@ -74,7 +77,7 @@ export function ResponseTextField({
   return (
     <Field
       label={label ?? meta.responseLabel}
-      required
+      required={required}
       help={meta.responseHelp}
       {...(anchor ? { anchor } : {})}
     >
@@ -445,6 +448,7 @@ function withoutKey<T extends object, K extends keyof T>(value: T, key: K): T {
 export function ResponseEditor({
   definition,
   category,
+  entryId,
   result,
   onChange,
   onAddImage,
@@ -452,6 +456,8 @@ export function ResponseEditor({
 }: {
   definition: MedicalCase;
   category: ActionCategory;
+  /** Where the action is filed; suggests the findings students expect there. */
+  entryId?: string | undefined;
   result: CaseActionResult;
   onChange: (result: CaseActionResult) => void;
   onAddImage: () => void;
@@ -489,11 +495,29 @@ export function ResponseEditor({
           />
         </Field>
       )}
+      {(category === "ask" || category === "examine") && (
+        <Field
+          label="Findings"
+          group
+          help="Shown first, one row each. Record important negatives as well as positives."
+        >
+          <FindingsEditor
+            entryId={entryId}
+            findings={result.findings ?? []}
+            onChange={(findings) =>
+              onChange(
+                findings.length > 0 ? { ...result, findings } : withoutKey(result, "findings"),
+              )
+            }
+          />
+        </Field>
+      )}
       <ResponseTextField
         definition={definition}
         category={category}
         value={result.content}
         onChange={(content) => onChange({ ...result, content })}
+        required={!result.findings?.length}
         {...(result.type === "lab_table"
           ? { label: "Summary the student reads with the table" }
           : {})}

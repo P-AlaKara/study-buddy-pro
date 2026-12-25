@@ -267,12 +267,14 @@ export function SelectInput<T extends string>({
 }: {
   value: T | "";
   onChange: (value: T) => void;
-  options: readonly { value: T; label: string }[];
+  /** Options sharing a `group` (listed together) sit under that heading. */
+  options: readonly { value: T; label: string; group?: string }[];
   placeholder?: string | undefined;
   ariaLabel?: string | undefined;
   className?: string | undefined;
 }) {
   const field = useFieldIds();
+  const groups = [...new Set(options.map(({ group }) => group ?? ""))];
   return (
     <select
       id={field?.id}
@@ -287,11 +289,22 @@ export function SelectInput<T extends string>({
           {placeholder}
         </option>
       )}
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
+      {groups.map((group) => {
+        const items = options
+          .filter((option) => (option.group ?? "") === group)
+          .map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ));
+        return group ? (
+          <optgroup key={group} label={group}>
+            {items}
+          </optgroup>
+        ) : (
+          items
+        );
+      })}
     </select>
   );
 }

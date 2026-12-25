@@ -1,3 +1,5 @@
+import { catalogueEntry, workbenchKind } from "./catalogue/index.js";
+import { isConditionId } from "./results/conditions.js";
 import {
   CLUE_TIERS,
   ECG_PRESETS,
@@ -125,7 +127,28 @@ export function validateCase(caseDefinition: MedicalCase): CaseValidationIssue[]
     }
   }
 
+  // Tests and examinations the case leaves blank are read from this profile.
+  const conditions = caseDefinition.clinicalProfile?.conditions ?? [];
+  if (conditions.length === 0) {
+    issues.push({
+      path: "clinicalProfile",
+      message: "The clinical profile needs at least one condition.",
+    });
+  }
+  for (const { id } of conditions) {
+    if (!isConditionId(id)) {
+      issues.push({ path: "clinicalProfile", message: `Unknown clinical condition ${id}.` });
+    }
+  }
+
   for (const action of caseDefinition.actions) {
+    const kind = workbenchKind(action.category);
+    if (kind && catalogueEntry(action.entry)?.kind !== kind) {
+      issues.push({
+        path: `actions.${action.id}.entry`,
+        message: `Action ${action.id} is not filed under the shared catalogue.`,
+      });
+    }
     if (!CLUE_TIERS.includes(action.clueTier)) {
       issues.push({ path: `actions.${action.id}.clueTier`, message: "Unknown clue tier." });
     }

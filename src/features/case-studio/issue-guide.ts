@@ -87,12 +87,19 @@ function translate(message: string, definition: MedicalCase): string {
   if (/^Safety prerequisite .* is not a valid action\.$/.exec(message)) {
     return "The “only safe after…” condition refers to an action that no longer exists.";
   }
+  if ((match = /^Action (.+) is not filed under the shared catalogue\.$/.exec(message))) {
+    return "Choose what this is filed under, so students can find it.";
+  }
+  if (/^Unknown clinical condition/.test(message)) {
+    return "The clinical profile uses a condition the simulator no longer has. Choose it again.";
+  }
   if (/^Unknown ECG preset/.exec(message)) return "Choose one of the available ECG patterns.";
   const table: Record<string, string> = {
+    "The clinical profile needs at least one condition.":
+      "Choose at least one condition in the clinical profile. It decides the results you don't write.",
     "Action IDs must be unique within a case.":
       "Two actions share the same internal ID. Rename one under Advanced.",
-    "A case needs at least one action.":
-      "Add at least one question, examination, test or treatment.",
+    "A case needs at least one action.": "Add at least one finding, test result or treatment.",
     "List at least one specialty.": "Choose at least one specialty.",
     "The patient needs a name.": "Give the patient a name.",
     "Intro must be 40 words or fewer.": "Shorten the opening scene to 40 words or fewer.",
@@ -164,6 +171,8 @@ function locate(
     case "scoring":
     case "mockComparisonPercent":
       return { step: "scoring", anchor: "studio-points" };
+    case "clinicalProfile":
+      return { step: "tests", anchor: "studio-profile" };
     case "assets":
       return { step: "tests", anchor: second ? `studio-asset-${second}` : "studio-images" };
     case "solution": {

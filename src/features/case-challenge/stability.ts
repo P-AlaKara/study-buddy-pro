@@ -1,11 +1,5 @@
-import {
-  applyAction,
-  beginCase,
-  createInitialState,
-  type GameState,
-  type RuntimeVitals,
-} from "./engine.js";
-import type { CaseAction, MedicalCase, VitalsDelta } from "./schema.js";
+import { replayEncounter, type GameState, type RuntimeVitals } from "./engine.js";
+import type { MedicalCase, VitalsDelta } from "./schema.js";
 
 /**
  * Patient stability, derived from the engine's state. Pure and React-free like
@@ -234,64 +228,56 @@ export interface StabilityAlert {
 interface Checkpoint {
   minute: number;
   vitals: RuntimeVitals;
-  /** The action whose completion produced this checkpoint (null at arrival). */
-  action: CaseAction | null;
+  /** Whether completing a treatment produced this checkpoint. */
+  treatment: boolean;
   /** Deterioration rules that fired on the way to this checkpoint. */
   firedRules: number;
   assessment: StabilityAssessment;
 }
 
 /**
- * The assessment after every completed action, by replaying the encounter
+ * The assessment after every completed step, by replaying the encounter
  * through the engine (deterministic: only actions move time and vitals in
  * play). Returns null when the encounter cannot be replayed against this
  * version of the case, e.g. a save from before an action was removed.
  */
 function replayCheckpoints(state: GameState, caseDefinition: MedicalCase): Checkpoint[] | null {
-  const actionById = new Map(caseDefinition.actions.map((action) => [action.id, action]));
-  let replay = createInitialState(caseDefinition);
+  const replay = replayEncounter(state, caseDefinition);
+  if (!replay) return null;
+  const { start, steps } = replay;
   const checkpoints: Checkpoint[] = [
     {
-      minute: replay.timeMinute,
-      vitals: replay.vitals,
-      action: null,
+      minute: start.timeMinute,
+      vitals: start.vitals,
+      treatment: false,
       firedRules: 0,
-      assessment: assessStability(replay, caseDefinition),
+      assessment: assessStability(start, caseDefinition),
     },
+    ...steps.map(({ actions, before, after }) => ({
+      minute: after.timeMinute,
+      vitals: after.vitals,
+      treatment: actions.some((action) => action.category === "treat"),
+      firedRules:
+        after.appliedDeteriorationRuleIds.length - before.appliedDeteriorationRuleIds.length,
+      assessment: assessStability(after, caseDefinition),
+    })),
   ];
-  try {
-    if (state.completedActions.length > 0) replay = beginCase(replay, caseDefinition);
-    for (const entry of state.completedActions) {
-      const firedBefore = replay.appliedDeteriorationRuleIds.length;
-      replay = applyAction(replay, caseDefinition, entry.actionId);
-      checkpoints.push({
-        minute: replay.timeMinute,
-        vitals: replay.vitals,
-        action: actionById.get(entry.actionId) ?? null,
-        firedRules: replay.appliedDeteriorationRuleIds.length - firedBefore,
-        assessment: assessStability(replay, caseDefinition),
-      });
-      if (replay.status !== "active") break;
-    }
-  } catch {
-    return null;
-  }
-  const last = checkpoints.at(-1)!;
+  const last = steps.at(-1)?.after ?? start;
   const same =
-    last.minute === state.timeMinute &&
-    replay.appliedDeteriorationRuleIds.length === state.appliedDeteriorationRuleIds.length &&
+    last.timeMinute === state.timeMinute &&
+    last.appliedDeteriorationRuleIds.length === state.appliedDeteriorationRuleIds.length &&
     (Object.keys(state.vitals) as Array<keyof RuntimeVitals>).every(
-      (key) => replay.vitals[key] === state.vitals[key],
+      (key) => last.vitals[key] === state.vitals[key],
     );
   if (!same) {
     // Time passed without an action (the studio's "wait"): judge the live state too.
     checkpoints.push({
       minute: state.timeMinute,
       vitals: state.vitals,
-      action: null,
+      treatment: false,
       firedRules: Math.max(
         0,
-        state.appliedDeteriorationRuleIds.length - replay.appliedDeteriorationRuleIds.length,
+        state.appliedDeteriorationRuleIds.length - last.appliedDeteriorationRuleIds.length,
       ),
       assessment: assessStability(state, caseDefinition),
     });
@@ -371,7 +357,7 @@ export function assessStabilityAlert(
 ): StabilityAlert {
   const assessment = assessStability(state, caseDefinition);
   const checkpoints = replayCheckpoints(state, caseDefinition) ?? [
-    { minute: state.timeMinute, vitals: state.vitals, action: null, firedRules: 0, assessment },
+    { minute: state.timeMinute, vitals: state.vitals, treatment: false, firedRules: 0, assessment },
   ];
 
   let episode: CriticalEpisode | null = null;
@@ -401,7 +387,7 @@ export function assessStabilityAlert(
     // The stretch was already open, so this action was started on a
     // critical patient; if they are worse once it completes, the treatment
     // has not helped (or has harmed).
-    const treatment = point.action?.category === "treat";
+    const { treatment } = point;
     episode = {
       ...episode,
       escalations: episode.escalations + (worse ? 1 : 0),

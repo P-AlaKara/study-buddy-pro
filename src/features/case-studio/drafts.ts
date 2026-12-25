@@ -202,6 +202,14 @@ export function checkCaseShape(value: unknown): StudioIssue[] {
       issues.push({ severity: "error", path: field, message: `${field} must be an object.` });
     }
   }
+  const profile = value["clinicalProfile"];
+  if (profile !== undefined && !(isRecord(profile) && Array.isArray(profile["conditions"]))) {
+    issues.push({
+      severity: "error",
+      path: "clinicalProfile",
+      message: "clinicalProfile must list its conditions.",
+    });
+  }
   const solution = value["solution"];
   if (isRecord(solution)) {
     if (!Array.isArray(solution["keyTreatment"])) {
@@ -236,8 +244,11 @@ export function checkCaseShape(value: unknown): StudioIssue[] {
       if (!ACTION_CATEGORIES.includes(action["category"] as ActionCategory)) {
         issues.push({ severity: "error", path, message: "Unknown action category." });
       }
-      if (!isRecord(action["result"])) {
+      const result = action["result"];
+      if (!isRecord(result)) {
         issues.push({ severity: "error", path, message: "Action has no result." });
+      } else if (result["findings"] !== undefined && !Array.isArray(result["findings"])) {
+        issues.push({ severity: "error", path, message: "findings must be an array." });
       }
       for (const field of ["supports", "against"] as const) {
         if (!Array.isArray(action[field])) {
@@ -250,9 +261,9 @@ export function checkCaseShape(value: unknown): StudioIssue[] {
 }
 
 const CATEGORY_PLURAL: Record<ActionCategory, string> = {
-  ask: "history questions",
-  examine: "examinations",
-  test: "tests",
+  ask: "history findings",
+  examine: "examination findings",
+  test: "test results",
   treat: "treatments",
 };
 
@@ -275,7 +286,7 @@ function qualityWarnings(definition: MedicalCase): StudioIssue[] {
   if (keyClues.length < 2) {
     warn(
       "actions.@keyClue",
-      "Mark at least two findings as key clues so one lucky question can't give the case away.",
+      "Mark at least two findings as key clues so one lucky choice can't give the case away.",
     );
   }
   if (
@@ -302,9 +313,6 @@ function qualityWarnings(definition: MedicalCase): StudioIssue[] {
   if (!definition.actions.some((action) => action.immediateFailure)) {
     warn("actions.@fatal", "Add an action that ends the case, such as an unsafe discharge.");
   }
-  if (!definition.actions.some((action) => action.isUnnecessary)) {
-    warn("actions.@unnecessary", "Add an unnecessary test to discourage over-investigation.");
-  }
   if (!definition.patient.presentingTags?.length) {
     warn("patient.presentingTags", "Add a few key features to show on the patient card.");
   }
@@ -319,8 +327,17 @@ function qualityWarnings(definition: MedicalCase): StudioIssue[] {
   }
   for (const action of definition.actions) {
     if (!action.label.trim()) warn(`actions.${action.id}.label`, "This action has no wording yet.");
-    if (!action.result.content.trim()) {
+    if (!action.result.content.trim() && !action.result.findings?.length) {
       warn(`actions.${action.id}.result`, "The response students see is empty.");
+    }
+    for (const { findings } of [action.result, ...(action.variants ?? []).map((v) => v.result)]) {
+      const unfinished = findings?.some(
+        ({ label, value, status = "present" }) =>
+          !label.trim() || (!value.trim() && (status === "present" || status === "absent")),
+      );
+      if (unfinished) {
+        warn(`actions.${action.id}.result`, "A finding is missing its name or what it shows.");
+      }
     }
     if (action.clueTier !== "none" && !action.supports.length && !action.against.length) {
       warn(

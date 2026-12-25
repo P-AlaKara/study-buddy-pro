@@ -13,11 +13,13 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react";
+import { catalogueEntry, entryName } from "@/features/case-challenge/catalogue/index";
 import { CLUE_TIERS, type CaseAction, type MedicalCase } from "@/features/case-challenge/schema";
 import { cn } from "@/lib/utils";
 import { deltaParts } from "../../case-analysis";
 import type { StudioCheck } from "../../issue-guide";
-import { CATEGORY_META, CLUE_META, GROUP_PRESETS } from "../../vocabulary";
+import { entryGroups, fileUnder, isFiled } from "../../filing";
+import { CATEGORY_META, CLUE_META, TREATMENT_HEADINGS } from "../../vocabulary";
 import { ActionTags, previewText } from "../clinical-display";
 import {
   Button,
@@ -28,6 +30,7 @@ import {
   FOCUS_RING,
   IconButton,
   NumberInput,
+  SelectInput,
   TextArea,
   TextInput,
   Toggle,
@@ -215,7 +218,11 @@ export function ActionEditor({
         .map((item) => item.group!),
     ),
   ];
-  const groupOptions = [...new Set([...GROUP_PRESETS[action.category], ...customGroups])];
+  const groupOptions = [...new Set([...TREATMENT_HEADINGS, ...customGroups])];
+  const entry = isFiled(action) ? catalogueEntry(action.entry) : undefined;
+  const neighbours = entry
+    ? definition.actions.filter((item) => item.entry === entry.id && item.id !== action.id)
+    : [];
   const diagnosisOptions = definition.differential
     .filter((item) => item.label)
     .map((item) => ({
@@ -384,8 +391,32 @@ export function ActionEditor({
         </ul>
       )}
 
-      <EditorSection title={`1. What the student does`}>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <EditorSection title={isTreat ? "1. What the student does" : "1. Where students find it"}>
+        <div
+          className={cn(
+            "grid gap-4",
+            isTreat
+              ? "lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
+              : "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]",
+          )}
+        >
+          {!isTreat && (
+            <Field
+              label="Filed under"
+              required
+              help="What students choose to reveal this."
+              anchor={`studio-entry-${action.id}`}
+            >
+              <SelectInput
+                value={entry?.id ?? ""}
+                placeholder="Choose where it belongs"
+                options={entryGroups(action.category).flatMap(({ label, entries }) =>
+                  entries.map((item) => ({ value: item.id, label: entryName(item), group: label })),
+                )}
+                onChange={(entryId) => onActionChange(fileUnder(action, entryId))}
+              />
+            </Field>
+          )}
           <Field
             label={meta.actionLabel}
             required
@@ -395,31 +426,44 @@ export function ActionEditor({
           >
             <TextInput value={action.label} onChange={(label) => set({ label })} />
           </Field>
-          <Field
-            label="Clinical heading"
-            help={`Groups related ${meta.plural} for authors and reviewers. Students don't see it.`}
-          >
-            <TextInput
-              value={action.group ?? ""}
-              list={listId}
-              placeholder="Choose or type a heading"
-              onChange={(group) =>
-                onActionChange(group.trim() ? { ...action, group } : omitKey(action, "group"))
-              }
-            />
-            <datalist id={listId}>
-              {groupOptions.map((option) => (
-                <option key={option} value={option} />
-              ))}
-            </datalist>
-          </Field>
+          {isTreat && (
+            <Field
+              label="Clinical heading"
+              help={`Groups related ${meta.plural} for authors and reviewers. Students don't see it.`}
+            >
+              <TextInput
+                value={action.group ?? ""}
+                list={listId}
+                placeholder="Choose or type a heading"
+                onChange={(group) =>
+                  onActionChange(group.trim() ? { ...action, group } : omitKey(action, "group"))
+                }
+              />
+              <datalist id={listId}>
+                {groupOptions.map((option) => (
+                  <option key={option} value={option} />
+                ))}
+              </datalist>
+            </Field>
+          )}
         </div>
+        {entry && (
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
+            Takes {entry.minutes} min{entry.cost > 0 ? ` and costs $${entry.cost}` : ""}, the same
+            in every case.
+            {neighbours.length > 0 &&
+              ` Revealed together with ${neighbours
+                .map(({ label }) => `“${label || "Untitled"}”`)
+                .join(", ")}.`}
+          </p>
+        )}
       </EditorSection>
 
       <EditorSection title={`2. ${meta.responseLabel}`}>
         <ResponseEditor
           definition={definition}
           category={action.category}
+          entryId={action.entry}
           result={action.result}
           onChange={(result) => set({ result })}
           onAddImage={onAddImage}
@@ -427,41 +471,43 @@ export function ActionEditor({
         />
       </EditorSection>
 
-      <EditorSection title="3. Time and cost">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[10rem_10rem_minmax(0,1fr)]">
-          <Field
-            label="Time it takes"
-            required
-            help="Simulated minutes. The patient can deteriorate meanwhile."
-          >
-            <NumberInput
-              value={action.timeCostMin}
-              min={0}
-              suffix="min"
-              onChange={(value) => set({ timeCostMin: value ?? 0 })}
-            />
-          </Field>
-          <Field label="Cost" help="Shown as hospital spend. No effect on the score.">
-            <NumberInput
-              value={action.moneyCost}
-              min={0}
-              suffix="$"
-              onChange={(value) => set({ moneyCost: value ?? 0 })}
-            />
-          </Field>
-          <Field
-            label="Risk note"
-            help="Shown to the student before they choose it."
-            example="Ionising radiation and contrast exposure."
-          >
-            <TextInput value={action.riskNote} onChange={(riskNote) => set({ riskNote })} />
-          </Field>
-        </div>
-      </EditorSection>
+      {isTreat && (
+        <EditorSection title="3. Time and cost">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[10rem_10rem_minmax(0,1fr)]">
+            <Field
+              label="Time it takes"
+              required
+              help="Simulated minutes. The patient can deteriorate meanwhile."
+            >
+              <NumberInput
+                value={action.timeCostMin}
+                min={0}
+                suffix="min"
+                onChange={(value) => set({ timeCostMin: value ?? 0 })}
+              />
+            </Field>
+            <Field label="Cost" help="Shown as hospital spend. No effect on the score.">
+              <NumberInput
+                value={action.moneyCost}
+                min={0}
+                suffix="$"
+                onChange={(value) => set({ moneyCost: value ?? 0 })}
+              />
+            </Field>
+            <Field
+              label="Risk note"
+              help="Shown to the student before they choose it."
+              example="Ionising radiation and contrast exposure."
+            >
+              <TextInput value={action.riskNote} onChange={(riskNote) => set({ riskNote })} />
+            </Field>
+          </div>
+        </EditorSection>
+      )}
 
-      {!isTreat && <EditorSection title="4. Clinical significance">{meaning}</EditorSection>}
+      {!isTreat && <EditorSection title="3. Clinical significance">{meaning}</EditorSection>}
 
-      <EditorSection title={isTreat ? "4. Scoring and safety" : "5. Scoring and safety"}>
+      <EditorSection title="4. Scoring and safety">
         {isTreat ? (
           <>
             {scoringToggles}
@@ -582,7 +628,7 @@ export function ActionEditor({
         {onAddAfter && (
           <Button tone="quiet" onClick={onAddAfter}>
             <Plus aria-hidden className="size-4" /> Add another {meta.noun}
-            {action.group ? ` under “${action.group}”` : ""}
+            {entry || action.group ? ` under “${entry ? entryName(entry) : action.group}”` : ""}
           </Button>
         )}
         <span className="ml-auto flex flex-wrap gap-2">

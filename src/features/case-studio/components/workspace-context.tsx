@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import type { ActionCategory, CaseAction, MedicalCase } from "@/features/case-challenge/schema";
 import type { StudioCheck } from "../issue-guide";
-import { GROUP_PRESETS, UNGROUPED, type BuildStep } from "../vocabulary";
+import { actionHeading, headingsFor } from "../filing";
+import { UNFILED, type BuildStep } from "../vocabulary";
 
 export interface JumpTarget {
   step: BuildStep;
@@ -97,7 +98,7 @@ export interface ActionGroup {
   actions: CaseAction[];
 }
 
-/** Actions of one category under their clinical headings, presets first. */
+/** Actions of one category under their headings, in the catalogue's order. */
 export function groupActions(
   actions: readonly CaseAction[],
   category: ActionCategory,
@@ -105,13 +106,13 @@ export function groupActions(
   const groups = new Map<string, CaseAction[]>();
   for (const action of actions) {
     if (action.category !== category) continue;
-    const name = action.group?.trim() || UNGROUPED;
+    const name = actionHeading(action);
     groups.set(name, [...(groups.get(name) ?? []), action]);
   }
-  const presets = GROUP_PRESETS[category];
+  const order = headingsFor(category);
   const rank = (name: string) => {
-    if (name === UNGROUPED) return 10_000;
-    const index = presets.indexOf(name);
+    if (name === UNFILED) return 10_000;
+    const index = order.indexOf(name);
     return index === -1 ? 1_000 : index;
   };
   return [...groups.entries()]

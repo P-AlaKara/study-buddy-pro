@@ -5,6 +5,7 @@ import { useAuth } from "@/features/auth/auth-context";
 import { formatCaseClock, type GameState } from "../engine.js";
 import type { MedicalCase } from "../schema.js";
 import { caseNumberLabel } from "./case-panel.js";
+import { liveScore } from "./case-constants.js";
 import { ScoreMeter } from "./case-ui.js";
 import { EncounterMenu } from "./encounter-menu.js";
 import { HudTip } from "./hud-tooltip.js";
@@ -103,7 +104,7 @@ export function EncounterTopBar({
           Tour
         </button>
         <div className="hidden xl:block" data-tour="score">
-          <ScoreMeter score={game.score.total} maximum={game.score.maximum} />
+          <ScoreMeter score={liveScore(game.score)} maximum={game.score.maximum} />
         </div>
         <span
           className="case-float-pill hidden items-center gap-1.5 px-3 py-2 text-xs font-extrabold text-slate-700 lg:inline-flex"

@@ -9,6 +9,7 @@ import {
   createInitialState,
   getCommitReadiness,
   openCommit,
+  performItems,
   rankDifferential,
   removeFromDifferential,
   requestNextHint,
@@ -16,6 +17,8 @@ import {
   tagEvidence,
   type GameState,
 } from "../engine.js";
+import { encounterLog } from "../encounter-log.js";
+import { workbenchItem } from "../workbench.js";
 import type { NextCase } from "../case-summary.js";
 import type { ActionCategory, CaseAction, MedicalCase } from "../schema.js";
 import { useAuth } from "@/features/auth/auth-context";
@@ -42,13 +45,11 @@ import { useStabilityAlert } from "./use-stability-alert.js";
 import { useVitalsFeed } from "./use-vitals-feed.js";
 import { VitalsMonitor } from "./vitals-monitor.js";
 import { PatientStatusChips, WardBackdrop } from "./ward-backdrop.js";
-import {
-  engineMessage,
-  typingDelay,
-  workspaceToolMeta,
-  type AvatarReaction,
-  type RightTab,
-} from "./case-constants.js";
+import { engineMessage, workspaceToolMeta, type RightTab } from "./case-constants.js";
+import { INITIAL_WORKBENCH_VIEW, type WorkbenchView } from "./workbench/workbench-view.js";
+
+/** How long the patient takes to answer, whatever the topic. */
+const ANSWER_DELAY_MS = 900;
 
 export function CaseChallengeScreen({
   caseDefinition,
@@ -69,14 +70,17 @@ export function CaseChallengeScreen({
   const ownerReady = !syncToAccount || !authLoading;
   const owner = syncToAccount && !isCoach ? profile?.id : undefined;
   const [game, setGame] = useState<GameState>(() => createInitialState(caseDefinition));
+  const [workbench, setWorkbench] = useState<WorkbenchView>(INITIAL_WORKBENCH_VIEW);
+  /** How many choices the last action carried out (several tests can go together). */
+  const [latestCount, setLatestCount] = useState(1);
   const [actionCategory, setActionCategory] = useState<ActionCategory>("ask");
   const [activeTool, setActiveTool] = useState<RightTab>("chart");
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [clinicalNotes, setClinicalNotes] = useState("");
   const [unreadFindings, setUnreadFindings] = useState(0);
   const [findingNotice, setFindingNotice] = useState(false);
-  const [typingActionId, setTypingActionId] = useState<string | null>(null);
-  const [avatarReaction, setAvatarReaction] = useState<AvatarReaction>(null);
+  /** The history topic the patient is answering. */
+  const [pendingLabel, setPendingLabel] = useState<string | undefined>(undefined);
   const [error, setError] = useState("");
   const [commitOpen, setCommitOpen] = useState(false);
   const [commitDiagnosis, setCommitDiagnosis] = useState("");
@@ -110,9 +114,11 @@ export function CaseChallengeScreen({
   const stability = useStabilityAlert(game, caseDefinition);
 
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previousEvidenceCount = useRef(0);
+  // An answer arrives after a pause; it applies to the encounter as it is then.
+  const gameRef = useRef(game);
+  gameRef.current = game;
   // Null until the encounter for the current case has been resolved (restored
   // from storage or freshly created); gates autosave so a fresh initial state
   // never overwrites saved progress before we've read it.
@@ -125,8 +131,9 @@ export function CaseChallengeScreen({
     setWorkspaceOpen(false);
     setUnreadFindings(0);
     setFindingNotice(false);
-    setTypingActionId(null);
-    setAvatarReaction(null);
+    setWorkbench(INITIAL_WORKBENCH_VIEW);
+    setLatestCount(1);
+    setPendingLabel(undefined);
     setError("");
     setCommitOpen(false);
     setHistoryOpen(false);
@@ -136,7 +143,6 @@ export function CaseChallengeScreen({
     setMenuOpen(false);
     setResponseDismissedAt(null);
     if (typingTimer.current) clearTimeout(typingTimer.current);
-    if (reactionTimer.current) clearTimeout(reactionTimer.current);
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
   }
 
@@ -205,7 +211,6 @@ export function CaseChallengeScreen({
   useEffect(
     () => () => {
       if (typingTimer.current) clearTimeout(typingTimer.current);
-      if (reactionTimer.current) clearTimeout(reactionTimer.current);
       if (noticeTimer.current) clearTimeout(noticeTimer.current);
     },
     [],
@@ -232,29 +237,20 @@ export function CaseChallengeScreen({
     noticeTimer.current = setTimeout(() => setFindingNotice(false), 4200);
   }, [caseDefinition.id, game.caseId, game.discoveredEvidence.length, activeTool, workspaceOpen]);
 
-  const actions = useMemo(
-    () => caseDefinition.actions.filter((action) => action.category === actionCategory),
-    [actionCategory, caseDefinition.actions],
-  );
-  const actionById = useMemo(
-    () => new Map(caseDefinition.actions.map((action) => [action.id, action])),
-    [caseDefinition.actions],
-  );
-  const completedIds = useMemo(
-    () => new Set(game.completedActions.map((action) => action.actionId)),
-    [game.completedActions],
-  );
+  const log = useMemo(() => encounterLog(game, caseDefinition), [game, caseDefinition]);
+  const latestChoices = log.slice(-latestCount);
   const nextHint = caseDefinition.hints[game.hintsUsed.length];
   const commitReadiness = getCommitReadiness(game, caseDefinition);
   const latestAction = game.completedActions.at(-1);
   // The response card covers each new action until it is dismissed.
   const showResponse =
     game.phase === "investigate" &&
-    (Boolean(typingActionId) ||
+    (pendingLabel !== undefined ||
       (latestAction !== undefined && responseDismissedAt !== game.completedActions.length));
-  const latestFinding =
-    latestAction !== undefined &&
-    game.discoveredEvidence.some((evidence) => evidence.actionId === latestAction.actionId);
+  const latestIds = new Set(
+    latestChoices.flatMap(({ results }) => results.map(({ action }) => action.id)),
+  );
+  const latestFinding = game.discoveredEvidence.some(({ actionId }) => latestIds.has(actionId));
   // The history button's dot: deterioration or warnings the student has not
   // opened the history to read (action results show in the response card).
   const unseenHistory =
@@ -280,41 +276,54 @@ export function CaseChallengeScreen({
     safelyUpdate((current) => beginCase(current, caseDefinition));
   }
 
-  function finishAction(actionId: string) {
-    const action = actionById.get(actionId);
-    safelyUpdate((current) => applyAction(current, caseDefinition, actionId));
-    setTypingActionId(null);
-    if (action) {
-      setAvatarReaction(action.category);
-      if (reactionTimer.current) clearTimeout(reactionTimer.current);
-      reactionTimer.current = setTimeout(() => setAvatarReaction(null), 1100);
+  /**
+   * Phones / tablets: the sheet covers the response card, so it slides away
+   * to show the reply. Keyboard focus goes back to the category's button.
+   */
+  function putAwaySheet(category: ActionCategory) {
+    if (!compact) return;
+    const root = rootRef.current;
+    const focusInTray = root?.querySelector(".case-dock-tray")?.contains(document.activeElement);
+    setTrayOpen(false);
+    if (focusInTray) {
+      root
+        ?.querySelector<HTMLElement>(`.case-dock-category[data-category="${category}"]`)
+        ?.focus({ preventScroll: true });
     }
   }
 
-  function chooseAction(action: CaseAction) {
-    if (typingActionId || game.phase !== "investigate") return;
-    // Phones / tablets: the sheet covers the response card, so it slides away
-    // to show the reply. Keyboard focus goes back to the category's button.
-    if (compact) {
-      const root = rootRef.current;
-      const focusInTray = root?.querySelector(".case-dock-tray")?.contains(document.activeElement);
-      setTrayOpen(false);
-      if (focusInTray) {
-        root
-          ?.querySelector<HTMLElement>(`.case-dock-category[data-category="${action.category}"]`)
-          ?.focus({ preventScroll: true });
-      }
+  function chooseTreatment(action: CaseAction) {
+    if (pendingLabel !== undefined || game.phase !== "investigate") return;
+    putAwaySheet(action.category);
+    setLatestCount(1);
+    safelyUpdate((current) => applyAction(current, caseDefinition, action.id));
+  }
+
+  /** Carry out workbench choices. Tests held back by a change stay ticked. */
+  function finishChoices(ids: readonly string[], isOrder: boolean) {
+    setPendingLabel(undefined);
+    try {
+      const before = encounterLog(gameRef.current, caseDefinition).length;
+      const { state, heldIds } = performItems(gameRef.current, caseDefinition, ids);
+      setGame(state);
+      setLatestCount(Math.max(1, encounterLog(state, caseDefinition).length - before));
+      setError("");
+      if (isOrder) setWorkbench((view) => ({ ...view, selected: heldIds }));
+    } catch (performError) {
+      setError(engineMessage(performError));
     }
-    if (action.result.type === "patient_reply") {
-      setTypingActionId(action.id);
-      setAvatarReaction("ask");
-      typingTimer.current = setTimeout(
-        () => finishAction(action.id),
-        typingDelay(action.result.content),
-      );
+  }
+
+  function performChoices(ids: readonly string[]) {
+    const first = ids[0] === undefined ? undefined : workbenchItem(caseDefinition, ids[0]);
+    if (!first || pendingLabel !== undefined || game.phase !== "investigate") return;
+    putAwaySheet(actionCategory);
+    if (first.kind === "history") {
+      setPendingLabel(first.name);
+      typingTimer.current = setTimeout(() => finishChoices(ids, false), ANSWER_DELAY_MS);
       return;
     }
-    finishAction(action.id);
+    finishChoices(ids, first.kind === "investigation");
   }
 
   function showCommit() {
@@ -322,8 +331,10 @@ export function CaseChallengeScreen({
     setCommitDiagnosis(leading ?? caseDefinition.differential[0]?.id ?? "");
     setCommitTreatments(
       game.completedActions
-        .filter((entry) => actionById.get(entry.actionId)?.category === "treat")
-        .map((entry) => entry.actionId),
+        .map((entry) => entry.actionId)
+        .filter((id) =>
+          caseDefinition.actions.some((action) => action.id === id && action.category === "treat"),
+        ),
     );
     safelyUpdate((current) => openCommit(current, caseDefinition));
     setCommitOpen(true);
@@ -464,7 +475,7 @@ export function CaseChallengeScreen({
   };
 
   /**
-   * The stabilisation prompt's shortcut: show the Treat options, clearing any
+   * The stabilisation prompt's shortcut: show the Management options, clearing any
    * sheet that would cover them. It only opens the list; choosing (or not) is
    * the student's call.
    */
@@ -565,8 +576,6 @@ export function CaseChallengeScreen({
     />
   );
 
-  const typingAction = typingActionId ? actionById.get(typingActionId) : undefined;
-
   const hintPanel = (
     <HintPanel
       game={game}
@@ -617,7 +626,7 @@ export function CaseChallengeScreen({
               />
               <PatientStatusChips
                 game={game}
-                typing={Boolean(typingActionId)}
+                typing={pendingLabel !== undefined}
                 level={stability.level}
                 cue={stability.cue}
               />
@@ -650,8 +659,8 @@ export function CaseChallengeScreen({
                 <LatestResponse
                   caseDefinition={caseDefinition}
                   game={game}
-                  actionById={actionById}
-                  typingAction={typingAction}
+                  choices={latestChoices}
+                  pendingLabel={pendingLabel}
                   findingAdded={latestFinding}
                   announce={compact && !historyOpen}
                   onOpenHistory={openHistory}
@@ -674,9 +683,7 @@ export function CaseChallengeScreen({
               <InteractionHistory
                 caseDefinition={caseDefinition}
                 game={game}
-                actionById={actionById}
-                typingAction={typingAction}
-                onStart={startCase}
+                pendingLabel={pendingLabel}
                 expanded={historyExpanded}
                 onToggleExpand={() => setHistoryExpanded((open) => !open)}
                 className="min-h-0 flex-1"
@@ -699,14 +706,15 @@ export function CaseChallengeScreen({
               <ClinicalDock
                 caseDefinition={caseDefinition}
                 game={game}
-                actions={actions}
                 category={actionCategory}
                 trayOpen={trayOpen}
-                completedIds={completedIds}
-                busy={Boolean(typingActionId)}
+                busy={pendingLabel !== undefined}
+                view={workbench}
+                onView={(change) => setWorkbench((view) => ({ ...view, ...change }))}
                 onSelectCategory={selectCategory}
                 onCloseTray={() => setTrayOpen(false)}
-                onChoose={chooseAction}
+                onPerform={performChoices}
+                onChoose={chooseTreatment}
                 onStart={startCase}
               />
             </div>
@@ -820,9 +828,7 @@ export function CaseChallengeScreen({
                 <InteractionHistory
                   caseDefinition={caseDefinition}
                   game={game}
-                  actionById={actionById}
-                  typingAction={typingAction}
-                  onStart={startCase}
+                  pendingLabel={pendingLabel}
                   onClose={() => setHistoryOpen(false)}
                   active={historyOpen}
                   className="h-full"

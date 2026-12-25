@@ -38,7 +38,7 @@ export function CasePanel({
   unreadFindings: number;
   vitalsFeed: VitalsFeed;
   stability: StabilityView;
-  /** Open the Treat options (the prompt's shortcut). */
+  /** Open the Management options (the prompt's shortcut). */
   onViewTreatments: () => void;
   /** Whether this copy of the panel announces vital-sign changes to screen readers. */
   announceVitals?: boolean;

@@ -1,5 +1,6 @@
 import { ecgAnnotation } from "../ecg.js";
 import type { MedicalCase, ResultCondition } from "../schema.js";
+import { has, history, labs, labsWhen, no, report } from "./findings.js";
 
 /*
  * Patient states the responses track:
@@ -67,13 +68,19 @@ export const theLongFlight: MedicalCase = {
     {
       id: "ask_onset",
       category: "ask",
-      group: "Presenting complaint",
-      label: "Ask how this began",
+      entry: "hx.presenting_illness",
+      label: "Onset of symptoms",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Onset", "Sudden, soon after dinner"),
+          has("Setting", "At home, at rest"),
+          has("Course", "Constant, with worsening breathlessness"),
+          has("Functional impact", "Cannot finish a sentence"),
+        ],
         content:
           "It hit me all at once after dinner. The pain is sharp, especially when I breathe in — I feel like I'm going to die.",
       },
@@ -94,13 +101,18 @@ export const theLongFlight: MedicalCase = {
     {
       id: "ask_travel",
       category: "ask",
-      group: "Risk factors & exposures",
-      label: "Ask about recent travel",
+      entry: "hx.travel_exposure",
+      label: "Recent travel",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Recent travel", "Nine-hour flight from Nairobi, three days ago"),
+          no("Sick contacts", "None known"),
+          no("Food and water", "No recent illness from food or water"),
+        ],
         content:
           "I just got back from Nairobi on Saturday... I took the long flight, nine hours. That was three days ago.",
       },
@@ -119,13 +131,18 @@ export const theLongFlight: MedicalCase = {
     {
       id: "ask_medications",
       category: "ask",
-      group: "Medications & allergies",
-      label: "Ask about medications",
+      entry: "hx.drugs",
+      label: "Regular medicines",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Regular medicines", "Combined contraceptive pill for two years"),
+          no("Over-the-counter or herbal"),
+          has("Adherence", "Takes the pill every day"),
+        ],
         content: "Only my combined contraceptive pill. I've taken it for about two years.",
       },
       variants: [
@@ -140,13 +157,14 @@ export const theLongFlight: MedicalCase = {
     {
       id: "ask_cough_fever",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about cough and fever",
+      entry: "hx.associated_symptoms",
+      label: "Cough and fever",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [has("Cough", "Small and dry, since today"), no("Fever"), no("Phlegm")],
         content: "A small dry cough today, but no fever and no phlegm.",
       },
       variants: [{ when: HYPOXIC, result: { content: "Bit of… dry cough. No fever. No phlegm." } }],
@@ -158,13 +176,14 @@ export const theLongFlight: MedicalCase = {
     {
       id: "ask_leg_symptoms",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about leg symptoms",
+      entry: "hx.associated_symptoms",
+      label: "Leg symptoms",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [has("Leg symptoms", "Left calf tight since the flight")],
         content:
           "My left calf has felt tight since the flight. I thought I'd pulled a muscle carrying my bag.",
       },
@@ -183,13 +202,18 @@ export const theLongFlight: MedicalCase = {
     {
       id: "ask_anxiety_history",
       category: "ask",
-      group: "Past medical & surgical history",
-      label: "Ask about anxiety or panic attacks",
+      entry: "hx.mental_health",
+      label: "Anxiety and panic",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Mood", "Stressed by work"),
+          no("Anxiety or panic", "No previous panic attacks"),
+          no("Past mental illness"),
+        ],
         content:
           "Work has been stressful, but I've never had a panic attack or felt anything like this.",
       },
@@ -204,11 +228,128 @@ export const theLongFlight: MedicalCase = {
       against: [],
       triggersEvent: "",
     },
+    history(
+      "ask_chest_pain",
+      "hx.pain",
+      "Chest pain",
+      "It's sharp, on the left. Every breath in catches.",
+      [
+        has("Location", "Left side of the chest"),
+        has("Onset", "Sudden, with the breathlessness"),
+        has("Character", "Sharp"),
+        no("Radiation", "Does not spread"),
+        has("Duration", "Several hours, constant"),
+        has("Severity", "7 out of 10"),
+        has("Aggravating factors", "Breathing in"),
+        no("Relieving factors", "Nothing helps"),
+      ],
+      { supports: ["pulmonary_embolism"] },
+    ),
+    history(
+      "ask_bleeding_collapse",
+      "hx.associated_symptoms",
+      "Coughing blood, fainting and palpitations",
+      "No blood. I haven't passed out, but my heart is racing.",
+      [
+        no("Coughing up blood"),
+        no("Fainting"),
+        has("Palpitations", "Heart racing since the start"),
+      ],
+    ),
+    history("ask_medical_history", "hx.medical", "Medical history", "I've always been healthy.", [
+      no("Long-term conditions"),
+      no("Previous similar episodes"),
+      no("Previous blood clots"),
+      no("Hospital admissions"),
+    ]),
+    history("ask_surgical_history", "hx.surgical", "Surgical history", "Never had an operation.", [
+      no("Operations"),
+      no("Recent plaster cast or bed rest"),
+    ]),
+    history("ask_allergies", "hx.allergies", "Allergies", "None that I know of.", [
+      no("Drug allergies", "None known"),
+      no("Other allergies", "None known"),
+    ]),
+    history(
+      "ask_family_history",
+      "hx.family",
+      "Family history",
+      "My mother has high blood pressure. That's all I know of.",
+      [
+        has("Conditions in relatives", "Mother has high blood pressure"),
+        no("Blood clots in relatives", "None known"),
+        no("Sudden or early deaths", "None known"),
+      ],
+    ),
+    history(
+      "ask_social_history",
+      "hx.social",
+      "Social history",
+      "I don't smoke. A glass of wine now and then. I live with my husband.",
+      [
+        no("Smoking", "Never smoked"),
+        has("Alcohol", "Occasional"),
+        no("Recreational drugs"),
+        has("Home and support", "Lives with her husband"),
+      ],
+    ),
+    history(
+      "ask_occupation",
+      "hx.occupational",
+      "Occupation",
+      "I work in an office. I sit most of the day.",
+      [has("Occupation", "Office work, mostly sitting"), no("Workplace exposures", "None known")],
+    ),
+    history("ask_function", "hx.functional", "Usual function", "I do everything for myself.", [
+      has("Usual mobility", "Independent"),
+      has("Daily activities", "Independent"),
+      no("Recent falls"),
+    ]),
+    history(
+      "ask_periods",
+      "hx.menstrual",
+      "Menstrual history",
+      "My last bleed was two weeks ago, regular as always on the pill.",
+      [
+        has("Last menstrual period", "Two weeks ago"),
+        has("Cycle", "Regular on the pill"),
+        no("Abnormal bleeding"),
+      ],
+    ),
+    history("ask_pregnancies", "hx.obstetric", "Obstetric history", "I've never been pregnant.", [
+      no("Pregnancies"),
+    ]),
+    history(
+      "ask_contraception",
+      "hx.sexual",
+      "Contraception",
+      "Just my husband. I'm on the combined pill.",
+      [
+        has("Partners", "Husband"),
+        has("Contraception", "Combined contraceptive pill for two years"),
+        no("Sexually transmitted infections", "None known"),
+      ],
+      { clueTier: "buried", supports: ["pulmonary_embolism"] },
+    ),
+    history(
+      "ask_systems_review",
+      "hx.systems_review",
+      "Review of systems",
+      "Apart from my chest and the breathing, nothing else has changed.",
+      [
+        no("General", "No fever, sweats or weight loss"),
+        has("Cardiovascular", "Heart racing since the pain began"),
+        has("Respiratory", "Breathless, with a dry cough"),
+        no("Gastrointestinal", "No symptoms"),
+        no("Genitourinary", "No symptoms"),
+        no("Neurological", "No weakness or loss of speech"),
+      ],
+    ),
     {
       id: "check_vitals",
       category: "examine",
-      group: "General & observations",
-      label: "Repeat vital signs",
+      entry: "ex.general.vitals",
+      label: "Vital signs",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -255,9 +396,9 @@ export const theLongFlight: MedicalCase = {
     {
       id: "examine_lungs",
       category: "examine",
-      group: "Respiratory",
-      label: "Examine the chest",
-      timeCostMin: 2,
+      entry: "ex.respiratory.auscultation",
+      label: "Breath sounds",
+      timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
@@ -282,8 +423,8 @@ export const theLongFlight: MedicalCase = {
     {
       id: "examine_legs",
       category: "examine",
-      group: "Limbs & peripheral vascular",
-      label: "Examine both legs",
+      entry: "ex.vascular.calves",
+      label: "Calves",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "Do not vigorously massage a limb when DVT is suspected.",
@@ -301,22 +442,20 @@ export const theLongFlight: MedicalCase = {
     {
       id: "examine_heart",
       category: "examine",
-      group: "Cardiovascular",
-      label: "Examine the cardiovascular system",
-      timeCostMin: 2,
+      entry: "ex.cardiovascular.auscultation",
+      label: "Heart sounds",
+      timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "text",
-        content:
-          "Regular tachycardia at {hr} bpm. Heart sounds are normal, JVP is not elevated, and the peripheries are warm.",
+        content: "Regular tachycardia at {hr} bpm. Heart sounds are normal with no murmur.",
       },
       variants: [
         {
           when: RV_STRAIN,
           result: {
-            content:
-              "Regular tachycardia at {hr} bpm with a loud P2. The JVP is now raised and her hands are cool — her right ventricle is struggling.",
+            content: "Regular tachycardia at {hr} bpm with a loud P2 over the pulmonary area.",
           },
         },
       ],
@@ -325,10 +464,25 @@ export const theLongFlight: MedicalCase = {
       against: [],
       triggersEvent: "",
     },
+    report(
+      "examine_jvp",
+      "ex.cardiovascular.jvp",
+      "Jugular venous pressure",
+      "The JVP is not raised.",
+      {
+        variants: [
+          {
+            when: RV_STRAIN,
+            result: { content: "The JVP is now raised to the angle of the jaw." },
+          },
+        ],
+        supports: ["pulmonary_embolism"],
+      },
+    ),
     {
       id: "order_cxr",
       category: "test",
-      group: "Imaging",
+      entry: "ix.cxr",
       label: "Chest X-ray",
       timeCostMin: 4,
       moneyCost: 85,
@@ -354,7 +508,7 @@ export const theLongFlight: MedicalCase = {
     {
       id: "order_ecg",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.ecg",
       label: "12-lead ECG",
       timeCostMin: 3,
       moneyCost: 45,
@@ -390,55 +544,77 @@ export const theLongFlight: MedicalCase = {
       against: [],
       triggersEvent: "",
     },
-    {
-      id: "order_bloods",
-      category: "test",
-      group: "Laboratory tests",
-      label: "D-dimer, troponin, FBC and CRP",
-      timeCostMin: 6,
-      moneyCost: 110,
-      riskNote: "Venepuncture.",
-      result: {
-        type: "lab_table",
-        content:
-          "The D-dimer is markedly elevated. Troponin is mildly raised, while inflammatory markers are normal.",
-        labs: [
-          { test: "D-dimer", result: "3,480 ng/mL FEU", reference: "<500", flag: "high" },
-          { test: "High-sensitivity troponin", result: "28 ng/L", reference: "<14", flag: "high" },
-          { test: "WBC", result: "8.2 ×10⁹/L", reference: "4.0–11.0", flag: "normal" },
-          { test: "CRP", result: "3 mg/L", reference: "<5", flag: "normal" },
+    labs(
+      "order_bloods",
+      "ix.d_dimer",
+      "D-dimer",
+      "The D-dimer is markedly elevated.",
+      [["D-dimer", "3,480 ng/mL FEU", "<500", "high"]],
+      {
+        variants: [
+          labsWhen(RV_STRAIN, "The D-dimer is markedly elevated.", [
+            ["D-dimer", "3,620 ng/mL FEU", "<500", "high"],
+          ]),
         ],
+        clueTier: "contradicting",
+        supports: ["pulmonary_embolism"],
+        against: ["panic_attack", "pneumonia"],
+        triggersEvent: "d_dimer_positive",
+        isKeyClue: true,
       },
-      variants: [
-        {
-          when: RV_STRAIN,
-          result: {
-            content:
-              "The D-dimer is markedly elevated. Troponin has risen further, in keeping with right ventricular strain; inflammatory markers are normal.",
-            labs: [
-              { test: "D-dimer", result: "3,620 ng/mL FEU", reference: "<500", flag: "high" },
-              {
-                test: "High-sensitivity troponin",
-                result: "64 ng/L",
-                reference: "<14",
-                flag: "high",
-              },
-              { test: "WBC", result: "8.6 ×10⁹/L", reference: "4.0–11.0", flag: "normal" },
-              { test: "CRP", result: "3 mg/L", reference: "<5", flag: "normal" },
-            ],
-          },
-        },
+    ),
+    labs(
+      "order_troponin",
+      "ix.troponin",
+      "Troponin",
+      "Troponin is mildly raised.",
+      [["High-sensitivity troponin", "28 ng/L", "<14", "high"]],
+      {
+        variants: [
+          labsWhen(
+            RV_STRAIN,
+            "Troponin has risen further, in keeping with right ventricular strain.",
+            [["High-sensitivity troponin", "64 ng/L", "<14", "high"]],
+          ),
+        ],
+        clueTier: "obvious",
+        supports: ["pulmonary_embolism", "acute_coronary_syndrome"],
+        against: ["panic_attack"],
+      },
+    ),
+    labs(
+      "order_fbc",
+      "ix.fbc",
+      "Full blood count",
+      "The white cell count is normal.",
+      [
+        ["Haemoglobin", "12.9 g/dL", "12.0–15.5", "normal"],
+        ["WBC", "8.2 ×10⁹/L", "4.0–11.0", "normal"],
+        ["Platelets", "268 ×10⁹/L", "150–400", "normal"],
       ],
-      clueTier: "contradicting",
-      supports: ["pulmonary_embolism"],
-      against: ["panic_attack", "pneumonia"],
-      triggersEvent: "d_dimer_positive",
-      isKeyClue: true,
-    },
+      {
+        variants: [
+          labsWhen(RV_STRAIN, "The white cell count is normal.", [
+            ["Haemoglobin", "12.9 g/dL", "12.0–15.5", "normal"],
+            ["WBC", "8.6 ×10⁹/L", "4.0–11.0", "normal"],
+            ["Platelets", "268 ×10⁹/L", "150–400", "normal"],
+          ]),
+        ],
+        against: ["pneumonia"],
+      },
+    ),
+    labs(
+      "order_crp",
+      "ix.crp",
+      "C-reactive protein",
+      "CRP is normal.",
+      [["CRP", "3 mg/L", "<5", "normal"]],
+      { clueTier: "contradicting", against: ["pneumonia"] },
+    ),
     {
       id: "order_abg",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.abg",
       label: "Arterial blood gas",
       timeCostMin: 4,
       moneyCost: 70,
@@ -515,8 +691,8 @@ export const theLongFlight: MedicalCase = {
     {
       id: "order_doppler",
       category: "test",
-      group: "Imaging",
-      label: "Left leg Doppler ultrasound",
+      entry: "ix.us_doppler_leg",
+      label: "Leg vein Doppler ultrasound",
       timeCostMin: 12,
       moneyCost: 180,
       riskNote: "No ionising radiation.",
@@ -534,7 +710,7 @@ export const theLongFlight: MedicalCase = {
     {
       id: "order_ctpa",
       category: "test",
-      group: "Imaging",
+      entry: "ix.ctpa",
       label: "CT pulmonary angiogram",
       timeCostMin: 18,
       moneyCost: 420,
@@ -566,10 +742,21 @@ export const theLongFlight: MedicalCase = {
       triggersEvent: "pe_confirmed",
       isKeyClue: true,
     },
+    report(
+      "order_vq",
+      "ix.vq",
+      "Ventilation–perfusion scan",
+      "Several large perfusion defects in both lungs with normal ventilation: high probability of pulmonary embolism.",
+      {
+        clueTier: "buried",
+        supports: ["pulmonary_embolism"],
+        against: ["panic_attack", "pneumonia"],
+      },
+    ),
     {
       id: "order_abdominal_ultrasound",
       category: "test",
-      group: "Imaging",
+      entry: "ix.us_abdomen",
       label: "Abdominal ultrasound",
       timeCostMin: 15,
       moneyCost: 160,
@@ -667,7 +854,7 @@ export const theLongFlight: MedicalCase = {
       vitalsEffect: { hr: -4 },
       penalizeWhenUnsafe: true,
       safeWhen: {
-        anyActionIds: ["order_ctpa", "order_doppler"],
+        anyActionIds: ["order_ctpa", "order_doppler", "order_vq"],
         supportingActionThreshold: {
           actionIds: ["ask_travel", "ask_medications", "ask_leg_symptoms", "examine_legs"],
           minimumCompleted: 3,
@@ -773,6 +960,13 @@ export const theLongFlight: MedicalCase = {
       immediateFailure: true,
     },
   ],
+  clinicalProfile: {
+    conditions: [
+      { id: "pulmonary_embolism" },
+      { id: "deep_vein_thrombosis" },
+      { id: "right_heart_strain", when: RV_STRAIN },
+    ],
+  },
   differential: [
     { id: "pulmonary_embolism", label: "Pulmonary embolism", isCorrect: true, isTempting: false },
     { id: "panic_attack", label: "Anxiety / panic attack", isCorrect: false, isTempting: true },

@@ -577,13 +577,15 @@ export function consistencyFindings(definition: MedicalCase): Finding[] {
       anchor: "studio-differential",
     });
   }
-  const ungrouped = definition.actions.filter((action) => !action.group?.trim());
+  const ungrouped = definition.actions.filter(
+    (action) => action.category === "treat" && !action.group?.trim(),
+  );
   if (ungrouped.length) {
     const first = ungrouped[0]!;
     findings.push({
       level: "info",
-      message: `${ungrouped.length} action${ungrouped.length === 1 ? " is" : "s are"} not filed under a clinical heading yet.`,
-      step: CATEGORY_STEP[first.category],
+      message: `${ungrouped.length} treatment${ungrouped.length === 1 ? " is" : "s are"} not filed under a heading yet.`,
+      step: "treatment",
       actionId: first.id,
     });
   }

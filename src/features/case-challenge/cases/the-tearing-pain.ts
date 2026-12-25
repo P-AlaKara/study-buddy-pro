@@ -1,5 +1,6 @@
 import { ecgAnnotation } from "../ecg.js";
 import type { MedicalCase, ResultCondition } from "../schema.js";
+import { has, history, labs, labsWhen, no, report } from "./findings.js";
 
 /*
  * Patient states the responses track:
@@ -72,13 +73,23 @@ export const theTearingPain: MedicalCase = {
     {
       id: "ask_pain_character",
       category: "ask",
-      group: "Presenting complaint",
-      label: "Ask him to describe the pain",
+      entry: "hx.pain",
+      label: "Chest pain",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Location", "Centre of the chest"),
+          has("Onset", "Instant, worst at the start"),
+          has("Character", "Tearing"),
+          has("Radiation", "Straight through to between the shoulder blades"),
+          has("Duration", "About an hour, constant"),
+          has("Severity", "10 out of 10, the worst of his life"),
+          no("Aggravating factors", "Not worse on breathing or movement"),
+          no("Relieving factors", "Nothing helps"),
+        ],
         content:
           "It was instant — the worst pain of my life. It feels like something is tearing from my chest straight between my shoulder blades.",
       },
@@ -111,13 +122,19 @@ export const theTearingPain: MedicalCase = {
     {
       id: "ask_hypertension",
       category: "ask",
-      group: "Past medical & surgical history",
-      label: "Ask about blood pressure history",
+      entry: "hx.medical",
+      label: "Blood pressure history",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Long-term conditions", "High blood pressure for years, untreated for two months"),
+          no("Heart disease", "None known"),
+          no("Previous similar episodes"),
+          no("Hospital admissions"),
+        ],
         content:
           "I've had high blood pressure for years. I ran out of tablets a couple of months ago and never went back.",
       },
@@ -136,13 +153,18 @@ export const theTearingPain: MedicalCase = {
     {
       id: "ask_neurologic_symptoms",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about weakness, speech, or fainting",
+      entry: "hx.associated_symptoms",
+      label: "Faintness and numbness",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Fainting", "Nearly blacked out when the pain started"),
+          has("Numbness", "Left hand, for a minute in the ambulance"),
+          no("Difficulty speaking"),
+        ],
         content:
           "My left hand went numb for a minute in the ambulance. I nearly blacked out when the pain started.",
       },
@@ -168,13 +190,18 @@ export const theTearingPain: MedicalCase = {
     {
       id: "ask_acs_features",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about cardiac symptoms",
+      entry: "hx.associated_symptoms",
+      label: "Sweating and nausea",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Sweating", "Drenched"),
+          has("Nausea", "Present"),
+          no("Heaviness or tightness", "The pain is not heavy or tight"),
+        ],
         content:
           "I'm sweating and nauseated, but the pain doesn't feel heavy or tight. It went to my back immediately.",
       },
@@ -192,13 +219,17 @@ export const theTearingPain: MedicalCase = {
     {
       id: "ask_reflux",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about meals and reflux",
+      entry: "hx.associated_symptoms",
+      label: "Heartburn",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Heartburn", "Occasional after spicy food, never like this"),
+          no("Relief from antacid", "No effect"),
+        ],
         content:
           "I get ordinary heartburn after spicy food, but never pain like this. Antacid didn't touch it.",
       },
@@ -213,11 +244,95 @@ export const theTearingPain: MedicalCase = {
       against: [],
       triggersEvent: "",
     },
+    history(
+      "ask_onset",
+      "hx.presenting_illness",
+      "Onset of symptoms",
+      "I was sitting down at home. It hit me from nowhere.",
+      [
+        has("Onset", "Sudden, about an hour ago"),
+        has("Setting", "At home, at rest"),
+        has("Course", "Constant and severe"),
+        has("Functional impact", "Cannot lie still"),
+      ],
+    ),
+    history(
+      "ask_medicines",
+      "hx.drugs",
+      "Regular medicines",
+      "Blood pressure tablets. I can't tell you the name. I ran out two months ago.",
+      [
+        has("Regular medicines", "Blood pressure tablets, name not known"),
+        has("Over-the-counter or herbal", "Antacid for heartburn"),
+        has("Adherence", "Ran out two months ago and did not go back"),
+      ],
+      { clueTier: "buried", supports: ["aortic_dissection", "acute_coronary_syndrome"] },
+    ),
+    history(
+      "ask_surgical_history",
+      "hx.surgical",
+      "Surgical history",
+      "Never been under the knife.",
+      [no("Operations"), no("Heart or valve surgery")],
+    ),
+    history("ask_allergies", "hx.allergies", "Allergies", "No.", [
+      no("Drug allergies", "None known"),
+      no("Other allergies", "None known"),
+    ]),
+    history(
+      "ask_family_history",
+      "hx.family",
+      "Family history",
+      "My father had blood pressure too. Nothing else I know of.",
+      [
+        has("Conditions in relatives", "Father had high blood pressure"),
+        no("Aortic or connective tissue disease", "None known"),
+        no("Sudden or early deaths", "None known"),
+      ],
+    ),
+    history(
+      "ask_social_history",
+      "hx.social",
+      "Social history",
+      "Ten a day. A few beers at the weekend. No drugs. I live with my wife.",
+      [
+        has("Smoking", "Ten cigarettes a day"),
+        has("Alcohol", "A few beers at the weekend"),
+        no("Recreational drugs", "None, including cocaine"),
+        has("Home and support", "Lives with his wife"),
+      ],
+    ),
+    history("ask_occupation", "hx.occupational", "Occupation", "I drive a delivery van.", [
+      has("Occupation", "Delivery driver"),
+      no("Workplace exposures", "None known"),
+    ]),
+    history("ask_function", "hx.functional", "Usual function", "I manage everything.", [
+      has("Usual mobility", "Independent"),
+      has("Daily activities", "Independent"),
+      no("Recent falls", "No falls or chest injury"),
+    ]),
+    history("ask_travel", "hx.travel_exposure", "Travel", "No, I've been at home for months.", [
+      no("Recent travel", "No long journeys"),
+      no("Sick contacts", "None known"),
+    ]),
+    history(
+      "ask_systems_review",
+      "hx.systems_review",
+      "Review of systems",
+      "It's just this pain. I was fine this morning.",
+      [
+        no("General", "No fever or weight loss"),
+        has("Cardiovascular", "No chest pain before today"),
+        no("Respiratory", "No cough. Breathing hurts no more than keeping still"),
+        no("Gastrointestinal", "No vomiting or black stools"),
+        no("Genitourinary", "No symptoms"),
+      ],
+    ),
     {
       id: "check_vitals",
       category: "examine",
-      group: "General & observations",
-      label: "Check vital signs",
+      entry: "ex.general.vitals",
+      label: "Vital signs",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -257,8 +372,8 @@ export const theTearingPain: MedicalCase = {
     {
       id: "check_both_arm_bp",
       category: "examine",
-      group: "Cardiovascular",
-      label: "Measure blood pressure in both arms",
+      entry: "ex.cardiovascular.both_arm_bp",
+      label: "Blood pressure in both arms",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "",
@@ -276,9 +391,9 @@ export const theTearingPain: MedicalCase = {
     {
       id: "auscultate_heart",
       category: "examine",
-      group: "Cardiovascular",
-      label: "Auscultate the heart",
-      timeCostMin: 2,
+      entry: "ex.cardiovascular.auscultation",
+      label: "Heart sounds",
+      timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
@@ -304,8 +419,8 @@ export const theTearingPain: MedicalCase = {
     {
       id: "check_pulses",
       category: "examine",
-      group: "Cardiovascular",
-      label: "Compare peripheral pulses",
+      entry: "ex.vascular.pulses",
+      label: "Peripheral pulses",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "",
@@ -332,9 +447,9 @@ export const theTearingPain: MedicalCase = {
     {
       id: "perform_neuro_exam",
       category: "examine",
-      group: "Neurological",
-      label: "Perform a focused neurological exam",
-      timeCostMin: 3,
+      entry: "ex.neurological.motor",
+      label: "Power and sensation",
+      timeCostMin: 2,
       moneyCost: 0,
       riskNote: "",
       result: {
@@ -359,7 +474,7 @@ export const theTearingPain: MedicalCase = {
     {
       id: "order_ecg",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.ecg",
       label: "12-lead ECG",
       timeCostMin: 3,
       moneyCost: 45,
@@ -392,73 +507,108 @@ export const theTearingPain: MedicalCase = {
       triggersEvent: "ecg_not_stemi",
       isKeyClue: true,
     },
-    {
-      id: "order_troponin",
-      category: "test",
-      group: "Laboratory tests",
-      label: "Troponin and baseline bloods",
-      timeCostMin: 6,
-      moneyCost: 95,
-      riskNote: "Venepuncture.",
-      result: {
-        type: "lab_table",
-        content:
-          "Troponin is mildly elevated, which is not specific for coronary occlusion in this critically ill patient.",
-        labs: [
-          { test: "High-sensitivity troponin", result: "42 ng/L", reference: "<14", flag: "high" },
-          { test: "Haemoglobin", result: "13.8 g/dL", reference: "13.0–17.0", flag: "normal" },
-          { test: "Creatinine", result: "102 µmol/L", reference: "60–110", flag: "normal" },
-          { test: "Lactate", result: "2.6 mmol/L", reference: "0.5–2.2", flag: "high" },
+    labs(
+      "order_troponin",
+      "ix.troponin",
+      "Troponin",
+      "Troponin is mildly elevated, which is not specific for coronary occlusion in this critically ill patient.",
+      [["High-sensitivity troponin", "42 ng/L", "<14", "high"]],
+      {
+        variants: [
+          labsWhen(
+            BLEEDING,
+            "Troponin is mildly raised: strain and poor perfusion, not coronary occlusion.",
+            [["High-sensitivity troponin", "58 ng/L", "<14", "high"]],
+          ),
+          labsWhen(
+            EXTENDING,
+            "Troponin is mildly elevated, which is not specific for coronary occlusion.",
+            [["High-sensitivity troponin", "47 ng/L", "<14", "high"]],
+          ),
+        ],
+        clueTier: "red_herring",
+        supports: ["acute_coronary_syndrome", "aortic_dissection"],
+        against: ["acid_reflux"],
+        triggersEvent: "troponin_mildly_raised",
+      },
+    ),
+    labs(
+      "order_fbc",
+      "ix.fbc",
+      "Full blood count",
+      "Haemoglobin is normal.",
+      [
+        ["Haemoglobin", "13.8 g/dL", "13.0–17.0", "normal"],
+        ["WBC", "10.4 ×10⁹/L", "4.0–11.0", "normal"],
+        ["Platelets", "236 ×10⁹/L", "150–400", "normal"],
+      ],
+      {
+        variants: [
+          labsWhen(BLEEDING, "Haemoglobin is falling: he is bleeding.", [
+            ["Haemoglobin", "11.9 g/dL", "13.0–17.0", "low"],
+            ["WBC", "12.8 ×10⁹/L", "4.0–11.0", "high"],
+            ["Platelets", "204 ×10⁹/L", "150–400", "normal"],
+          ]),
+          labsWhen(EXTENDING, "Haemoglobin is normal.", [
+            ["Haemoglobin", "13.6 g/dL", "13.0–17.0", "normal"],
+            ["WBC", "11.2 ×10⁹/L", "4.0–11.0", "high"],
+            ["Platelets", "230 ×10⁹/L", "150–400", "normal"],
+          ]),
         ],
       },
-      variants: [
-        {
-          when: BLEEDING,
-          result: {
-            content:
-              "Troponin is mildly raised, but haemoglobin is falling and lactate is climbing — bleeding and poor perfusion, not coronary occlusion.",
-            labs: [
-              {
-                test: "High-sensitivity troponin",
-                result: "58 ng/L",
-                reference: "<14",
-                flag: "high",
-              },
-              { test: "Haemoglobin", result: "11.9 g/dL", reference: "13.0–17.0", flag: "low" },
-              { test: "Creatinine", result: "131 µmol/L", reference: "60–110", flag: "high" },
-              { test: "Lactate", result: "4.6 mmol/L", reference: "0.5–2.2", flag: "critical" },
-            ],
-          },
-        },
-        {
-          when: EXTENDING,
-          result: {
-            content:
-              "Troponin is mildly elevated, which is not specific for coronary occlusion. Lactate and creatinine are rising as the dissection extends.",
-            labs: [
-              {
-                test: "High-sensitivity troponin",
-                result: "47 ng/L",
-                reference: "<14",
-                flag: "high",
-              },
-              { test: "Haemoglobin", result: "13.6 g/dL", reference: "13.0–17.0", flag: "normal" },
-              { test: "Creatinine", result: "118 µmol/L", reference: "60–110", flag: "high" },
-              { test: "Lactate", result: "3.2 mmol/L", reference: "0.5–2.2", flag: "high" },
-            ],
-          },
-        },
+    ),
+    labs(
+      "order_ue",
+      "ix.ue",
+      "Urea and electrolytes",
+      "Kidney function is within normal limits.",
+      [
+        ["Sodium", "139 mmol/L", "135–145", "normal"],
+        ["Potassium", "4.2 mmol/L", "3.5–5.0", "normal"],
+        ["Urea", "6.9 mmol/L", "2.5–7.8", "normal"],
+        ["Creatinine", "102 µmol/L", "60–110", "normal"],
       ],
-      clueTier: "red_herring",
-      supports: ["acute_coronary_syndrome", "aortic_dissection"],
-      against: ["acid_reflux"],
-      triggersEvent: "troponin_mildly_raised",
-    },
+      {
+        variants: [
+          labsWhen(BLEEDING, "Creatinine is climbing as his kidneys lose their blood supply.", [
+            ["Sodium", "138 mmol/L", "135–145", "normal"],
+            ["Potassium", "4.9 mmol/L", "3.5–5.0", "normal"],
+            ["Urea", "8.4 mmol/L", "2.5–7.8", "high"],
+            ["Creatinine", "131 µmol/L", "60–110", "high"],
+          ]),
+          labsWhen(EXTENDING, "Creatinine is rising as the dissection extends.", [
+            ["Sodium", "139 mmol/L", "135–145", "normal"],
+            ["Potassium", "4.5 mmol/L", "3.5–5.0", "normal"],
+            ["Urea", "7.6 mmol/L", "2.5–7.8", "normal"],
+            ["Creatinine", "118 µmol/L", "60–110", "high"],
+          ]),
+        ],
+      },
+    ),
+    labs(
+      "order_lactate",
+      "ix.lactate",
+      "Serum lactate",
+      "Lactate is mildly raised.",
+      [["Lactate", "2.6 mmol/L", "0.5–2.2", "high"]],
+      {
+        variants: [
+          labsWhen(BLEEDING, "Lactate is climbing: his tissues are poorly perfused.", [
+            ["Lactate", "4.6 mmol/L", "0.5–2.2", "critical"],
+          ]),
+          labsWhen(EXTENDING, "Lactate is rising as the dissection extends.", [
+            ["Lactate", "3.2 mmol/L", "0.5–2.2", "high"],
+          ]),
+        ],
+        clueTier: "obvious",
+        supports: ["aortic_dissection"],
+      },
+    ),
     {
       id: "order_cxr",
       category: "test",
-      group: "Imaging",
-      label: "Portable chest X-ray",
+      entry: "ix.cxr",
+      label: "Chest X-ray",
       timeCostMin: 4,
       moneyCost: 85,
       riskNote: "Low-dose ionising radiation.",
@@ -483,8 +633,8 @@ export const theTearingPain: MedicalCase = {
     {
       id: "order_ct_aorta",
       category: "test",
-      group: "Imaging",
-      label: "CT aortic angiogram",
+      entry: "ix.ct_aorta",
+      label: "CT aortogram",
       timeCostMin: 16,
       moneyCost: 520,
       riskNote: "Ionising radiation and iodinated contrast exposure.",
@@ -525,8 +675,8 @@ export const theTearingPain: MedicalCase = {
     {
       id: "order_bedside_echo",
       category: "test",
-      group: "Imaging",
-      label: "Bedside echocardiogram",
+      entry: "ix.echo",
+      label: "Echocardiogram",
       timeCostMin: 8,
       moneyCost: 220,
       riskNote: "A negative study cannot exclude dissection.",
@@ -552,7 +702,7 @@ export const theTearingPain: MedicalCase = {
     {
       id: "order_d_dimer",
       category: "test",
-      group: "Laboratory tests",
+      entry: "ix.d_dimer",
       label: "D-dimer",
       timeCostMin: 6,
       moneyCost: 60,
@@ -572,8 +722,8 @@ export const theTearingPain: MedicalCase = {
     {
       id: "order_coronary_angiography",
       category: "test",
-      group: "Referral & procedures",
-      label: "Send directly for coronary angiography",
+      entry: "ix.coronary_angiogram",
+      label: "Coronary angiography",
       timeCostMin: 22,
       moneyCost: 900,
       riskNote: "Dangerous delay and invasive arterial procedure when dissection is suspected.",
@@ -589,6 +739,56 @@ export const theTearingPain: MedicalCase = {
       isUnnecessary: true,
       harmful: true,
     },
+    report(
+      "order_toe",
+      "ix.toe",
+      "Transoesophageal echocardiogram",
+      "An intimal flap is seen in the ascending aorta, with a dilated root and moderate aortic regurgitation: type A dissection.",
+      {
+        variants: [
+          {
+            when: BLEEDING,
+            result: {
+              content:
+                "An intimal flap is seen in the ascending aorta with moderate aortic regurgitation, and fluid now surrounds the heart: type A dissection with impending tamponade.",
+            },
+          },
+        ],
+        clueTier: "buried",
+        supports: ["aortic_dissection"],
+        against: ["acute_coronary_syndrome", "acid_reflux"],
+      },
+    ),
+    report(
+      "order_mr_aorta",
+      "ix.mr_aorta",
+      "MR angiogram, aorta",
+      "An intimal flap runs from the ascending into the descending thoracic aorta: type A dissection.",
+      {
+        clueTier: "buried",
+        supports: ["aortic_dissection"],
+        against: ["acute_coronary_syndrome", "acid_reflux"],
+      },
+    ),
+    report(
+      "order_fast",
+      "ix.fast",
+      "Bedside ultrasound (FAST)",
+      "No free fluid in the abdomen. A thin rim of fluid is seen around the heart.",
+      {
+        variants: [
+          {
+            when: BLEEDING,
+            result: {
+              content:
+                "No free fluid in the abdomen. A moderate collection now surrounds the heart, and the right ventricle collapses in diastole.",
+            },
+          },
+        ],
+        clueTier: "buried",
+        supports: ["aortic_dissection"],
+      },
+    ),
     {
       id: "start_monitoring",
       category: "treat",
@@ -741,7 +941,13 @@ export const theTearingPain: MedicalCase = {
       against: [],
       triggersEvent: "surgical_pathway_activated",
       safeWhen: {
-        anyActionIds: ["order_ct_aorta", "order_cxr", "check_both_arm_bp"],
+        anyActionIds: [
+          "order_ct_aorta",
+          "order_toe",
+          "order_mr_aorta",
+          "order_cxr",
+          "check_both_arm_bp",
+        ],
         explanation:
           "Early surgical discussion is appropriate as soon as type A dissection is strongly suspected; do not wait for every result.",
       },
@@ -826,6 +1032,15 @@ export const theTearingPain: MedicalCase = {
       immediateFailure: true,
     },
   ],
+  clinicalProfile: {
+    conditions: [
+      { id: "left_ventricular_hypertrophy" },
+      { id: "aortic_dissection_type_a" },
+      { id: "myocardial_injury" },
+      { id: "pericardial_effusion", when: BLEEDING },
+      { id: "acute_blood_loss", when: BLEEDING },
+    ],
+  },
   differential: [
     {
       id: "aortic_dissection",

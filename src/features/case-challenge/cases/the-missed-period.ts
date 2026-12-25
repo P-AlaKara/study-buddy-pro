@@ -1,4 +1,5 @@
 import type { MedicalCase, ResultCondition } from "../schema.js";
+import { has, history, labs, labsWhen, no, report } from "./findings.js";
 
 /*
  * Patient states the responses track:
@@ -68,13 +69,22 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "ask_pain_onset",
       category: "ask",
-      group: "Presenting complaint",
-      label: "Ask how the pain began",
+      entry: "hx.pain",
+      label: "Abdominal pain",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Location", "Low on the right side of the abdomen"),
+          has("Onset", "Sudden, two hours ago"),
+          has("Character", "Sharp at first, then a dull ache"),
+          has("Duration", "Two hours, constant"),
+          has("Severity", "8 out of 10"),
+          has("Aggravating factors", "Movement"),
+          no("Relieving factors", "Nothing helps"),
+        ],
         content:
           "It came on suddenly about two hours ago, low down on the right. Sharp, then a dull ache that won't go. When I stood up to get the taxi everything went black for a second.",
       },
@@ -94,13 +104,17 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "ask_menstrual_history",
       category: "ask",
-      group: "Sexual & reproductive history",
-      label: "Ask about her last period",
+      entry: "hx.menstrual",
+      label: "Last period",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Last menstrual period", "About seven weeks ago"),
+          has("Cycle", "Usually regular, every 28 days"),
+        ],
         content:
           "My last proper period was… about seven weeks ago. I'm usually regular — every 28 days. I put it down to the stress of exam marking.",
       },
@@ -119,13 +133,14 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "ask_shoulder_tip_pain",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about pain anywhere else",
+      entry: "hx.pain",
+      label: "Shoulder tip pain",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [has("Radiation", "Sharp pain in the tip of the right shoulder when lying flat")],
         content:
           "That's strange — when I lie flat I get a sharp pain in the tip of my right shoulder. I haven't hurt it.",
       },
@@ -146,13 +161,14 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "ask_vaginal_bleeding",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about vaginal bleeding or discharge",
+      entry: "hx.menstrual",
+      label: "Vaginal bleeding",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [has("Abnormal bleeding", "Dark brown spotting for two days"), no("Discharge")],
         content:
           "Just some dark brown spotting for the last two days. Nothing like a period, and no discharge.",
       },
@@ -164,13 +180,18 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "ask_gi_symptoms",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about appetite, nausea and bowels",
+      entry: "hx.associated_symptoms",
+      label: "Nausea and bowels",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Nausea", "Since the pain started"),
+          has("Appetite", "Could not face breakfast"),
+          has("Bowels", "One loose stool this morning"),
+        ],
         content:
           "I've felt sick since it started and I couldn't face breakfast. I had one loose stool this morning.",
       },
@@ -182,13 +203,21 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "ask_sexual_history",
       category: "ask",
-      group: "Sexual & reproductive history",
-      label: "Take a sexual and contraceptive history",
+      entry: "hx.sexual",
+      label: "Sexual and contraceptive history",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "Ask in private; be matter-of-fact.",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Partners", "One regular partner"),
+          has("Contraception", "None at the moment"),
+          has(
+            "Sexually transmitted infections",
+            "Chlamydia two years ago, which spread to the tubes",
+          ),
+        ],
         content:
           "I have a partner and we're not using anything at the moment. Two years ago I was treated for chlamydia — the clinic said it had got into my tubes.",
       },
@@ -204,11 +233,113 @@ export const theMissedPeriod: MedicalCase = {
       triggersEvent: "tubal_risk_revealed",
       isKeyClue: true,
     },
+    history(
+      "ask_onset",
+      "hx.presenting_illness",
+      "Onset of symptoms",
+      "I was getting ready for work. I thought it would pass. Sorry to be a nuisance.",
+      [
+        has("Onset", "Sudden, two hours ago"),
+        has("Setting", "At home, getting ready for work"),
+        has("Course", "Constant since, and now feeling faint"),
+        has("Functional impact", "Cannot stand up straight"),
+      ],
+    ),
+    history(
+      "ask_faintness",
+      "hx.associated_symptoms",
+      "Faintness, fever and urinary symptoms",
+      "I nearly went over when I stood up. No fever. No trouble passing water.",
+      [has("Faintness", "Nearly fainted on standing"), no("Fever"), no("Burning on passing urine")],
+      { clueTier: "obvious", supports: ["ectopic_pregnancy", "ruptured_ovarian_cyst"] },
+    ),
+    history("ask_medical_history", "hx.medical", "Medical history", "Nothing to speak of.", [
+      no("Long-term conditions"),
+      no("Previous similar episodes"),
+      no("Hospital admissions"),
+    ]),
+    history("ask_surgical_history", "hx.surgical", "Surgical history", "No operations at all.", [
+      no("Operations", "None. She still has her appendix"),
+    ]),
+    history(
+      "ask_medicines",
+      "hx.drugs",
+      "Regular medicines",
+      "Paracetamol this morning. It did nothing.",
+      [
+        no("Regular medicines"),
+        has("Over-the-counter or herbal", "Paracetamol this morning, no effect"),
+      ],
+    ),
+    history("ask_allergies", "hx.allergies", "Allergies", "None.", [
+      no("Drug allergies", "None known"),
+      no("Other allergies", "None known"),
+    ]),
+    history("ask_family_history", "hx.family", "Family history", "Everyone is well.", [
+      no("Conditions in relatives", "None known"),
+      no("Sudden or early deaths", "None known"),
+    ]),
+    history(
+      "ask_social_history",
+      "hx.social",
+      "Social history",
+      "I don't smoke or drink. I live with my partner.",
+      [
+        no("Smoking", "Never smoked"),
+        no("Alcohol"),
+        no("Recreational drugs"),
+        has("Home and support", "Lives with her partner"),
+      ],
+    ),
+    history(
+      "ask_occupation",
+      "hx.occupational",
+      "Occupation",
+      "I teach. It's exam marking season.",
+      [has("Occupation", "Teacher"), no("Workplace exposures")],
+    ),
+    history("ask_travel", "hx.travel_exposure", "Travel and exposures", "No, nothing like that.", [
+      no("Recent travel"),
+      no("Sick contacts", "None known"),
+      no("Food and water", "Nothing unusual"),
+    ]),
+    history(
+      "ask_pregnancies",
+      "hx.obstetric",
+      "Obstetric history",
+      "I've never been pregnant. Not that I know of.",
+      [no("Pregnancies", "None that she knows of"), no("Births"), no("Losses or terminations")],
+    ),
+    history(
+      "ask_gynae_history",
+      "hx.gynaecological",
+      "Gynaecological history",
+      "I had an infection in my tubes two years ago. They gave me tablets.",
+      [
+        has("Pelvic infections", "Infection of the tubes two years ago, treated with tablets"),
+        no("Gynaecological surgery"),
+        no("Discharge"),
+      ],
+      { clueTier: "buried", supports: ["ectopic_pregnancy", "pelvic_inflammatory_disease"] },
+    ),
+    history(
+      "ask_systems_review",
+      "hx.systems_review",
+      "Review of systems",
+      "I was perfectly well yesterday.",
+      [
+        no("General", "No fever or weight loss"),
+        no("Cardiovascular", "No chest pain"),
+        no("Respiratory", "No cough or breathlessness"),
+        has("Gastrointestinal", "Nausea since the pain started"),
+        no("Neurological", "No headache or weakness"),
+      ],
+    ),
     {
       id: "check_vitals",
       category: "examine",
-      group: "General & observations",
-      label: "Check vital signs",
+      entry: "ex.general.vitals",
+      label: "Vital signs",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -241,8 +372,8 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "check_postural_bp",
       category: "examine",
-      group: "General & observations",
-      label: "Check a postural blood pressure",
+      entry: "ex.cardiovascular.postural_bp",
+      label: "Postural blood pressure",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "Have someone beside her; she may faint.",
@@ -259,15 +390,14 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "examine_general",
       category: "examine",
-      group: "General & observations",
-      label: "General examination",
+      entry: "ex.general.hands",
+      label: "Hands and perfusion",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "text",
-        content:
-          "Pale conjunctivae and nail beds, cool peripheries, capillary refill 3 seconds. No fever, no rash, no lymphadenopathy.",
+        content: "Pale nail beds and cool hands. Capillary refill 3 seconds.",
       },
       clueTier: "obvious",
       supports: ["ectopic_pregnancy", "ruptured_ovarian_cyst"],
@@ -277,8 +407,8 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "examine_abdomen",
       category: "examine",
-      group: "Abdominal",
-      label: "Examine the abdomen",
+      entry: "ex.abdominal.palpation",
+      label: "Abdominal palpation",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "",
@@ -304,8 +434,8 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "bimanual_exam",
       category: "examine",
-      group: "Pelvic & genitourinary",
-      label: "Gentle bimanual pelvic examination",
+      entry: "ex.pelvic.bimanual",
+      label: "Bimanual pelvic examination",
       timeCostMin: 3,
       moneyCost: 0,
       riskNote: "Be gentle: vigorous examination can worsen bleeding from a ruptured tube.",
@@ -320,10 +450,17 @@ export const theMissedPeriod: MedicalCase = {
       triggersEvent: "adnexal_tenderness_found",
       isKeyClue: true,
     },
+    report(
+      "speculum_exam",
+      "ex.pelvic.speculum",
+      "Speculum examination",
+      "The os is closed, with a little dark blood. No discharge or tissue.",
+      { against: ["pelvic_inflammatory_disease"] },
+    ),
     {
       id: "urine_pregnancy_test",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.urine_hcg",
       label: "Urine pregnancy test",
       timeCostMin: 2,
       moneyCost: 5,
@@ -342,7 +479,7 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "serum_hcg",
       category: "test",
-      group: "Laboratory tests",
+      entry: "ix.hcg",
       label: "Serum β-hCG",
       timeCostMin: 8,
       moneyCost: 60,
@@ -359,51 +496,55 @@ export const theMissedPeriod: MedicalCase = {
       triggersEvent: "pregnancy_confirmed",
       isKeyClue: true,
     },
-    {
-      id: "order_fbc_group",
-      category: "test",
-      group: "Laboratory tests",
-      label: "FBC, group and cross-match",
-      timeCostMin: 6,
-      moneyCost: 90,
-      riskNote: "Venepuncture.",
-      result: {
-        type: "lab_table",
-        content:
-          "Haemoglobin is low for a young woman with a two-hour history: she has been bleeding. Blood is grouped and two units are cross-matched.",
-        labs: [
-          { test: "Haemoglobin", result: "9.6 g/dL", reference: "12.0–15.5", flag: "low" },
-          { test: "WBC", result: "11.8 ×10⁹/L", reference: "4.0–11.0", flag: "high" },
-          { test: "Platelets", result: "262 ×10⁹/L", reference: "150–400", flag: "normal" },
-          { test: "Blood group", result: "O RhD positive", reference: "", flag: "normal" },
-          { test: "Lactate", result: "2.4 mmol/L", reference: "0.5–2.2", flag: "high" },
-        ],
-      },
-      variants: [
-        {
-          when: BLEEDING,
-          result: {
-            content:
-              "Haemoglobin has fallen further and lactate is climbing — ongoing haemorrhage with poor perfusion. Two units are cross-matched.",
-            labs: [
-              { test: "Haemoglobin", result: "7.4 g/dL", reference: "12.0–15.5", flag: "critical" },
-              { test: "WBC", result: "13.1 ×10⁹/L", reference: "4.0–11.0", flag: "high" },
-              { test: "Platelets", result: "248 ×10⁹/L", reference: "150–400", flag: "normal" },
-              { test: "Blood group", result: "O RhD positive", reference: "", flag: "normal" },
-              { test: "Lactate", result: "4.8 mmol/L", reference: "0.5–2.2", flag: "critical" },
-            ],
-          },
-        },
+    labs(
+      "order_fbc_group",
+      "ix.fbc",
+      "Full blood count",
+      "Haemoglobin is low for a young woman with a two-hour history: she has been bleeding.",
+      [
+        ["Haemoglobin", "9.6 g/dL", "12.0–15.5", "low"],
+        ["WBC", "11.8 ×10⁹/L", "4.0–11.0", "high"],
+        ["Platelets", "262 ×10⁹/L", "150–400", "normal"],
       ],
-      clueTier: "obvious",
-      supports: ["ectopic_pregnancy", "ruptured_ovarian_cyst"],
-      against: [],
-      triggersEvent: "anaemia_found",
-    },
+      {
+        variants: [
+          labsWhen(BLEEDING, "Haemoglobin has fallen further: she is still bleeding.", [
+            ["Haemoglobin", "7.4 g/dL", "12.0–15.5", "critical"],
+            ["WBC", "13.1 ×10⁹/L", "4.0–11.0", "high"],
+            ["Platelets", "248 ×10⁹/L", "150–400", "normal"],
+          ]),
+        ],
+        clueTier: "obvious",
+        supports: ["ectopic_pregnancy", "ruptured_ovarian_cyst"],
+        triggersEvent: "anaemia_found",
+      },
+    ),
+    labs(
+      "order_crossmatch",
+      "ix.crossmatch",
+      "Crossmatch",
+      "Blood is grouped and two units are cross-matched.",
+      [["Blood group", "O RhD positive", "", "normal"]],
+    ),
+    labs(
+      "order_lactate",
+      "ix.lactate",
+      "Serum lactate",
+      "Lactate is mildly raised.",
+      [["Lactate", "2.4 mmol/L", "0.5–2.2", "high"]],
+      {
+        variants: [
+          labsWhen(BLEEDING, "Lactate is climbing: her tissues are poorly perfused.", [
+            ["Lactate", "4.8 mmol/L", "0.5–2.2", "critical"],
+          ]),
+        ],
+        supports: ["ectopic_pregnancy", "ruptured_ovarian_cyst"],
+      },
+    ),
     {
       id: "bedside_ultrasound",
       category: "test",
-      group: "Imaging",
+      entry: "ix.fast",
       label: "Bedside (FAST) ultrasound",
       timeCostMin: 5,
       moneyCost: 120,
@@ -438,8 +579,8 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "transvaginal_ultrasound",
       category: "test",
-      group: "Imaging",
-      label: "Formal transvaginal ultrasound",
+      entry: "ix.us_transvaginal",
+      label: "Transvaginal ultrasound",
       timeCostMin: 14,
       moneyCost: 220,
       riskNote: "Fourteen minutes away from the resuscitation bay.",
@@ -466,12 +607,23 @@ export const theMissedPeriod: MedicalCase = {
       triggersEvent: "ectopic_confirmed",
       isKeyClue: true,
     },
+    report(
+      "order_pelvic_ultrasound",
+      "ix.us_pelvis",
+      "Pelvic ultrasound (transabdominal)",
+      "The uterus is empty. There is a complex mass in the right adnexa and free fluid in the pelvis.",
+      {
+        clueTier: "buried",
+        supports: ["ectopic_pregnancy"],
+        against: ["appendicitis", "pelvic_inflammatory_disease"],
+      },
+    ),
     {
       id: "order_urinalysis",
       category: "test",
-      group: "Laboratory tests",
-      label: "Urine dipstick and microscopy",
-      timeCostMin: 3,
+      entry: "ix.urine_dipstick",
+      label: "Urine dipstick",
+      timeCostMin: 2,
       moneyCost: 10,
       riskNote: "",
       result: {
@@ -495,7 +647,7 @@ export const theMissedPeriod: MedicalCase = {
     {
       id: "order_ct_abdomen",
       category: "test",
-      group: "Imaging",
+      entry: "ix.ct_abdomen",
       label: "CT abdomen and pelvis",
       timeCostMin: 20,
       moneyCost: 420,
@@ -644,6 +796,7 @@ export const theMissedPeriod: MedicalCase = {
           "serum_hcg",
           "bedside_ultrasound",
           "transvaginal_ultrasound",
+          "order_pelvic_ultrasound",
         ],
         explanation:
           "Call gynaecology as soon as pregnancy is confirmed in a woman with pain and signs of bleeding; do not wait for a formal scan.",
@@ -746,6 +899,13 @@ export const theMissedPeriod: MedicalCase = {
       immediateFailure: true,
     },
   ],
+  clinicalProfile: {
+    conditions: [
+      { id: "ectopic_pregnancy" },
+      { id: "haemoperitoneum" },
+      { id: "acute_blood_loss" },
+    ],
+  },
   differential: [
     {
       id: "ectopic_pregnancy",

@@ -5,7 +5,6 @@ import {
   beginCase,
   cancelCommit,
   commitCase,
-  createDebrief,
   createInitialState,
   elapseTime,
   formatBloodPressure,
@@ -19,6 +18,7 @@ import {
   setDifferentialConfidence,
   tagEvidence,
 } from "../src/features/case-challenge/engine.js";
+import { createDebrief } from "../src/features/case-challenge/debrief.js";
 import { renderEcgSvg } from "../src/features/case-challenge/ecg.js";
 import {
   SEED_CASES,

@@ -19,6 +19,7 @@ import {
   TextArea,
   Toggle,
 } from "../studio-ui";
+import { FindingsEditor } from "./findings-editor";
 import {
   EcgPicker,
   ImagePicker,
@@ -414,9 +415,30 @@ export function VariantsEditor({
               </section>
               <section className="space-y-4">
                 <h6 className="text-sm font-black">What the student gets instead</h6>
+                {(action.category === "ask" || action.category === "examine") && (
+                  <>
+                    <Toggle
+                      checked={variant.result.findings !== undefined}
+                      label="Different findings"
+                      onChange={(on) =>
+                        on
+                          ? setResult({ findings: structuredClone(base.findings ?? []) })
+                          : clearResult("findings")
+                      }
+                    />
+                    {variant.result.findings && (
+                      <FindingsEditor
+                        entryId={action.entry}
+                        findings={variant.result.findings}
+                        onChange={(findings) => setResult({ findings })}
+                      />
+                    )}
+                  </>
+                )}
                 <ResponseTextField
                   definition={definition}
                   category={action.category}
+                  required={!merged.findings?.length}
                   value={merged.content}
                   onChange={(content) => setResult({ content })}
                 />

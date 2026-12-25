@@ -1,11 +1,12 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Check, ChevronRight, History, Layers, X } from "lucide-react";
-import { resultForAction, type GameState } from "../engine.js";
-import type { CaseAction, MedicalCase } from "../schema.js";
+import { choiceSummary, type LoggedChoice } from "../encounter-log.js";
+import { TESTS_HELD_TITLE, type GameState } from "../engine.js";
+import type { MedicalCase } from "../schema.js";
+import { categoryMeta } from "./case-constants.js";
 import { TypingDots } from "./case-ui.js";
 import { DR_AMBROSE, DrAmbrose } from "./dr-ambrose.js";
 import { HudTip } from "./hud-tooltip.js";
-import { resultPresentation } from "./interaction-history.js";
 import { resultMedia } from "./result-media.js";
 import { formatEncounterClock } from "./patient-media.js";
 
@@ -336,8 +337,8 @@ export function StageCorner({
 export function LatestResponse({
   caseDefinition,
   game,
-  actionById,
-  typingAction,
+  choices,
+  pendingLabel,
   findingAdded,
   announce,
   onOpenHistory,
@@ -346,8 +347,10 @@ export function LatestResponse({
 }: {
   caseDefinition: MedicalCase;
   game: GameState;
-  actionById: Map<string, CaseAction>;
-  typingAction: CaseAction | undefined;
+  /** What the last action showed: several results when tests were ordered together. */
+  choices: readonly LoggedChoice[];
+  /** The history topic the patient is answering, if any. */
+  pendingLabel: string | undefined;
   findingAdded: boolean;
   /** Read new responses aloud (off while the history drawer, which does, is open). */
   announce: boolean;
@@ -355,26 +358,28 @@ export function LatestResponse({
   onOpenChart: () => void;
   onDismiss: () => void;
 }) {
-  const latest = game.completedActions.at(-1);
-  const action = typingAction ?? (latest ? actionById.get(latest.actionId) : undefined);
-  if (!action) return null;
-  const typing = Boolean(typingAction);
-  const result = typing ? action.result : resultForAction(game, action);
-  const meta = typing
-    ? resultPresentation(action, { ...action.result, type: "patient_reply" })
-    : resultPresentation(action, result);
+  const latest = choices.at(-1);
+  const [single] = choices;
+  const typing = pendingLabel !== undefined;
+  if (!typing && !latest) return null;
+  const meta = categoryMeta[typing ? "ask" : (latest?.category ?? "ask")];
   const Icon = meta.icon;
-  const isReply = result.type === "patient_reply";
+  const title = typing ? pendingLabel : choices.length === 1 ? single?.name : undefined;
+  const results = typing ? [] : choices.flatMap((choice) => choice.results);
+  // Tests held back when the patient changed: say so where the student is looking.
+  const held =
+    game.timeline.at(-1)?.title === TESTS_HELD_TITLE ? game.timeline.at(-1)?.detail : null;
   const extra = typing
     ? null
-    : result.type === "lab_table" && result.labs?.length
-      ? "The full results table is in the history."
-      : resultMedia(caseDefinition, result)
-        ? "The image is in the history."
-        : null;
+    : (held ??
+      (results.some(({ result }) => result.type === "lab_table" && result.labs?.length)
+        ? "The full results table is in the history."
+        : results.some(({ result }) => resultMedia(caseDefinition, result))
+          ? "The image is in the history."
+          : null));
   const time = formatEncounterClock(
     caseDefinition.setting,
-    typing ? game.timeMinute : (latest?.completedAtMinute ?? game.timeMinute),
+    typing ? game.timeMinute : (latest?.minute ?? game.timeMinute),
   );
 
   return (
@@ -384,7 +389,10 @@ export function LatestResponse({
           <span className="case-stage-peek-icon" aria-hidden="true">
             <Icon className="size-3" />
           </span>
-          <span className="truncate">{meta.label}</span>
+          <span className="truncate">
+            {meta.label}
+            {title && ` · ${title}`}
+          </span>
           <span className="shrink-0 font-mono text-[10px] font-bold tracking-normal text-[var(--hud-muted)]">
             {time}
           </span>
@@ -395,10 +403,14 @@ export function LatestResponse({
               <TypingDots />
               <span className="sr-only">The patient is answering</span>
             </span>
-          ) : isReply ? (
-            `“${result.content}”`
+          ) : choices.length === 1 && single ? (
+            choiceSummary(single)
           ) : (
-            result.content
+            choices.map((choice) => (
+              <span key={choice.id} className="block">
+                <strong>{choice.label}:</strong> {choiceSummary(choice)}
+              </span>
+            ))
           )}
         </span>
         {extra && <span className="case-stage-peek-extra">{extra}</span>}

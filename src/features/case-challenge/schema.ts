@@ -75,6 +75,20 @@ export interface LabRow {
   flag?: "normal" | "high" | "low" | "critical";
 }
 
+/** One line of a history or examination, as shown in the interaction history. */
+export interface ClinicalFinding {
+  /** What was asked about or examined, e.g. "Onset" or "Haemoptysis". */
+  label: string;
+  /** What was found. May hold live-vital tokens. */
+  value: string;
+  /**
+   * `absent` is a documented negative ("no chest pain"), which is not the same
+   * as `undocumented` (nobody knows) or `not_applicable` (it cannot apply to
+   * this patient). Defaults to `present`.
+   */
+  status?: "present" | "absent" | "undocumented" | "not_applicable";
+}
+
 /** Morphology presets the ECG generator (`ecg.ts`) can draw. */
 export const ECG_PRESETS = [
   "sinus_normal",
@@ -110,6 +124,11 @@ export interface CaseActionResult {
   assetId?: string;
   ecg?: EcgTracing;
   labs?: LabRow[];
+  /**
+   * Structured history or examination findings. When present they are the
+   * result, and `content` is shown under them as the patient's own words.
+   */
+  findings?: ClinicalFinding[];
   annotation?: {
     xPercent: number;
     yPercent: number;
@@ -157,6 +176,14 @@ export interface ActionSafetyGate {
 export interface CaseAction {
   id: string;
   category: ActionCategory;
+  /**
+   * The shared catalogue entry this finding belongs to, e.g. "hx.pain",
+   * "ex.respiratory.auscultation" or "ix.d_dimer" (see `catalogue/`). Students
+   * choose the entry, never the action: its label, time, cost and note come
+   * from the catalogue, so nothing on screen hints at what the case holds.
+   * Several actions may share an entry. Treatments have none.
+   */
+  entry?: string;
   /**
    * Clinical heading the action is filed under in the case studio, e.g.
    * "Associated symptoms", "Cardiovascular" or "Imaging". Authoring and review
@@ -238,6 +265,19 @@ export interface CaseAsset {
   isPlaceholder: boolean;
 }
 
+/**
+ * What is wrong with the patient, as reusable clinical states
+ * (`results/conditions.ts`). It decides the result of every test and
+ * examination the case does not write itself.
+ */
+export interface ClinicalProfile {
+  conditions: Array<{
+    id: string;
+    /** Only from this point on, e.g. right heart strain after a deterioration. */
+    when?: ResultCondition;
+  }>;
+}
+
 export interface MedicalCase {
   id: string;
   slug: string;
@@ -251,6 +291,7 @@ export interface MedicalCase {
   vitalsTimeline: VitalsSnapshot[];
   deteriorationRules: DeteriorationRule[];
   actions: CaseAction[];
+  clinicalProfile?: ClinicalProfile;
   differential: DifferentialDiagnosis[];
   hints: [CaseHint, CaseHint, CaseHint];
   solution: CaseSolution;

@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
 import { Lightbulb, Plus, Search } from "lucide-react";
-import type { ActionCategory, CaseAction, MedicalCase } from "@/features/case-challenge/schema";
+import { catalogueEntry, entryName } from "@/features/case-challenge/catalogue/index";
+import type {
+  ActionCategory,
+  CaseAction,
+  CaseActionResult,
+  MedicalCase,
+} from "@/features/case-challenge/schema";
 import {
   actionReferences,
   addAction,
@@ -9,24 +15,27 @@ import {
   removeAction,
   updateActionWithLabel,
 } from "../../case-edits";
+import { STARTING_ENTRIES, fileUnder } from "../../filing";
 import type { StudioCheck } from "../../issue-guide";
+import { blankAction } from "../../drafts";
 import {
   BUILD_STEP_META,
   CATEGORY_META,
   CATEGORY_STEP,
-  GROUP_PRESETS,
-  UNGROUPED,
+  TREATMENT_HEADINGS,
 } from "../../vocabulary";
 import { Button, EmptyState, Panel, PanelHeading, Tag, useConfirm } from "../studio-ui";
 import { groupActions, useStableKeys, useWorkspace } from "../workspace-context";
+import { UnwrittenResults } from "../unwritten-results";
 import { ActionCard } from "./action-editor";
+import { ClinicalProfileEditor } from "./clinical-profile";
 import { ImageLibrary } from "./image-library";
 
 const TIPS: Record<ActionCategory, string> = {
-  ask: "Include questions that reveal the key clues, the ones that point to the tempting diagnosis, and a red herring or two.",
+  ask: "Every student sees the same topics in every case. Fill in the ones that matter here: key clues, the clues that tempt towards the wrong diagnosis, and important negatives.",
   examine:
-    "Give each finding its own action when inspection, palpation, percussion and auscultation say different things.",
-  test: "Offer the tests a student might reasonably order, including unnecessary ones. Lab values need reference ranges.",
+    "File each finding under the part of the examination that reveals it. Include important negatives, such as a normal chest.",
+  test: "Every test can be ordered in every case, so there is no need to add decoys. Lab values need reference ranges.",
   treat:
     "Add what helps, what harms and the tempting wrong treatments. Students choose from all of them.",
 };
@@ -129,18 +138,22 @@ export function BuilderActionsStep({
       return copy;
     });
 
-  function add(group: string | undefined, afterId?: string) {
-    const result = addAction(
-      definition,
-      category,
-      group === UNGROUPED ? undefined : group,
-      afterId,
-    );
+  /** Where a new action goes: a treatment heading, or a place in the catalogue. */
+  const filedLike = (action: CaseAction | undefined): Partial<CaseAction> => {
+    if (category === "treat") return action?.group ? { group: action.group } : {};
+    return action?.entry ? { ...fileUnder(blankAction(category), action.entry), label: "" } : {};
+  };
+
+  function add(seed: Partial<CaseAction> = {}, afterId?: string) {
+    const result = addAction(definition, category, seed, afterId);
     onChange(result.definition);
     setOpenFor(result.id, true);
     setQuery("");
     focusLabel(result.id);
   }
+
+  const writeEntry = (entryId: string, result: CaseActionResult) =>
+    add({ ...fileUnder(blankAction(category), entryId), result });
 
   function changeAction(id: string, next: CaseAction) {
     onChange(applyActionChange(definition, id, next, keys.rename));
@@ -163,7 +176,7 @@ export function BuilderActionsStep({
               <Tag tone="accent">
                 {actions.length} {actions.length === 1 ? meta.noun : meta.plural}
               </Tag>
-              <Button tone="primary" onClick={() => add(undefined)}>
+              <Button tone="primary" onClick={() => add()}>
                 <Plus aria-hidden className="size-4" /> {meta.addLabel}
               </Button>
             </>
@@ -191,20 +204,35 @@ export function BuilderActionsStep({
         )}
       </Panel>
 
+      {category === "test" && <ClinicalProfileEditor definition={definition} onChange={onChange} />}
+
       {actions.length === 0 ? (
         <EmptyState
           title={meta.emptyTitle}
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              {GROUP_PRESETS[category].slice(0, 4).map((group) => (
-                <Button key={group} tone="quiet" size="sm" onClick={() => add(group)}>
-                  <Plus aria-hidden className="size-3.5" /> {group}
-                </Button>
-              ))}
+              {category === "treat"
+                ? TREATMENT_HEADINGS.slice(0, 4).map((group) => (
+                    <Button key={group} tone="quiet" size="sm" onClick={() => add({ group })}>
+                      <Plus aria-hidden className="size-3.5" /> {group}
+                    </Button>
+                  ))
+                : STARTING_ENTRIES[category]
+                    .flatMap((id) => catalogueEntry(id) ?? [])
+                    .map((entry) => (
+                      <Button
+                        key={entry.id}
+                        tone="quiet"
+                        size="sm"
+                        onClick={() => add(fileUnder(blankAction(category), entry.id))}
+                      >
+                        <Plus aria-hidden className="size-3.5" /> {entryName(entry)}
+                      </Button>
+                    ))}
             </div>
           }
         >
-          {meta.emptyBody} Pick a heading to start:
+          {meta.emptyBody} Pick one to start:
         </EmptyState>
       ) : groups.length === 0 ? (
         <EmptyState title="Nothing matches">Try a different search.</EmptyState>
@@ -220,7 +248,7 @@ export function BuilderActionsStep({
                 size="sm"
                 tone="ghost"
                 className="ml-auto"
-                onClick={() => add(group.name, group.actions.at(-1)?.id)}
+                onClick={() => add(filedLike(group.actions.at(-1)), group.actions.at(-1)?.id)}
               >
                 <Plus aria-hidden className="size-3.5" /> Add here
               </Button>
@@ -246,13 +274,15 @@ export function BuilderActionsStep({
                   focusLabel(result.id);
                 }}
                 onDelete={() => void remove(action)}
-                onAddAfter={() => add(action.group, action.id)}
+                onAddAfter={() => add(filedLike(action), action.id)}
                 onAddImage={onAddImage}
               />
             ))}
           </section>
         ))
       )}
+
+      <UnwrittenResults definition={definition} category={category} onWrite={writeEntry} />
 
       {category === "test" && <ImageLibrary definition={definition} onChange={onChange} />}
     </div>

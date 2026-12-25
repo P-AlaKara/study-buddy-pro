@@ -2015,6 +2015,487 @@ body:has(.case-immersive) {
   }
 }
 
+/* Clinical workbenches: what History, Examinations and Investigations open in
+   the dock's tray. `--cat*` comes from the tray (clinical-dock.tsx). */
+.case-dock-tray {
+  --wb-height: min(23rem, 50dvh);
+}
+.case-wb {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.case-wb-scroll {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 0.35rem 1rem 0.9rem;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--cat) 55%, transparent) transparent;
+}
+.case-wb-scroll:focus {
+  outline: none;
+}
+.case-wb-history {
+  display: grid;
+  gap: 0.7rem;
+  max-height: var(--wb-height);
+  padding-top: 0.6rem;
+}
+.case-wb-heading {
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.4;
+  color: #475569;
+}
+.case-wb-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.case-wb-tiles[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* One choice: its name, its time, one quiet line. */
+.case-wb-tile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.1rem 0.5rem;
+  border-radius: 0.9rem;
+  padding: 0.5rem 0.7rem 0.55rem;
+  background: color-mix(in srgb, var(--cat-soft) 88%, white);
+  color: var(--case-text);
+  text-align: left;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+.case-wb-tile:not([aria-disabled="true"]):hover {
+  background: var(--cat-pastel);
+  box-shadow: 0 6px 14px -10px rgb(20 16 40 / 0.5);
+}
+.case-wb-tile:focus-visible {
+  outline: 2px solid var(--cat-ink);
+  outline-offset: 1px;
+}
+.case-wb-tile[aria-disabled="true"] {
+  cursor: default;
+}
+.case-wb-tile-label {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+.case-wb-tile-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  height: 1.05rem;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #475569;
+}
+.case-wb-tile-detail {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #526079;
+}
+.case-wb-tile[data-done] {
+  background: rgb(255 255 255 / 0.55);
+  color: #526079;
+}
+.case-wb-tile[data-done] .case-wb-tile-meta {
+  color: var(--cat-ink);
+}
+
+/* Systems or categories beside the open one. */
+.case-wb-split {
+  display: grid;
+  grid-template-columns: 10.25rem minmax(0, 1fr);
+  height: var(--wb-height);
+  min-height: 0;
+  margin-top: 0.6rem;
+  border-top: 1px solid rgb(99 92 140 / 0.14);
+}
+.case-wb-split > .case-wb-scroll {
+  padding-top: 0.6rem;
+}
+.case-wb-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-height: 0;
+  overflow: hidden auto;
+  border-right: 1px solid rgb(99 92 140 / 0.14);
+  padding: 0.5rem;
+  scrollbar-width: thin;
+}
+.case-wb-rail-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  border-radius: 0.7rem;
+  padding: 0.38rem 0.6rem;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #475569;
+  text-align: left;
+  transition: background-color 140ms ease;
+}
+.case-wb-rail-item:hover {
+  background: rgb(255 255 255 / 0.6);
+}
+.case-wb-rail-item:focus-visible {
+  outline: 2px solid var(--cat-ink);
+  outline-offset: -2px;
+}
+.case-wb-rail-item[aria-selected="true"] {
+  background: var(--cat-pastel);
+  color: var(--case-text);
+}
+.case-wb-rail-count {
+  flex: none;
+  min-width: 1.1rem;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0 0.3rem;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.1rem;
+  text-align: center;
+  color: var(--case-text);
+}
+.case-wb-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 1.9rem;
+}
+.case-wb-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0.35rem 0.75rem;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--case-text);
+  box-shadow: 0 1px 3px rgb(20 16 40 / 0.14);
+}
+.case-wb-secondary:not([aria-disabled="true"]):hover {
+  background: var(--cat-pastel);
+}
+.case-wb-secondary[aria-disabled="true"] {
+  background: transparent;
+  color: #526079;
+  box-shadow: none;
+  cursor: default;
+}
+.case-wb-secondary:focus-visible {
+  outline: 2px solid var(--cat-ink);
+  outline-offset: 1px;
+}
+
+/* Investigations: search, the ticked list and the order bar. */
+.case-wb-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem 1rem 0;
+  border-radius: 999px;
+  background: #fff;
+  padding: 0 0.4rem 0 0.8rem;
+  color: #526079;
+  box-shadow: inset 0 0 0 1px rgb(99 92 140 / 0.2);
+}
+.case-wb-search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--cat-ink);
+}
+.case-wb-search input {
+  min-width: 0;
+  flex: 1;
+  height: 2.25rem;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--case-text);
+  outline: none;
+}
+.case-wb-search input::placeholder {
+  color: #64708a;
+}
+.case-wb-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.case-wb-search button {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 999px;
+}
+.case-wb-search button:focus-visible {
+  outline: 2px solid var(--cat-ink);
+}
+.case-wb .case-wb-split {
+  height: calc(var(--wb-height) - 6.25rem); /* the search and order bars */
+}
+.case-wb-tests fieldset + fieldset {
+  margin-top: 0.7rem;
+}
+.case-wb-test {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  border-radius: 0.7rem;
+  padding: 0.35rem 0.6rem;
+  cursor: pointer;
+}
+.case-wb-test:hover {
+  background: rgb(255 255 255 / 0.65);
+}
+.case-wb-test[data-checked] {
+  background: var(--cat-soft);
+}
+.case-wb-test[data-done] {
+  background: transparent;
+  color: #526079;
+  cursor: default;
+}
+.case-wb-test:has(input:focus-visible) {
+  outline: 2px solid var(--cat-ink);
+  outline-offset: -2px;
+}
+.case-wb-test input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--cat-ink);
+  cursor: pointer;
+}
+.case-wb-test input:focus-visible {
+  outline: none; /* the row carries the ring */
+}
+.case-wb-test-done {
+  display: grid;
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  color: var(--cat-ink);
+}
+.case-wb-test-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.case-wb-test-detail {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #526079;
+}
+.case-wb-test-meta {
+  display: grid;
+  flex: none;
+  grid-template-columns: 3.1rem 2.6rem;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #475569;
+}
+.case-wb-empty {
+  padding: 1.5rem 0.5rem;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #526079;
+}
+.case-wb-order {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  border-top: 1px solid rgb(99 92 140 / 0.14);
+  padding: 0.5rem 1rem;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--case-text);
+}
+.case-wb-order strong {
+  font-weight: 900;
+}
+.case-wb-order-hint {
+  font-size: 12px;
+  color: #526079;
+}
+.case-wb-clear {
+  border-radius: 999px;
+  padding: 0.45rem 0.8rem;
+  font-size: 12px;
+  font-weight: 900;
+  color: #475569;
+}
+.case-wb-clear:hover {
+  background: rgb(255 255 255 / 0.7);
+}
+.case-wb-clear:focus-visible {
+  outline: 2px solid var(--cat-ink);
+}
+@media (max-width: 63.99rem) {
+  /* The bottom sheet: systems and categories become a row of chips, and the
+     lists take the sheet's height (more once it is expanded). */
+  .case-dock-tray {
+    --wb-height: min(32dvh, 18rem);
+  }
+  .case-dock-tray[data-expanded="true"] {
+    --wb-height: 100dvh;
+  }
+  .case-wb,
+  .case-wb-split,
+  .case-wb .case-wb-split {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+  .case-wb-split > .case-wb-scroll,
+  .case-wb-history {
+    flex: 0 1 auto;
+    max-height: var(--wb-height);
+    transition: max-height 320ms var(--hud-ease);
+  }
+  .case-wb-split {
+    border-top: 0;
+    margin-top: 0.3rem;
+  }
+  .case-wb-rail {
+    flex: none;
+    flex-direction: row;
+    gap: 0.35rem;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    border-right: 0;
+    padding: 0.35rem 0.9rem;
+    scrollbar-width: none;
+  }
+  .case-wb-rail-item {
+    min-height: 2.25rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.6);
+    padding: 0.3rem 0.8rem;
+    white-space: nowrap;
+  }
+  .case-wb-tiles,
+  .case-wb-tiles[data-columns="2"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  }
+  .case-wb-tile {
+    min-height: 2.75rem;
+  }
+  .case-wb-search input {
+    height: 2.5rem;
+    font-size: 16px; /* smaller text makes iOS zoom the page on focus */
+  }
+  .case-wb-search button {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .case-wb-test {
+    min-height: 2.75rem;
+  }
+  .case-wb-secondary {
+    min-height: 2.25rem;
+  }
+  .case-wb-order {
+    padding: 0.45rem 0.9rem;
+  }
+  .case-wb-clear {
+    min-height: 2.5rem;
+  }
+}
+@media (max-width: 39.99rem) {
+  /* Four long names in one row: columns follow their text. */
+  .case-dock-bar {
+    grid-template-columns: repeat(4, auto);
+  }
+  .case-dock-bar .case-dock-category > span:nth-of-type(2) {
+    font-size: 11px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-wb-split > .case-wb-scroll,
+  .case-wb-history,
+  .case-wb-tile,
+  .case-wb-rail-item {
+    transition-duration: 1ms;
+  }
+}
+
+/* What a choice showed (choice-result.tsx): labelled findings, with documented
+   negatives quieter than what was found. */
+.case-findings {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.case-findings > div {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 9fr);
+  gap: 0.6rem;
+}
+.case-findings dt {
+  font-weight: 700;
+  color: #526079;
+}
+.case-findings dd {
+  font-weight: 800;
+  color: #20213b;
+}
+.case-findings [data-absent] dd {
+  font-weight: 600;
+  color: #526079;
+}
+.case-patient-quote {
+  font-size: 12.5px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #3d4560;
+}
+.case-undocumented {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #5b6680;
+}
+.case-tl-title {
+  margin-bottom: 0.35rem;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: #20213b;
+}
+
 /* Persistent interaction history (Zone C) */
 .case-history-panel {
   display: flex;
@@ -2889,9 +3370,51 @@ body:has(.case-immersive) {
     width: 2.6rem;
     height: 2.6rem;
   }
-  /* An open sheet needs the vitals strip's height to show any options. */
+  /* An open sheet needs the vitals strip's height to show any options, and
+     rises between the stage's corner buttons. */
   .case-immersive-ui[data-tray="open"] .case-ui-vitals {
     display: none;
+  }
+  .case-immersive-ui[data-tray="open"] .case-ui-center {
+    min-height: 0;
+  }
+  .case-dock-tray-wrap {
+    align-self: center;
+    width: min(100%, 100vw - 8.5rem);
+  }
+  /* Workbenches: the side list returns, and the search joins the header. */
+  .case-dock-tray-note {
+    display: none;
+  }
+  .case-dock-tray {
+    --wb-height: 100dvh;
+  }
+  .case-wb-split,
+  .case-wb .case-wb-split {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .case-wb-rail {
+    flex-direction: column;
+    gap: 0.15rem;
+    overflow: hidden auto;
+    padding: 0.2rem 0.5rem 0.5rem;
+  }
+  .case-wb-rail-item {
+    background: transparent;
+    white-space: normal;
+  }
+  .case-wb-search {
+    position: relative;
+    margin: -2.6rem 4rem 0 10rem;
+  }
+  .case-wb-search input {
+    height: 2.25rem;
+  }
+  .case-wb-order {
+    min-height: 2.9rem;
+    padding-block: 0.2rem;
   }
 }
 

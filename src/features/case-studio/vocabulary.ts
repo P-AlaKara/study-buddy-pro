@@ -1,5 +1,6 @@
 import type {
   ActionCategory,
+  ClinicalFinding,
   ClueTier,
   EcgPreset,
   PatientExpression,
@@ -57,17 +58,17 @@ export const BUILD_STEP_META: Record<BuildStep, { title: string; short: string; 
   history: {
     title: "History taking",
     short: "History",
-    blurb: "The questions students can ask and how the patient answers.",
+    blurb: "What the patient reports. Students choose topics; you write what each one reveals.",
   },
   examination: {
     title: "Physical examination",
     short: "Examination",
-    blurb: "The examinations students can perform and what they find.",
+    blurb: "What students find when they examine the patient, system by system.",
   },
   tests: {
     title: "Tests & results",
     short: "Tests",
-    blurb: "The investigations students can order, their results and any images.",
+    blurb: "Students can order any test. Write the results that matter; the rest are generated.",
   },
   treatment: {
     title: "Treatment & management",
@@ -103,7 +104,7 @@ export const REVIEW_STAGE_META: Record<
   history: {
     title: "History taking",
     short: "History",
-    blurb: "Every question a student can ask, with the patient's reply and its significance.",
+    blurb: "What each history topic reveals, and its significance.",
   },
   examination: {
     title: "Physical examination",
@@ -113,7 +114,7 @@ export const REVIEW_STAGE_META: Record<
   tests: {
     title: "Tests & results",
     short: "Tests",
-    blurb: "Every investigation, its result, reference ranges and images.",
+    blurb: "The results written for this case, and what every other test returns.",
   },
   treatment: {
     title: "Treatment & management",
@@ -174,43 +175,43 @@ export const CATEGORY_META: Record<
   }
 > = {
   ask: {
-    noun: "question",
-    plural: "questions",
-    actionLabel: "What does the student ask?",
-    actionHelp: "Write it as a button label the student taps.",
-    actionExample: "Ask about recent travel",
+    noun: "history finding",
+    plural: "history findings",
+    actionLabel: "Name this finding",
+    actionHelp: "Students see this in their chart and differential, once they have found it.",
+    actionExample: "Recent travel",
     responseLabel: "What does the patient say?",
-    responseHelp: "The patient's reply, in their own voice.",
-    addLabel: "Add a question",
-    emptyTitle: "No history questions yet",
+    responseHelp: "One or two sentences in the patient's own voice, shown under the findings.",
+    addLabel: "Add a finding",
+    emptyTitle: "No history yet",
     emptyBody:
-      "Start with the presenting complaint, then add the questions that uncover risk factors and red flags.",
+      "Start with the presenting complaint, then add the topics that uncover risk factors and red flags. Topics you leave blank read “Not documented”.",
   },
   examine: {
-    noun: "examination",
-    plural: "examinations",
-    actionLabel: "What does the student examine?",
-    actionHelp: "Name the examination as the student would choose it.",
-    actionExample: "Auscultate the chest",
+    noun: "examination finding",
+    plural: "examination findings",
+    actionLabel: "Name this finding",
+    actionHelp: "Students see this in their chart and differential, once they have found it.",
+    actionExample: "Calf tenderness",
     responseLabel: "What does the student find?",
     responseHelp: "The finding, written as the student would observe it.",
-    addLabel: "Add an examination",
-    emptyTitle: "No examinations yet",
+    addLabel: "Add a finding",
+    emptyTitle: "No examination findings yet",
     emptyBody:
-      "Add each system the student can examine. Split inspection, palpation and auscultation into separate actions if the findings differ.",
+      "Add the findings that matter. Examinations you leave blank follow the clinical profile and the patient's observations.",
   },
   test: {
-    noun: "test",
-    plural: "tests",
-    actionLabel: "Which test does the student order?",
-    actionHelp: "Use the name a clinician would request it by.",
+    noun: "test result",
+    plural: "test results",
+    actionLabel: "Name this result",
+    actionHelp: "Students see this in their chart and differential, once the result is back.",
     actionExample: "Chest X-ray",
     responseLabel: "Result summary",
     responseHelp: "The report or interpretation the student reads with the result.",
-    addLabel: "Add a test",
-    emptyTitle: "No tests yet",
+    addLabel: "Add a result",
+    emptyTitle: "No results yet",
     emptyBody:
-      "Add the bedside, laboratory and imaging tests students may reach for, including ones that are not needed.",
+      "Write the results that decide the case, and any with an image. Every other test is generated from the clinical profile.",
   },
   treat: {
     noun: "treatment",
@@ -227,42 +228,28 @@ export const CATEGORY_META: Record<
   },
 };
 
-/**
- * Suggested clinical headings for each step. Authors can type their own; these
- * keep cases consistent and appear in this order.
- */
-export const GROUP_PRESETS: Record<ActionCategory, readonly string[]> = {
-  ask: [
-    "Presenting complaint",
-    "Associated symptoms",
-    "Past medical & surgical history",
-    "Medications & allergies",
-    "Family & social history",
-    "Sexual & reproductive history",
-    "Risk factors & exposures",
-  ],
-  examine: [
-    "General & observations",
-    "Cardiovascular",
-    "Respiratory",
-    "Abdominal",
-    "Neurological",
-    "Pelvic & genitourinary",
-    "Limbs & peripheral vascular",
-    "Other examinations",
-  ],
-  test: ["Bedside tests", "Laboratory tests", "Imaging", "Referral & procedures", "Other tests"],
-  treat: [
-    "Resuscitation & stabilisation",
-    "Fluids, electrolytes & blood",
-    "Medications",
-    "Referral & procedures",
-    "Disposition",
-    "Other management",
-  ],
-};
+/** Suggested headings for treatments. Authors can type their own. */
+export const TREATMENT_HEADINGS: readonly string[] = [
+  "Resuscitation & stabilisation",
+  "Fluids, electrolytes & blood",
+  "Medications",
+  "Referral & procedures",
+  "Disposition",
+  "Other management",
+];
 
-export const UNGROUPED = "Not grouped yet";
+export const UNFILED = "Not filed yet";
+
+/* ---- Findings -------------------------------------------------------------- */
+
+export type FindingStatus = NonNullable<ClinicalFinding["status"]>;
+
+export const FINDING_STATUS_META: Record<FindingStatus, string> = {
+  present: "Present",
+  absent: "Negative",
+  undocumented: "Not documented",
+  not_applicable: "Not applicable",
+};
 
 /* ---- Clue types ---------------------------------------------------------- */
 

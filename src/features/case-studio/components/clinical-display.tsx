@@ -20,6 +20,7 @@ import type { RuntimeVitals } from "@/features/case-challenge/engine";
 import type {
   CaseAction,
   CaseActionResult,
+  ClinicalFinding,
   LabRow,
   MedicalCase,
   VitalsDelta,
@@ -33,7 +34,7 @@ import {
   formatVital,
   type Verdict,
 } from "../case-analysis";
-import { CLUE_META, LAB_FLAG_META, VITAL_META } from "../vocabulary";
+import { CLUE_META, FINDING_STATUS_META, LAB_FLAG_META, VITAL_META } from "../vocabulary";
 import { MediaThumb } from "./media";
 import { Tag, type Tone } from "./studio-ui";
 
@@ -250,6 +251,26 @@ export function LabTable({ rows }: { rows: readonly LabRow[] }) {
   );
 }
 
+/** Labelled findings; a negative and a gap in the record never read alike. */
+function FindingList({ findings }: { findings: readonly ClinicalFinding[] }) {
+  return (
+    <dl className="divide-y divide-border rounded-2xl bg-card text-sm ring-1 ring-border">
+      {findings.map(({ label, value, status = "present" }, index) => (
+        <div
+          key={`${label}-${index}`}
+          className="grid gap-x-4 px-3 py-2 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
+        >
+          <dt className="font-bold">{label || "Unnamed finding"}</dt>
+          <dd className="flex flex-wrap items-center gap-2">
+            {value && <ResultInline text={value} />}
+            {status !== "present" && <Tag>{FINDING_STATUS_META[status]}</Tag>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function ResultInline({ text }: { text: string }) {
   return /\{\w+([+-]\d+)?\}/.test(text) ? (
     <ResultText text={text} className="inline text-sm" />
@@ -274,7 +295,11 @@ export function ResultView({
   return (
     <div className={cn("grid gap-3", visual && "md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]")}>
       <div className="min-w-0 space-y-3">
-        {result.type === "patient_reply" ? (
+        {result.findings && result.findings.length > 0 && (
+          <FindingList findings={result.findings} />
+        )}
+        {!result.content.trim() && result.findings?.length ? null : result.type ===
+          "patient_reply" ? (
           <blockquote className="rounded-2xl rounded-tl-md bg-[#f4f1fb] px-4 py-3 ring-1 ring-[#e6e0f5]">
             <ResultText text={result.content} />
           </blockquote>

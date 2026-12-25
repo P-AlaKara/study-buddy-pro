@@ -13,10 +13,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { resultForAction, type GameState } from "../engine.js";
+import { encounterLog } from "../encounter-log.js";
+import type { GameState } from "../engine.js";
 import type { ActionCategory, MedicalCase } from "../schema.js";
 import { DR_AMBROSE, DrAmbrose, type AmbroseExpression } from "./dr-ambrose.js";
 import { workspaceToolMeta, type RightTab } from "./case-constants.js";
+import { ChoiceResult } from "./choice-result.js";
 import { HudTip } from "./hud-tooltip.js";
 
 /**
@@ -119,10 +121,8 @@ export function ClinicalWorkspace({
 }
 
 function ChartPanel({ game, caseDefinition }: { game: GameState; caseDefinition: MedicalCase }) {
-  const records = game.completedActions.flatMap((entry) => {
-    const action = caseDefinition.actions.find((candidate) => candidate.id === entry.actionId);
-    return action ? [{ entry, action }] : [];
-  });
+  const log = encounterLog(game, caseDefinition);
+  const latest = log.at(-1);
   const sections: Array<{
     category: ActionCategory;
     title: string;
@@ -137,7 +137,7 @@ function ChartPanel({ game, caseDefinition }: { game: GameState; caseDefinition:
     },
     {
       category: "examine",
-      title: "Examination findings",
+      title: "Examinations",
       empty: "No examination findings recorded yet.",
       icon: Stethoscope,
     },
@@ -149,7 +149,7 @@ function ChartPanel({ game, caseDefinition }: { game: GameState; caseDefinition:
     },
     {
       category: "treat",
-      title: "Treatment record",
+      title: "Management",
       empty: "No treatments recorded yet.",
       icon: Syringe,
     },
@@ -170,7 +170,7 @@ function ChartPanel({ game, caseDefinition }: { game: GameState; caseDefinition:
       </div>
 
       {sections.map((section) => {
-        const items = records.filter(({ action }) => action.category === section.category);
+        const items = log.filter((choice) => choice.category === section.category);
         const Icon = section.icon;
         return (
           <section key={section.category} aria-labelledby={`chart-${section.category}`}>
@@ -185,25 +185,23 @@ function ChartPanel({ game, caseDefinition }: { game: GameState; caseDefinition:
               <span className="ml-auto text-[9px] font-black text-slate-400">{items.length}</span>
             </div>
             <div className="mt-2 space-y-2">
-              {items.map(({ entry, action }) => (
+              {items.map((choice) => (
                 <article
-                  key={action.id}
+                  key={`${choice.id}-${choice.minute}`}
                   className={`rounded-2xl border p-3 transition-colors ${
-                    game.latestActionId === action.id && action.clueTier !== "none"
+                    choice === latest
                       ? "case-new-chart-entry border-[color-mix(in_srgb,var(--case-accent)_45%,white)] bg-[var(--case-accent-soft)]"
                       : "border-slate-100 bg-slate-50"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-black text-slate-800">{action.label}</p>
+                  <div className="mb-1.5 flex items-start justify-between gap-2">
+                    <p className="text-xs font-black text-slate-800">{choice.name}</p>
                     <time className="shrink-0 font-mono text-[9px] text-slate-400">
-                      +{entry.completedAtMinute}m
+                      +{choice.minute}m
                     </time>
                   </div>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
-                    {resultForAction(game, action).content}
-                  </p>
-                  {action.category === "test" && (
+                  <ChoiceResult choice={choice} caseDefinition={caseDefinition} extras={false} />
+                  {choice.category === "test" && !choice.notApplicable && (
                     <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[9px] font-black text-[var(--case-mint-ink)]">
                       <Check className="size-3" /> Result recorded
                     </span>
@@ -387,7 +385,6 @@ function DifferentialBoard({
                           className="min-w-0 flex-1 truncate text-slate-500"
                           title={evidence.result}
                         >
-                          {evidence.isKeyClue ? "★ " : ""}
                           {evidence.label}
                         </span>
                         <button

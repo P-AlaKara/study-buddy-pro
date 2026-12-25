@@ -21,9 +21,10 @@ signed URL and uploads straight to storage (bypassing Vercel's 4.5 MB request li
 the public `url`. Uploaded files are not deleted when an image is removed from a case (a published
 version may still use them).
 
-Migration: `supabase/migrations/20261120120000_clinical_case_bank.sql` (table, bucket, seed of the four
+Migrations: `supabase/migrations/20261120120000_clinical_case_bank.sql` (table, bucket, seed of the four
 original cases with unchanged ids). Then `bun scripts/upload-case-images.ts --apply` moves the seed
-images from `public/cases/` into storage.
+images from `public/cases/` into storage. `20261223120000_case_workbenches.sql` files those cases under
+the shared catalogue; it skips any case edited since the seed.
 
 ## Two workflows, one clinical order
 
@@ -44,13 +45,28 @@ stays in the data, unused. Review progress (sections marked reviewed) is kept pe
 URL: `?case=draft:<id>|bank:<id>&mode=build|review&step=<key>`. `bank:` shows the published version,
 `draft:` the unpublished one.
 
+## Writing for the workbenches
+
+Students choose from a shared catalogue, not from a list the author wrote (see "Assessment workbenches"
+in the case-challenge README). So in the studio:
+
+- Every history finding, examination finding and test result is **filed under** a catalogue entry
+  (`CaseAction.entry`, `filing.ts`). Its time and cost come from the entry. Publishing requires one.
+- History and examination results hold labelled **findings** with a status; the patient's words are optional.
+- The **clinical profile** (Tests step) lists what is wrong with the patient, each condition present on
+  arrival or after an event. It decides every result nobody wrote. Publishing requires at least one.
+- **What students see for the rest** lists those generated results as on arrival, in both Build and Review.
+  "Write my own" takes one over, starting from the generated text. Clinicians should read this list.
+- There is no need to author decoy tests: any low-yield test already costs points.
+
 ## Files
 
 - `studio.functions.ts`: server functions (list, create, revise, save draft, publish, discard, image
   upload URL). Storage and SQL live in `src/server/cases/case-store.server.ts`.
 - `use-studio-cases.ts`: the shared library in the browser, with debounced autosave and conflict handling.
 - `image-upload.ts`: browser side of image uploads.
-- `vocabulary.ts`: every clinician-facing label, step name, clue type, group preset.
+- `vocabulary.ts`: every clinician-facing label, step name, clue type, treatment heading.
+- `filing.ts`: where an action sits: its catalogue entry, or its heading for treatments.
 - `case-analysis.ts`: read-only derivations, including trajectories computed by **running the real engine**.
 - `case-edits.ts`: immutable edits; renaming an internal id rewrites every reference.
 - `issue-guide.ts`: validator + quality + consistency checks → plain sentence and the field to jump to.
@@ -61,7 +77,8 @@ URL: `?case=draft:<id>|bank:<id>&mode=build|review&step=<key>`. `bank:` shows th
 
 ## Data model notes
 
-- `CaseAction.group` (optional, engine-ignored): the clinical heading an action is filed under.
+- `CaseAction.group` (optional, engine-ignored): the heading a treatment is listed under.
+- A draft from before the catalogue opens normally, with its actions under "Not filed yet".
 - `CaseAsset.url` (optional): where the image is served from; without it the file is read from
   `public/cases/<slug>/`.
 - One correct diagnosis per case; findings are free text.

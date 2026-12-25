@@ -21,6 +21,7 @@ import {
   REVIEW_STAGE_META,
   buildStepForStage,
 } from "../vocabulary";
+import { actionHeading } from "../filing";
 import { FOCUS_RING } from "./studio-ui";
 import type { JumpTarget } from "./workspace-context";
 
@@ -81,7 +82,7 @@ export function ActionFinder({
             Type to filter, then press Enter to go there.
           </DialogDescription>
           <Command className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-extrabold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:rounded-xl [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5">
-            <CommandInput placeholder="Search questions, findings, tests, treatments…" />
+            <CommandInput placeholder="Search findings, tests, treatments…" />
             <CommandList className="max-h-[60vh]">
               <CommandEmpty>Nothing matches.</CommandEmpty>
               {(["ask", "examine", "test", "treat"] as const).map((category) => {
@@ -92,18 +93,16 @@ export function ActionFinder({
                     {actions.map((action) => (
                       <CommandItem
                         key={action.id}
-                        value={`${action.label} ${action.group ?? ""} ${action.id}`}
+                        value={`${action.label} ${actionHeading(action)} ${action.id}`}
                         onSelect={() => go({ step: CATEGORY_STEP[category], actionId: action.id })}
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-bold">
                             {action.label || "Untitled"}
                           </span>
-                          {action.group && (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {action.group}
-                            </span>
-                          )}
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {actionHeading(action)}
+                          </span>
                         </span>
                       </CommandItem>
                     ))}

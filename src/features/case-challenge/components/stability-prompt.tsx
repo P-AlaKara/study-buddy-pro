@@ -6,7 +6,7 @@ import type { StabilityView } from "./use-stability-alert.js";
 
 /**
  * Dr. Ambrose's prompt beside the vitals while the patient is unstable. It
- * asks the student to reprioritise and offers a shortcut to the Treat
+ * asks the student to reprioritise and offers a shortcut to the Management
  * options; it never names a diagnosis or a treatment, never acts, and costs
  * nothing (unlike a hint). Hiding it leaves the "Patient unstable" status on
  * the monitor; it comes back only when the situation changes.

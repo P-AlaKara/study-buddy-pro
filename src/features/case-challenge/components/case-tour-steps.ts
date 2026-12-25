@@ -110,7 +110,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     expression: "thinking",
     targets: () => ["clock"],
     body: () => [
-      "This is **simulated time**, not real time. It only moves when you act, and each question, examination, test or treatment adds minutes. Take as long as you like to think.",
+      "This is **simulated time**, not real time. It only moves when you act, and each history topic, examination, test or treatment adds minutes. Take as long as you like to think.",
       "The patient's condition follows this clock, though. If something urgent is left too long, they'll deteriorate. Wasted minutes also lower your score.",
     ],
   },
@@ -120,21 +120,22 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     expression: "neutral",
     targets: () => ["dock"],
     body: () => [
-      "Every move lives in one of four groups: **Ask** (take a history), **Examine** (examine the patient), **Test** (bloods, ECG, imaging) and **Treat** (start management).",
-      "A good rhythm is usually history → examination → tests → treatment, but you can go in any order and switch at any time. An unstable patient may need **Treat** before anything else. Tap a group to see its options and tap it again to close them. The small counter shows how many you've done.",
+      "Every move lives in one of four groups: **History** (the patient's story), **Examinations** (body systems), **Investigations** (bloods, ECG, imaging) and **Management** (treatment).",
+      "A good rhythm is usually history → examinations → investigations → management, but you can go in any order and switch at any time. An unstable patient may need **Management** before anything else. Tap a group to open it and tap it again to close it. The small counter shows how many you've done.",
     ],
   },
   {
     id: "tray",
-    title: "Check the cost before you choose",
+    title: "Choose what matters",
     expression: "thinking",
     // Phones show the tray as a tall sheet, so ring one card there instead.
     targets: ({ compact }) => (compact ? ["tray-card", "tray"] : ["tray", "dock"]),
     onEnter: (controls) => controls.openTray("ask"),
     onLeave: (controls) => controls.closeTray(),
     body: ({ compact }) => [
-      `${compact ? "These are the **Ask** options; here's the first one." : "Here are the **Ask** options."} Each card shows **how many minutes** it takes, any **money cost**, and a **risk note** when there's a danger to consider.`,
-      `Choose deliberately. Unnecessary tests cost points and harmful choices cost far more, so **don't order everything**. Once an action is done it turns grey with a tick and can't be repeated.${compact ? " Choosing one closes the options so you can read the reply." : ""}`,
+      `Every case offers the same broad choices, so **you decide what's worth asking**. Pick a topic and the findings appear in the history. ${compact ? "Choosing one closes the options so you can read the reply." : "Each one shows **how many minutes** it takes."}`,
+      "**Examinations** work the same way, by body system: one part, or the full system at once. In **Investigations** you can search every test, tick several and order them together. You'll see the total time and cost first.",
+      "Choose deliberately. Low-yield tests cost points and harmful choices cost far more, so **don't order everything**.",
     ],
   },
   {
@@ -144,8 +145,8 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     targets: () => ["history", "history-button"],
     body: ({ compact }) => [
       compact
-        ? "The reply or result of each action appears just above the monitor. Tap this button for the full **interaction history**: every reply, finding, test result and image in order, with the time each one happened."
-        : "The **interaction history** lists the patient's replies, examination findings, test results and images in order, with the time each one happened. Scroll back whenever you need to.",
+        ? "The reply or result of each action appears just above the monitor. Tap this button for the full **interaction history**: every finding, test result and image in order, with the time each one happened. “Not documented” means nobody knows, which isn't the same as a negative."
+        : "The **interaction history** lists every finding, test result and image in order, with the time each one happened. “Not documented” means nobody knows, which isn't the same as a negative.",
       "Watch for **monitor alerts**. They mean something urgent hasn't been dealt with and the vitals are worsening. If one is ignored too long, the patient can be lost and the case ends.",
     ],
   },
@@ -158,8 +159,8 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     onLeave: (controls) => controls.closeTools(),
     body: ({ compact }) => [
       compact
-        ? "Every useful finding is filed in the **Patient chart** automatically. The response card says “Added to chart” and a badge on the case tools icon counts the new ones."
-        : "Every useful finding is filed in the **Patient chart** automatically. A pop-up says “Finding added to chart” and a badge counts the new ones.",
+        ? "Everything you find is filed in the **Patient chart** automatically. The response card says “Added to chart” and a badge on the case tools icon counts the new ones."
+        : "Everything you find is filed in the **Patient chart** automatically. A pop-up says “Finding added to chart” and a badge counts the new ones.",
       "**Clinical notes** is your private scratchpad for reasoning and to-dos. It saves as you type.",
     ],
   },
@@ -191,7 +192,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     expression: "neutral",
     targets: () => ["score", "hints-used", "more-menu"],
     body: ({ compact }) => [
-      "You start at **100 points**. You lose points for going past the case's time target, unnecessary tests, harmful actions, hints, a wrong diagnosis or a missed key treatment. Finding a key clue early earns a **bonus**.",
+      "You start at **100 points**. You lose points for going past the case's time target, low-yield tests, harmful actions, hints, a wrong diagnosis or a missed key treatment. Finding a key clue early earns a **bonus**.",
       compact
         ? "Speed matters, but safety matters more. Your efficiency score and hints used are in this menu, and the debrief breaks down exactly where each point went."
         : "Speed matters, but safety matters more. The debrief breaks down exactly where each point went.",
@@ -212,7 +213,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
     title: "Then: your debrief",
     expression: "proud",
     body: () => [
-      "After you commit, you'll see the **outcome**, a **replay of every decision**, the key clues you found or missed, any harmful actions and why they were harmful, your **score breakdown** and three **teaching points**. Then retry the case or choose another.",
+      "After you commit, you'll see the **outcome**, a **replay of every decision**, the key findings you made or missed, how useful each test was, any harmful actions and why they were harmful, your **score breakdown** and three **teaching points**. Then retry the case or choose another.",
       "Your progress **saves automatically**. Use the back arrow to leave and you'll pick up where you left off.",
     ],
   },
@@ -225,7 +226,7 @@ export const CASE_TOUR_STEPS: TourStep[] = [
       compact
         ? "You can take this tour again any time from this menu."
         : "You can take this tour again any time with this button.",
-      "Start by reading the patient card and the monitor, then open **Ask**.",
+      "Start by reading the patient card and the monitor, then open **History**.",
     ],
   },
 ];

@@ -1,27 +1,39 @@
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import type { GameState } from "../engine.js";
 import type { ActionCategory, CaseAction, MedicalCase } from "../schema.js";
+import { workbenchKind } from "../catalogue/index.js";
+import { workbenchLayout } from "../workbench-layout.js";
+import { countDone, doneItemIds } from "../workbench.js";
 import { categoryMeta } from "./case-constants.js";
 import { ActionCard } from "./case-ui.js";
 import { HudTip } from "./hud-tooltip.js";
+import { ExaminationWorkbench } from "./workbench/examination-workbench.js";
+import { HistoryWorkbench } from "./workbench/history-workbench.js";
+import { InvestigationsWorkbench } from "./workbench/investigations-workbench.js";
+import type { WorkbenchProps, WorkbenchView } from "./workbench/workbench-view.js";
 
 /** Finger travel on the sheet handle that counts as a drag rather than a tap. */
 const HANDLE_DRAG_PX = 24;
 
-const CATEGORY_SUBLABEL: Record<ActionCategory, string> = {
-  ask: "History",
-  examine: "Patient",
-  test: "Investigations",
-  treat: "Management",
-};
+/** A category's palette as custom properties, for the dock button and its tray. */
+function categoryColours(category: ActionCategory): CSSProperties {
+  const { color, soft, ink, pastel } = categoryMeta[category];
+  return {
+    "--cat": color,
+    "--cat-soft": soft,
+    "--cat-ink": ink,
+    "--cat-pastel": pastel,
+  } as CSSProperties;
+}
 
 /**
  * The clinical-actions dock floating over the foot of the bed. Before the case
  * starts it carries the handover; afterwards it is four large category
- * buttons. Picking one raises a tray with that category's actions (a single
- * scrolling row, or "Show all" for a grid), so the ward stays visible until
- * the student actually needs the list.
+ * buttons. History, Examinations and Investigations raise a workbench over the
+ * shared catalogue; Management raises the case's treatments as cards (a single
+ * scrolling row, or "Show all" for a grid). The ward stays visible until the
+ * student needs one of them.
  *
  * Below `lg` the tray is a bottom sheet that opens in flow between the vitals
  * strip and the dock (so the vitals stay in view while choosing) and can be
@@ -32,31 +44,48 @@ const CATEGORY_SUBLABEL: Record<ActionCategory, string> = {
 export function ClinicalDock({
   caseDefinition,
   game,
-  actions,
   category,
   trayOpen,
-  completedIds,
   busy,
+  view,
+  onView,
   onSelectCategory,
   onCloseTray,
+  onPerform,
   onChoose,
   onStart,
 }: {
   caseDefinition: MedicalCase;
   game: GameState;
-  /** Actions in the open category. */
-  actions: CaseAction[];
   category: ActionCategory;
   trayOpen: boolean;
-  completedIds: ReadonlySet<string>;
   busy: boolean;
+  view: WorkbenchView;
+  onView: (change: Partial<WorkbenchView>) => void;
   onSelectCategory: (category: ActionCategory) => void;
   onCloseTray: () => void;
+  /** Carry out workbench choices, together. */
+  onPerform: (ids: readonly string[]) => void;
+  /** Give a treatment. */
   onChoose: (action: CaseAction) => void;
   onStart: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [wantsExpanded, setExpanded] = useState(false);
+  // Phones: searching takes the whole sheet, until it is put away.
+  const [searching, setSearching] = useState(false);
+  const expanded = wantsExpanded || searching;
+  useEffect(() => setSearching(false), [trayOpen, category]);
   const handleDrag = useRef<{ y: number; moved: boolean } | null>(null);
+  const layout = useMemo(() => workbenchLayout(caseDefinition), [caseDefinition]);
+  const done = useMemo(
+    () => doneItemIds(game.completedActions, caseDefinition),
+    [game.completedActions, caseDefinition],
+  );
+
+  function collapse() {
+    setExpanded(false);
+    setSearching(false);
+  }
 
   if (game.phase === "hook") {
     return (
@@ -96,7 +125,24 @@ export function ClinicalDock({
 
   const meta = categoryMeta[category];
   const MetaIcon = meta.icon;
-  const doneInCategory = actions.filter((action) => completedIds.has(action.id)).length;
+  const treatments = caseDefinition.actions.filter((action) => action.category === "treat");
+  const kind = workbenchKind(category);
+  /** Choices made, never how many there are to make. */
+  const doneIn = (item: ActionCategory) => {
+    const itemKind = workbenchKind(item);
+    return itemKind
+      ? countDone(game.completedActions, caseDefinition, itemKind)
+      : treatments.filter((action) => done.has(action.id)).length;
+  };
+  const doneInCategory = doneIn(category);
+  const workbench: WorkbenchProps = {
+    layout,
+    view,
+    onView,
+    done,
+    busy: busy || game.phase !== "investigate",
+    onPerform,
+  };
 
   return (
     <div className="case-dock">
@@ -104,6 +150,8 @@ export function ClinicalDock({
         <div
           className="case-float-panel case-dock-tray focus:outline-none"
           data-expanded={expanded ? "true" : "false"}
+          data-category={category}
+          style={categoryColours(category)}
           data-tour="tray"
           role="region"
           aria-labelledby="clinical-actions-title"
@@ -129,7 +177,7 @@ export function ClinicalDock({
               if (Math.abs(dy) < HANDLE_DRAG_PX) return;
               drag.moved = true;
               if (dy < 0) setExpanded(true);
-              else if (expanded) setExpanded(false);
+              else if (expanded) collapse();
               else onCloseTray();
             }}
             onPointerCancel={() => {
@@ -138,7 +186,9 @@ export function ClinicalDock({
             onClick={() => {
               const dragged = handleDrag.current?.moved;
               handleDrag.current = null;
-              if (!dragged) setExpanded((open) => !open);
+              if (dragged) return;
+              if (expanded) collapse();
+              else setExpanded(true);
             }}
           >
             <span aria-hidden="true" />
@@ -152,33 +202,37 @@ export function ClinicalDock({
             </span>
             <div className="min-w-0 flex-1">
               <h2 id="clinical-actions-title" className="text-sm font-black text-slate-900">
-                {meta.label} · {CATEGORY_SUBLABEL[category]}
-                <span className="ml-2 text-[10px] font-bold text-slate-400">
-                  {doneInCategory}/{actions.length} done
-                </span>
+                {meta.label}
+                {doneInCategory > 0 && (
+                  <span className="ml-2 text-[10px] font-bold text-slate-500">
+                    {doneInCategory} done
+                  </span>
+                )}
               </h2>
-              {completedIds.size === 0 && (
-                <p className="truncate text-[11px] font-bold text-slate-500">
+              {game.completedActions.length === 0 && (
+                <p className="case-dock-tray-note truncate text-[11px] font-bold text-slate-500">
                   Each action costs clinical time.
                 </p>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setExpanded((open) => !open)}
-              aria-expanded={expanded}
-              className="hidden items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1.5 text-[11px] font-black text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)] lg:inline-flex"
-            >
-              {expanded ? (
-                <>
-                  Compact <ChevronDown className="size-3.5" />
-                </>
-              ) : (
-                <>
-                  Show all <ChevronUp className="size-3.5" />
-                </>
-              )}
-            </button>
+            {!kind && (
+              <button
+                type="button"
+                onClick={() => setExpanded((open) => !open)}
+                aria-expanded={expanded}
+                className="hidden items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1.5 text-[11px] font-black text-slate-600 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--case-accent)] lg:inline-flex"
+              >
+                {expanded ? (
+                  <>
+                    Compact <ChevronDown className="size-3.5" />
+                  </>
+                ) : (
+                  <>
+                    Show all <ChevronUp className="size-3.5" />
+                  </>
+                )}
+              </button>
+            )}
             <HudTip label={`Close the ${meta.label} options`} align="end" side="top">
               <button
                 type="button"
@@ -191,24 +245,36 @@ export function ClinicalDock({
             </HudTip>
           </div>
 
-          <div className="case-dock-cards">
-            {actions.map((action, index) => (
-              <ActionCard
-                key={action.id}
-                tourId={index === 0 ? "tray-card" : undefined}
-                action={action}
-                used={completedIds.has(action.id)}
-                busy={busy}
-                disabled={game.phase !== "investigate"}
-                onChoose={() => onChoose(action)}
-              />
-            ))}
-            {actions.length === 0 && (
-              <p className="col-span-full py-6 text-center text-xs font-bold text-slate-400">
-                No {meta.label.toLowerCase()} options in this case.
-              </p>
-            )}
-          </div>
+          {kind === "history" && <HistoryWorkbench {...workbench} />}
+          {kind === "examination" && (
+            <ExaminationWorkbench {...workbench} caseDefinition={caseDefinition} />
+          )}
+          {kind === "investigation" && (
+            <InvestigationsWorkbench
+              {...workbench}
+              caseDefinition={caseDefinition}
+              onSearchFocus={() => setSearching(true)}
+            />
+          )}
+          {!kind && (
+            <div className="case-dock-cards">
+              {treatments.map((action) => (
+                <ActionCard
+                  key={action.id}
+                  action={action}
+                  used={done.has(action.id)}
+                  busy={busy}
+                  disabled={game.phase !== "investigate"}
+                  onChoose={() => onChoose(action)}
+                />
+              ))}
+              {treatments.length === 0 && (
+                <p className="col-span-full py-6 text-center text-xs font-bold text-slate-400">
+                  No treatments in this case.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -223,8 +289,7 @@ export function ClinicalDock({
           const itemMeta = categoryMeta[item];
           const Icon = itemMeta.icon;
           const active = trayOpen && category === item;
-          const inCategory = caseDefinition.actions.filter((action) => action.category === item);
-          const done = inCategory.filter((action) => completedIds.has(action.id)).length;
+          const count = doneIn(item);
           return (
             <button
               key={item}
@@ -232,23 +297,16 @@ export function ClinicalDock({
               role="tab"
               aria-selected={active}
               onClick={() => onSelectCategory(item)}
-              style={
-                {
-                  "--cat": itemMeta.color,
-                  "--cat-soft": itemMeta.soft,
-                  "--cat-ink": itemMeta.ink,
-                  "--cat-pastel": itemMeta.pastel,
-                } as CSSProperties
-              }
+              style={categoryColours(item)}
               className="case-dock-category"
               data-category={item}
               data-active={active ? "true" : "false"}
             >
               <span className="case-dock-category-icon">
                 <Icon className="size-5" />
-                {done > 0 && (
+                {count > 0 && (
                   <span className="case-dock-category-count" aria-hidden="true">
-                    {done}/{inCategory.length}
+                    {count}
                   </span>
                 )}
               </span>
@@ -256,11 +314,9 @@ export function ClinicalDock({
                 {itemMeta.label}
               </span>
               <span className="hidden text-[11px] font-bold leading-tight text-slate-500 sm:block">
-                {CATEGORY_SUBLABEL[item]}
+                {itemMeta.sublabel}
               </span>
-              <span className="sr-only">
-                , {done} of {inCategory.length} done
-              </span>
+              {count > 0 && <span className="sr-only">, {count} done</span>}
             </button>
           );
         })}

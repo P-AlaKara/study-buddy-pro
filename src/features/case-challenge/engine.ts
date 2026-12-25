@@ -4,24 +4,32 @@ import type {
   ClueTier,
   MedicalCase,
   PatientExpression,
-  ResultCondition,
-  VitalsDelta,
 } from "./schema.js";
+import { appliesToPatient, catalogueEntry } from "./catalogue/index.js";
 import { DR_AMBROSE } from "./config.js";
+import {
+  applyVitalsDelta,
+  arrivalVitals,
+  clamp,
+  finaliseResult,
+  formatBloodPressure,
+  interpolateVitals,
+  knownFindings,
+  resultText,
+  selectVariant,
+  type PatientMoment,
+  type RuntimeVitals,
+} from "./live-results.js";
+import { isLowValueTest } from "./results/relevance.js";
+import { completeLabs, resolveEntry } from "./results/resolve.js";
+import { actionIndex, entryActions, planSteps, workbenchItem } from "./workbench.js";
+
+export { applyVitalsDelta, formatBloodPressure, interpolateVitals, type RuntimeVitals };
 
 export type GamePhase = "hook" | "investigate" | "commit" | "debrief";
 export type GameStatus = "active" | "complete";
 export type CaseOutcome = "diagnosed" | "missed" | "patient_lost";
 export type EvidenceRelationship = "supports" | "against";
-
-export interface RuntimeVitals {
-  hr: number;
-  systolicBp: number;
-  diastolicBp: number;
-  rr: number;
-  spo2: number;
-  temp: number;
-}
 
 export type TimelineEventType =
   | "hook"
@@ -42,6 +50,8 @@ export interface TimelineEvent {
   title: string;
   detail: string;
   actionId?: string;
+  /** The catalogue entry the student chose, when the action came from one. */
+  entryId?: string;
   diagnosisId?: string;
   clueTier?: ClueTier;
   isKeyClue?: boolean;
@@ -94,6 +104,10 @@ export interface CompletedAction {
    * results became state-dependent; read it through `resultForAction`.
    */
   result?: CaseActionResult;
+  /** The catalogue entry the student chose, if they chose one. */
+  entryId?: string;
+  /** Actions completed together share a step. Absent in older saves. */
+  step?: number;
 }
 
 export interface HintUse {
@@ -155,50 +169,11 @@ export interface CommitReadiness {
   hasDifferential: boolean;
 }
 
-export interface DebriefModel {
-  outcome: CaseOutcome;
-  outcomeReason: string;
-  correctDiagnosis: string;
-  committedDiagnosis: string | null;
-  foundKeyClues: EvidenceRecord[];
-  missedKeyClues: Array<{ actionId: string; label: string }>;
-  harmfulActions: Array<{ actionId: string; label: string; explanation: string }>;
-  whyNotTempting: string;
-  teachingPoints: [string, string, string];
-  score: ScoreBreakdown;
-  timeline: TimelineEvent[];
-  differentialHistory: DifferentialChange[];
-  mockComparisonPercent: number;
-}
-
 export class CaseEngineError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "CaseEngineError";
   }
-}
-
-function parseBloodPressure(bp: string): { systolicBp: number; diastolicBp: number } {
-  const match = bp.match(/(\d+)\s*\/\s*(\d+)/);
-  if (!match?.[1] || !match[2]) {
-    throw new CaseEngineError(`Invalid blood pressure value: ${bp}`);
-  }
-  return { systolicBp: Number(match[1]), diastolicBp: Number(match[2]) };
-}
-
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
-}
-
-export function applyVitalsDelta(vitals: RuntimeVitals, delta: VitalsDelta): RuntimeVitals {
-  return {
-    hr: Math.round(clamp(vitals.hr + (delta.hr ?? 0), 0, 260)),
-    systolicBp: Math.round(clamp(vitals.systolicBp + (delta.systolicBp ?? 0), 30, 280)),
-    diastolicBp: Math.round(clamp(vitals.diastolicBp + (delta.diastolicBp ?? 0), 15, 180)),
-    rr: Math.round(clamp(vitals.rr + (delta.rr ?? 0), 0, 70)),
-    spo2: Math.round(clamp(vitals.spo2 + (delta.spo2 ?? 0), 0, 100)),
-    temp: Math.round(clamp(vitals.temp + (delta.temp ?? 0), 25, 45) * 10) / 10,
-  };
 }
 
 function assertCase(state: GameState, caseDefinition: MedicalCase): void {
@@ -230,7 +205,19 @@ function determineExpression(
 }
 
 function completedIds(state: GameState): Set<string> {
-  return new Set(state.completedActions.map((entry) => entry.actionId));
+  return new Set(
+    state.completedActions.flatMap(({ actionId, entryId }) =>
+      entryId ? [actionId, entryId] : [actionId],
+    ),
+  );
+}
+
+function momentOf(state: GameState, completed: ReadonlySet<string>): PatientMoment {
+  return {
+    vitals: state.vitals,
+    appliedDeteriorationRuleIds: state.appliedDeteriorationRuleIds,
+    completed,
+  };
 }
 
 function safetyGateMet(action: CaseAction, completed: ReadonlySet<string>): boolean {
@@ -247,93 +234,6 @@ function safetyGateMet(action: CaseAction, completed: ReadonlySet<string>): bool
     : false;
 
   return allSatisfied && (!hasAlternativeGate || anySatisfied || thresholdSatisfied);
-}
-
-function conditionMet(
-  condition: ResultCondition,
-  state: Pick<GameState, "vitals" | "appliedDeteriorationRuleIds">,
-  completed: ReadonlySet<string>,
-): boolean {
-  if (condition.afterActions?.some((id) => !completed.has(id))) return false;
-  if (condition.notAfterActions?.some((id) => completed.has(id))) return false;
-  const fired = new Set(state.appliedDeteriorationRuleIds);
-  if (condition.afterDeterioration?.some((id) => !fired.has(id))) return false;
-  for (const [sign, range] of Object.entries(condition.vitals ?? {})) {
-    const value = state.vitals[sign as keyof RuntimeVitals];
-    if (range?.atLeast !== undefined && value < range.atLeast) return false;
-    if (range?.below !== undefined && value >= range.below) return false;
-  }
-  return true;
-}
-
-function rhythmName(hr: number): string {
-  if (hr >= 100) return "Sinus tachycardia";
-  if (hr < 60) return "Sinus bradycardia";
-  return "Sinus rhythm";
-}
-
-/** Fill `{hr}`, `{sbp-34}`, `{rhythm}`… with the patient's live values. */
-export function interpolateVitals(text: string, vitals: RuntimeVitals): string {
-  return text.replace(
-    /\{(hr|bp|sbp|dbp|rr|spo2|temp|rhythm)([+-]\d+)?\}/g,
-    (_match, token: string, offsetText?: string) => {
-      const offset = offsetText ? Number(offsetText) : 0;
-      switch (token) {
-        case "hr":
-          return String(vitals.hr + offset);
-        case "bp":
-          return formatBloodPressure(vitals);
-        case "sbp":
-          return String(vitals.systolicBp + offset);
-        case "dbp":
-          return String(vitals.diastolicBp + offset);
-        case "rr":
-          return String(vitals.rr + offset);
-        case "spo2":
-          return String(Math.min(100, vitals.spo2 + offset));
-        case "temp":
-          return (vitals.temp + offset).toFixed(1);
-        default:
-          return rhythmName(vitals.hr);
-      }
-    },
-  );
-}
-
-/**
- * Pick the variant that matches the patient's state as the action completes
- * (after deterioration during it, before its own effect).
- */
-function selectVariant(
-  action: CaseAction,
-  state: Pick<GameState, "vitals" | "appliedDeteriorationRuleIds">,
-  completed: ReadonlySet<string>,
-): { result: CaseActionResult; vitalsEffect: VitalsDelta | undefined } {
-  const variant = action.variants?.find((candidate) =>
-    conditionMet(candidate.when, state, completed),
-  );
-  if (!variant) return { result: action.result, vitalsEffect: action.vitalsEffect };
-  return {
-    result: { ...action.result, ...variant.result },
-    vitalsEffect: variant.vitalsEffect ?? action.vitalsEffect,
-  };
-}
-
-/** Bind a selected result to the vitals it was observed at. */
-function finaliseResult(result: CaseActionResult, vitals: RuntimeVitals): CaseActionResult {
-  return {
-    ...result,
-    content: interpolateVitals(result.content, vitals),
-    ...(result.labs
-      ? {
-          labs: result.labs.map((row) => ({
-            ...row,
-            result: interpolateVitals(row.result, vitals),
-          })),
-        }
-      : {}),
-    ...(result.ecg ? { ecg: { ...result.ecg, heartRate: vitals.hr } } : {}),
-  };
 }
 
 /**
@@ -422,7 +322,6 @@ function withDerivedState(state: GameState, caseDefinition: MedicalCase): GameSt
 export function createInitialState(caseDefinition: MedicalCase): GameState {
   const firstVitals = caseDefinition.vitalsTimeline[0];
   if (!firstVitals) throw new CaseEngineError("A case needs initial vital signs.");
-  const bp = parseBloodPressure(firstVitals.bp);
   const initial: GameState = {
     version: 1,
     caseId: caseDefinition.id,
@@ -432,13 +331,7 @@ export function createInitialState(caseDefinition: MedicalCase): GameState {
     outcomeReason: "",
     timeMinute: firstVitals.tMinute,
     moneySpent: 0,
-    vitals: {
-      hr: firstVitals.hr,
-      ...bp,
-      rr: firstVitals.rr,
-      spo2: firstVitals.spo2,
-      temp: firstVitals.temp,
-    },
+    vitals: arrivalVitals(caseDefinition),
     patientExpression: caseDefinition.patient.initialExpression,
     completedActions: [],
     appliedDeteriorationRuleIds: [],
@@ -511,7 +404,7 @@ function advanceTimeInternal(
   state: GameState,
   caseDefinition: MedicalCase,
   targetMinute: number,
-  completingActionId?: string,
+  completing: ReadonlySet<string> = new Set(),
 ): TimeAdvanceResult {
   if (targetMinute < state.timeMinute) {
     throw new CaseEngineError("Case time cannot move backwards.");
@@ -523,7 +416,7 @@ function advanceTimeInternal(
     .filter((rule) => {
       if (alreadyApplied.has(rule.id) || completed.has(rule.action)) return false;
       if (rule.ifNotDoneBy > targetMinute) return false;
-      return !(completingActionId === rule.action && targetMinute <= rule.ifNotDoneBy);
+      return !(completing.has(rule.action) && targetMinute <= rule.ifNotDoneBy);
     })
     .sort((a, b) => a.ifNotDoneBy - b.ifNotDoneBy);
 
@@ -531,7 +424,7 @@ function advanceTimeInternal(
     .filter((rule) => {
       if (rule.lossAtMinute === undefined || rule.lossAtMinute > targetMinute) return false;
       if (completed.has(rule.action)) return false;
-      return !(completingActionId === rule.action && targetMinute <= rule.lossAtMinute);
+      return !(completing.has(rule.action) && targetMinute <= rule.lossAtMinute);
     })
     .sort((a, b) => (a.lossAtMinute ?? Infinity) - (b.lossAtMinute ?? Infinity));
   const firstLoss = lossCandidates[0];
@@ -641,6 +534,215 @@ export function elapseTime(
   );
 }
 
+/** One choice being carried out, with every case action behind it. */
+interface StepItem {
+  label: string;
+  entryId?: string;
+  actions: CaseAction[];
+}
+
+/**
+ * Carry out one or more choices that start and finish together: time passes
+ * once, then each result is read from the patient as they are at the end.
+ */
+function completeTogether(
+  state: GameState,
+  caseDefinition: MedicalCase,
+  items: readonly StepItem[],
+  { minutes, cost }: { minutes: number; cost: number },
+): GameState {
+  const startedAtMinute = state.timeMinute;
+  const completedAtMinute = startedAtMinute + minutes;
+  const completedBefore = completedIds(state);
+  const actions = items.flatMap((item) => item.actions);
+  const completing = new Set(
+    items.flatMap((item) => [
+      ...item.actions.map((action) => action.id),
+      ...(item.entryId ? [item.entryId] : []),
+    ]),
+  );
+  const advanced = advanceTimeInternal(state, caseDefinition, completedAtMinute, completing);
+  if (advanced.interrupted) {
+    const sequence = advanced.state.sequence + 1;
+    const [first] = items;
+    const interrupted =
+      items.length === 1 && first ? `${first.label} was interrupted` : "Tests were interrupted";
+    return withDerivedState(
+      {
+        ...advanced.state,
+        moneySpent: advanced.state.moneySpent + cost,
+        sequence,
+        timeline: [
+          ...advanced.state.timeline,
+          eventWithId(sequence, {
+            timeMinute: advanced.state.timeMinute,
+            type: "warning",
+            title: interrupted,
+            detail: "The patient crashed before this action could be completed.",
+            ...(actions[0] ? { actionId: actions[0].id } : {}),
+            ...(first?.entryId ? { entryId: first.entryId } : {}),
+          }),
+        ],
+      },
+      caseDefinition,
+    );
+  }
+
+  let { sequence, vitals } = advanced.state;
+  const timeline = [...advanced.state.timeline];
+  const addEvent = (event: Omit<TimelineEvent, "id" | "timeMinute">) => {
+    sequence += 1;
+    timeline.push(eventWithId(sequence, { timeMinute: completedAtMinute, ...event }));
+  };
+  const step = Math.max(0, ...state.completedActions.map((entry) => entry.step ?? 0)) + 1;
+  const moment = momentOf(advanced.state, completedBefore);
+  const completedActions = [...advanced.state.completedActions];
+  const discoveredEvidence = [...advanced.state.discoveredEvidence];
+  const triggeredEventIds = [...advanced.state.triggeredEventIds];
+  const harmfulActionIds = [...advanced.state.harmfulActionIds];
+  const unnecessaryActionIds = [...advanced.state.unnecessaryActionIds];
+  let fatal: { action: CaseAction; result: CaseActionResult } | null = null;
+
+  for (const item of items) {
+    const entryId = item.entryId ? { entryId: item.entryId } : {};
+    const outcomes = item.actions.map((action) => {
+      const gateMet = safetyGateMet(action, completedBefore);
+      const entry = action.id === action.entry ? catalogueEntry(action.id) : undefined;
+      if (entry) {
+        // The case says nothing here: read the result from the patient's state.
+        if (
+          entry.kind === "investigation" &&
+          appliesToPatient(entry, caseDefinition.patient) &&
+          isLowValueTest(entry, caseDefinition)
+        ) {
+          unnecessaryActionIds.push(entry.id);
+        }
+        return {
+          action,
+          gateMet,
+          result: resolveEntry(entry, caseDefinition, { ...moment, vitals }),
+        };
+      }
+      // The response reflects the patient as they are now, not as authored at
+      // minute 0: pick the matching variant, apply its effect, then read the
+      // vitals into the text (so "saturation rises to {spo2}%" is the new value).
+      const selected = selectVariant(action, { ...moment, vitals });
+      if (selected.vitalsEffect) vitals = applyVitalsDelta(vitals, selected.vitalsEffect);
+      if (action.isUnnecessary) unnecessaryActionIds.push(action.id);
+      const written = finaliseResult(selected.result, vitals);
+      const result = completeLabs(written, action.entry, caseDefinition, { ...moment, vitals });
+      return { action, gateMet, result };
+    });
+
+    const [first] = outcomes;
+    if (!first) continue;
+    const eventKey = outcomes.find(({ action }) => action.triggersEvent)?.action.triggersEvent;
+    const clue = outcomes.find(({ action }) => action.isKeyClue) ?? first;
+    addEvent({
+      type: "action",
+      title: item.label,
+      detail: outcomes.map(({ result }) => result.content).join(" "),
+      actionId: first.action.id,
+      ...entryId,
+      clueTier: clue.action.clueTier,
+      isKeyClue: clue.action.isKeyClue ?? false,
+      ...(eventKey ? { eventKey } : {}),
+    });
+
+    for (const { action, gateMet, result } of outcomes) {
+      completedActions.push({
+        actionId: action.id,
+        startedAtMinute,
+        completedAtMinute,
+        safetyGateMet: gateMet,
+        result,
+        ...entryId,
+        step,
+      });
+      if (action.triggersEvent) triggeredEventIds.push(action.triggersEvent);
+      if (action.harmful || (action.penalizeWhenUnsafe && !gateMet)) {
+        harmfulActionIds.push(action.id);
+      }
+      if (action.immediateFailure) fatal = { action, result };
+      if (action.safeWhen && !gateMet) {
+        addEvent({
+          type: "warning",
+          title: "Safety condition not met",
+          detail: action.safeWhen.explanation,
+          actionId: action.id,
+        });
+      }
+      if (isEvidence(action, result)) {
+        discoveredEvidence.push({
+          actionId: action.id,
+          label: action.label,
+          result: resultText(result),
+          discoveredAtMinute: completedAtMinute,
+          clueTier: action.clueTier,
+          isKeyClue: action.isKeyClue ?? false,
+          supports: [...action.supports],
+          against: [...action.against],
+        });
+      }
+      if (action.clueTier !== "none") {
+        addEvent({
+          type: "clue",
+          title: action.isKeyClue ? "Key clue discovered" : "Evidence discovered",
+          detail: result.content,
+          actionId: action.id,
+          clueTier: action.clueTier,
+          isKeyClue: action.isKeyClue ?? false,
+        });
+      }
+    }
+  }
+
+  const next: GameState = {
+    ...advanced.state,
+    moneySpent: advanced.state.moneySpent + cost,
+    vitals,
+    completedActions,
+    discoveredEvidence,
+    triggeredEventIds: unique(triggeredEventIds),
+    harmfulActionIds: unique(harmfulActionIds),
+    unnecessaryActionIds: unique(unnecessaryActionIds),
+    latestActionId: actions.at(-1)?.id ?? advanced.state.latestActionId,
+    sequence,
+    timeline,
+  };
+  if (!fatal) return withDerivedState(next, caseDefinition);
+
+  addEvent({
+    type: "outcome",
+    title: "Patient lost",
+    detail: fatal.result.content,
+    actionId: fatal.action.id,
+  });
+  return withDerivedState(
+    {
+      ...next,
+      phase: "debrief",
+      status: "complete",
+      outcome: "patient_lost",
+      outcomeReason: fatal.result.content,
+      sequence,
+      timeline,
+    },
+    caseDefinition,
+  );
+}
+
+/**
+ * Whether a result joins the evidence list. Every history, examination and test
+ * finding does, important or not: listing only the ones that matter would give
+ * the answer away. A treatment counts only when the case says it is a clue.
+ */
+function isEvidence(action: CaseAction, result: CaseActionResult): boolean {
+  if (action.category === "treat") return action.clueTier !== "none";
+  return !result.findings?.length || knownFindings(result).length > 0;
+}
+
+/** Carry out one of the case's own actions: a treatment, or any action by id. */
 export function applyAction(
   state: GameState,
   caseDefinition: MedicalCase,
@@ -653,153 +755,143 @@ export function applyAction(
   if (state.completedActions.some((entry) => entry.actionId === actionId)) {
     throw new CaseEngineError("An action cannot be completed twice.");
   }
+  return completeTogether(state, caseDefinition, [{ label: action.label, actions: [action] }], {
+    minutes: action.timeCostMin,
+    cost: action.moneyCost,
+  });
+}
 
-  const startedAtMinute = state.timeMinute;
-  const completedAtMinute = startedAtMinute + action.timeCostMin;
-  const completedBeforeAction = completedIds(state);
-  const gateMet = safetyGateMet(action, completedBeforeAction);
-  const advanced = advanceTimeInternal(state, caseDefinition, completedAtMinute, action.id);
-  if (advanced.interrupted) {
-    const sequence = advanced.state.sequence + 1;
-    return withDerivedState(
-      {
-        ...advanced.state,
-        moneySpent: advanced.state.moneySpent + action.moneyCost,
-        sequence,
-        timeline: [
-          ...advanced.state.timeline,
-          eventWithId(sequence, {
-            timeMinute: advanced.state.timeMinute,
-            type: "warning",
-            title: `${action.label} was interrupted`,
-            detail: "The patient crashed before this action could be completed.",
-            actionId: action.id,
-          }),
-        ],
-      },
-      caseDefinition,
-    );
-  }
+/** Marks the timeline event for tests held back when the patient changed. */
+export const TESTS_HELD_TITLE = "Remaining tests on hold";
 
-  // The response reflects the patient as they are now, not as authored at
-  // minute 0: pick the matching variant, apply its effect, then read the
-  // vitals into the text (so "saturation rises to {spo2}%" is the new value).
-  const selected = selectVariant(action, advanced.state, completedBeforeAction);
-  const vitalsAfter = selected.vitalsEffect
-    ? applyVitalsDelta(advanced.state.vitals, selected.vitalsEffect)
-    : advanced.state.vitals;
-  const result = finaliseResult(selected.result, vitalsAfter);
+export interface WorkbenchRun {
+  state: GameState;
+  /** Choices still to do, because the patient changed before their turn. */
+  heldIds: string[];
+}
 
-  let sequence = advanced.state.sequence + 1;
-  const timeline = [
-    ...advanced.state.timeline,
-    eventWithId(sequence, {
-      timeMinute: completedAtMinute,
-      type: "action" as const,
-      title: action.label,
-      detail: result.content,
-      actionId: action.id,
-      clueTier: action.clueTier,
-      isKeyClue: action.isKeyClue ?? false,
-      ...(action.triggersEvent ? { eventKey: action.triggersEvent } : {}),
-    }),
-  ];
-
-  if (action.safeWhen && !gateMet) {
-    sequence += 1;
-    timeline.push(
-      eventWithId(sequence, {
-        timeMinute: completedAtMinute,
-        type: "warning",
-        title: "Safety condition not met",
-        detail: action.safeWhen.explanation,
-        actionId: action.id,
-      }),
-    );
-  }
-
-  const isEvidence = action.clueTier !== "none";
-  const discoveredEvidence = isEvidence
-    ? [
-        ...advanced.state.discoveredEvidence,
-        {
-          actionId: action.id,
-          label: action.label,
-          result: result.content,
-          discoveredAtMinute: completedAtMinute,
-          clueTier: action.clueTier,
-          isKeyClue: action.isKeyClue ?? false,
-          supports: [...action.supports],
-          against: [...action.against],
-        },
-      ]
-    : advanced.state.discoveredEvidence;
-
-  if (isEvidence) {
-    sequence += 1;
-    timeline.push(
-      eventWithId(sequence, {
-        timeMinute: completedAtMinute,
-        type: "clue",
-        title: action.isKeyClue ? "Key clue discovered" : "Evidence discovered",
-        detail: result.content,
-        actionId: action.id,
-        clueTier: action.clueTier,
-        isKeyClue: action.isKeyClue ?? false,
-      }),
-    );
-  }
-
-  const countsAsHarmful = Boolean(action.harmful || (action.penalizeWhenUnsafe && !gateMet));
-  const nextBase: GameState = {
-    ...advanced.state,
-    moneySpent: advanced.state.moneySpent + action.moneyCost,
-    vitals: vitalsAfter,
-    completedActions: [
-      ...advanced.state.completedActions,
-      { actionId, startedAtMinute, completedAtMinute, safetyGateMet: gateMet, result },
-    ],
-    discoveredEvidence,
-    triggeredEventIds: action.triggersEvent
-      ? unique([...advanced.state.triggeredEventIds, action.triggersEvent])
-      : advanced.state.triggeredEventIds,
-    harmfulActionIds: countsAsHarmful
-      ? unique([...advanced.state.harmfulActionIds, action.id])
-      : advanced.state.harmfulActionIds,
-    unnecessaryActionIds: action.isUnnecessary
-      ? unique([...advanced.state.unnecessaryActionIds, action.id])
-      : advanced.state.unnecessaryActionIds,
-    latestActionId: action.id,
-    sequence,
-    timeline,
+/** What a workbench choice carries out: the case's own actions, or the entry itself. */
+function stepItem(
+  caseDefinition: MedicalCase,
+  itemId: string,
+  completed: ReadonlySet<string>,
+): StepItem | null {
+  const item = workbenchItem(caseDefinition, itemId);
+  if (!item) throw new CaseEngineError(`Unknown choice: ${itemId}`);
+  const written = item.entry ? entryActions(caseDefinition, itemId) : [];
+  const action = actionIndex(caseDefinition).get(itemId);
+  const actions = (written.length > 0 ? written : action ? [action] : []).filter(
+    (candidate) => !completed.has(candidate.id),
+  );
+  if (completed.has(itemId) || actions.length === 0) return null;
+  return {
+    label: item.name,
+    actions: [...actions],
+    ...(item.entry ? { entryId: itemId } : {}),
   };
+}
 
-  if (action.immediateFailure) {
-    const outcomeSequence = nextBase.sequence + 1;
-    return withDerivedState(
-      {
-        ...nextBase,
-        phase: "debrief",
-        status: "complete",
-        outcome: "patient_lost",
-        outcomeReason: result.content,
-        sequence: outcomeSequence,
-        timeline: [
-          ...nextBase.timeline,
-          eventWithId(outcomeSequence, {
-            timeMinute: completedAtMinute,
-            type: "outcome",
-            title: "Patient lost",
-            detail: result.content,
-            actionId: action.id,
-          }),
-        ],
-      },
-      caseDefinition,
-    );
+/**
+ * Carry out workbench choices in the order `planSteps` gives. If the patient
+ * deteriorates partway, everything not yet started is held so the student can
+ * respond, instead of the rest of the order running on without them.
+ */
+export function performItems(
+  state: GameState,
+  caseDefinition: MedicalCase,
+  itemIds: readonly string[],
+): WorkbenchRun {
+  assertCase(state, caseDefinition);
+  assertActiveInvestigation(state);
+  const steps = planSteps(
+    caseDefinition,
+    itemIds.filter((id) => stepItem(caseDefinition, id, completedIds(state)) !== null),
+  );
+  if (steps.length === 0) throw new CaseEngineError("An action cannot be completed twice.");
+
+  let current = state;
+  for (const [index, step] of steps.entries()) {
+    const completed = completedIds(current);
+    const items = step.itemIds.flatMap((id) => stepItem(caseDefinition, id, completed) ?? []);
+    const fired = current.appliedDeteriorationRuleIds.length;
+    current = completeTogether(current, caseDefinition, items, step);
+    if (current.status !== "active") return { state: current, heldIds: [] };
+
+    const heldIds = steps.slice(index + 1).flatMap((later) => later.itemIds);
+    if (heldIds.length > 0 && current.appliedDeteriorationRuleIds.length > fired) {
+      const sequence = current.sequence + 1;
+      return {
+        heldIds,
+        state: {
+          ...current,
+          sequence,
+          timeline: [
+            ...current.timeline,
+            eventWithId(sequence, {
+              timeMinute: current.timeMinute,
+              type: "warning",
+              title: TESTS_HELD_TITLE,
+              detail: `The patient changed before ${heldIds.length === 1 ? "1 test" : `${heldIds.length} tests`} could start.`,
+            }),
+          ],
+        },
+      };
+    }
   }
+  return { state: current, heldIds: [] };
+}
 
-  return withDerivedState(nextBase, caseDefinition);
+/** One step of an encounter, replayed: the patient before it and after it. */
+export interface ReplayedStep {
+  completed: CompletedAction[];
+  actions: CaseAction[];
+  before: GameState;
+  after: GameState;
+}
+
+/**
+ * Run a saved encounter again, step by step, at the times it recorded. Only
+ * actions move time and vitals, so this gives the patient's state after each
+ * one. Null when the encounter no longer fits this version of the case.
+ */
+export function replayEncounter(
+  state: GameState,
+  caseDefinition: MedicalCase,
+): { start: GameState; steps: ReplayedStep[] } | null {
+  const start = createInitialState(caseDefinition);
+  const steps: ReplayedStep[] = [];
+  if (state.completedActions.length === 0) return { start, steps };
+  const index = actionIndex(caseDefinition);
+  const groups: CompletedAction[][] = [];
+  for (const entry of state.completedActions) {
+    const group = groups.at(-1);
+    if (group && entry.step !== undefined && group[0]?.step === entry.step) group.push(entry);
+    else groups.push([entry]);
+  }
+  try {
+    let current = beginCase(start, caseDefinition);
+    for (const completed of groups) {
+      const actions = completed.map((entry) => {
+        const action = index.get(entry.actionId);
+        if (!action) throw new CaseEngineError(`Unknown action: ${entry.actionId}`);
+        return action;
+      });
+      const [first] = completed;
+      if (!first) continue;
+      const before = current;
+      current = completeTogether(
+        current,
+        caseDefinition,
+        actions.map((action) => ({ label: action.label, actions: [action] })),
+        { minutes: first.completedAtMinute - first.startedAtMinute, cost: 0 },
+      );
+      steps.push({ completed, actions, before, after: current });
+      if (current.status !== "active") break;
+    }
+  } catch {
+    return null;
+  }
+  return { start, steps };
 }
 
 function differentialSnapshot(
@@ -1006,7 +1098,7 @@ export function requestNextHint(state: GameState, caseDefinition: MedicalCase): 
 
 export function getCommitReadiness(state: GameState, caseDefinition: MedicalCase): CommitReadiness {
   assertCase(state, caseDefinition);
-  const actionById = new Map(caseDefinition.actions.map((action) => [action.id, action]));
+  const actionById = actionIndex(caseDefinition);
   const hasInvestigation = state.completedActions.some(
     (entry) => actionById.get(entry.actionId)?.category === "test",
   );
@@ -1127,60 +1219,9 @@ export function commitCase(
   );
 }
 
-export function createDebrief(state: GameState, caseDefinition: MedicalCase): DebriefModel {
-  assertCase(state, caseDefinition);
-  if (state.status !== "complete" || !state.outcome) {
-    throw new CaseEngineError("The debrief is available only after the case ends.");
-  }
-  const foundKeyClues = state.discoveredEvidence.filter((evidence) => evidence.isKeyClue);
-  const foundKeyIds = new Set(foundKeyClues.map((evidence) => evidence.actionId));
-  const missedKeyClues = caseDefinition.actions
-    .filter((action) => action.isKeyClue && !foundKeyIds.has(action.id))
-    .map((action) => ({ actionId: action.id, label: action.label }));
-  const harmfulActions = state.harmfulActionIds.map((actionId) => {
-    const action = caseDefinition.actions.find((candidate) => candidate.id === actionId);
-    return {
-      actionId,
-      label: action?.label ?? actionId,
-      explanation:
-        caseDefinition.solution.harmfulActionDebrief[actionId] ??
-        action?.safeWhen?.explanation ??
-        "This action added avoidable risk.",
-    };
-  });
-  const committedDiagnosis = caseDefinition.differential.find(
-    (diagnosis) => diagnosis.id === state.committedDiagnosisId,
-  );
-
-  return {
-    outcome: state.outcome,
-    outcomeReason: state.outcomeReason,
-    correctDiagnosis: caseDefinition.solution.diagnosis,
-    committedDiagnosis: committedDiagnosis?.label ?? null,
-    foundKeyClues,
-    missedKeyClues,
-    harmfulActions,
-    whyNotTempting: caseDefinition.solution.whyNotTempting,
-    teachingPoints: caseDefinition.solution.teachingPoints,
-    score: state.score,
-    timeline: [...state.timeline].sort(
-      (a, b) => a.timeMinute - b.timeMinute || Number(a.id.slice(6)) - Number(b.id.slice(6)),
-    ),
-    differentialHistory: state.differentialHistory.map((change) => ({
-      ...change,
-      snapshot: change.snapshot.map((entry) => ({ ...entry })),
-    })),
-    mockComparisonPercent: caseDefinition.mockComparisonPercent,
-  };
-}
-
 export function formatCaseClock(minutes: number): string {
   const safeMinutes = Math.max(0, Math.floor(minutes));
   return `${String(Math.floor(safeMinutes / 60)).padStart(2, "0")}:${String(
     safeMinutes % 60,
   ).padStart(2, "0")}`;
-}
-
-export function formatBloodPressure(vitals: RuntimeVitals): string {
-  return `${vitals.systolicBp}/${vitals.diastolicBp}`;
 }

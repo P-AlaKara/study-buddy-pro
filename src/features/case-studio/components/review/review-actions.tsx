@@ -10,10 +10,12 @@ import {
   Search,
   TriangleAlert,
 } from "lucide-react";
+import { catalogueEntry, entryName } from "@/features/case-challenge/catalogue/index";
 import { interpolateVitals } from "@/features/case-challenge/engine";
 import type { ActionCategory, CaseAction, MedicalCase } from "@/features/case-challenge/schema";
 import { cn } from "@/lib/utils";
 import { applyDelta, assessAction, describeCondition, initialVitals } from "../../case-analysis";
+import { actionHeading, isFiled } from "../../filing";
 import { CATEGORY_META, CATEGORY_STEP, CLUE_META, REVIEW_STAGE_META } from "../../vocabulary";
 import {
   ActionFacts,
@@ -38,6 +40,7 @@ import {
   useConfirm,
   VisibilityTag,
 } from "../studio-ui";
+import { UnwrittenResults } from "../unwritten-results";
 import { removeAction } from "../../case-edits";
 import { ActionEditor } from "../builder/action-editor";
 import { applyActionChange, confirmDeleteAction } from "../builder/step-actions";
@@ -59,7 +62,7 @@ import {
 type Filter = "all" | "key" | "unsafe" | "variants";
 
 const RESPONSE_HEADING: Record<ActionCategory, string> = {
-  ask: "Patient replies",
+  ask: "Findings and reply",
   examine: "Finding",
   test: "Result",
   treat: "What happens",
@@ -96,7 +99,8 @@ export function ReviewActionsStage({
 
   const matches = useCallback(
     (action: CaseAction) => {
-      const text = `${action.label} ${action.result.content} ${action.group ?? ""}`.toLowerCase();
+      const text =
+        `${action.label} ${action.result.content} ${actionHeading(action)}`.toLowerCase();
       if (query.trim() && !text.includes(query.trim().toLowerCase())) return false;
       switch (filter) {
         case "key":
@@ -219,7 +223,9 @@ export function ReviewActionsStage({
 
       {actions.length === 0 ? (
         <EmptyState title={meta.emptyTitle}>
-          This case has no {meta.plural}. Students will find this part of the encounter empty.
+          {category === "treat"
+            ? "This case has no treatments. Students will find this part of the encounter empty."
+            : `This case has no written ${meta.plural}, so students get only generated or blank ones.`}
         </EmptyState>
       ) : groups.length === 0 ? (
         <EmptyState title="Nothing matches">Try another search or filter.</EmptyState>
@@ -262,6 +268,8 @@ export function ReviewActionsStage({
           </section>
         ))
       )}
+
+      <UnwrittenResults definition={definition} category={category} />
     </div>
   );
 }
@@ -487,11 +495,13 @@ export function ActionDetails({
     </Section>
   );
 
+  const entry = isFiled(action) ? catalogueEntry(action.entry) : undefined;
+
   return (
     <>
-      <Section title="Student does" visibility="students">
+      <Section title={entry ? "Student chooses" : "Student does"} visibility="students">
         <div className="space-y-2">
-          <p className="text-[15px] font-bold">{action.label || "—"}</p>
+          <p className="text-[15px] font-bold">{entry ? entryName(entry) : action.label || "—"}</p>
           <ActionFacts action={action} />
           {action.riskNote && (
             <p className="text-[13px] text-muted-foreground">

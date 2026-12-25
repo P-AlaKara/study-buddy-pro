@@ -1,5 +1,6 @@
 import type { GameState } from "./engine.js";
 import type { MedicalCase } from "./schema.js";
+import { actionIndex } from "./workbench.js";
 
 /*
  * Pure checks on a saved case encounter, shared by the browser copy
@@ -43,7 +44,8 @@ export function isSavedGame(value: unknown, caseId: string): value is GameState 
  * or deterioration event that no longer exists cannot be resumed safely.
  */
 export function encounterFitsCase(game: GameState, definition: MedicalCase): boolean {
-  const actions = new Set(definition.actions.map((action) => action.id));
+  // The case's own actions plus the shared catalogue's.
+  const actions = actionIndex(definition);
   const diagnoses = new Set(definition.differential.map((item) => item.id));
   const rules = new Set(definition.deteriorationRules.map((rule) => rule.id));
   return (

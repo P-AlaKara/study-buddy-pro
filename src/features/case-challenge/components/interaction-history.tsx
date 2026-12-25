@@ -11,24 +11,21 @@ import {
   CheckCircle2,
   ChevronDown,
   Flag,
-  FlaskConical,
   HeartPulse,
-  HelpCircle,
   Lightbulb,
   ListChecks,
   Maximize2,
-  MessageCircleMore,
   Minimize2,
-  Stethoscope,
-  Syringe,
   X,
   XCircle,
 } from "lucide-react";
-import { resultForAction, type GameState, type TimelineEvent } from "../engine.js";
-import type { ActionCategory, CaseAction, CaseActionResult, MedicalCase } from "../schema.js";
-import { CaseImageViewer } from "./case-image-viewer.js";
-import { resultMedia } from "./result-media.js";
+import { EXAM_SYSTEMS, catalogueEntry } from "../catalogue/index.js";
+import { encounterLog, type LoggedChoice } from "../encounter-log.js";
+import type { GameState, TimelineEvent } from "../engine.js";
+import type { MedicalCase } from "../schema.js";
+import { categoryMeta } from "./case-constants.js";
 import { TypingDots } from "./case-ui.js";
+import { ChoiceResult, FindingRows, ResultExtras } from "./choice-result.js";
 import { formatEncounterClock } from "./patient-media.js";
 import { HudTip } from "./hud-tooltip.js";
 
@@ -69,100 +66,43 @@ function TimelineNode({
   );
 }
 
-const YOU_META: Record<
-  ActionCategory,
-  { label: string; color: string; icon: ComponentType<{ className?: string }> }
-> = {
-  ask: { label: "You – history question", color: "var(--case-blue)", icon: HelpCircle },
-  examine: { label: "You – examination", color: "var(--case-mint)", icon: Stethoscope },
-  test: { label: "You – investigation", color: "var(--case-blue)", icon: FlaskConical },
-  treat: { label: "You – management", color: "var(--case-pink)", icon: Syringe },
-};
-
-/** Label, colour and icon for the response to an action (history and the phone response card). */
-export function resultPresentation(
-  action: CaseAction,
-  result: CaseActionResult,
-): { label: string; color: string; icon: ComponentType<{ className?: string }> } {
-  if (result.type === "patient_reply") {
-    return { label: "Patient response", color: "var(--case-accent)", icon: MessageCircleMore };
-  }
-  if (action.category === "examine") {
-    return { label: "Examination findings", color: "var(--case-mint)", icon: Stethoscope };
-  }
-  if (action.category === "test") {
-    return { label: "Investigation result", color: "var(--case-blue)", icon: FlaskConical };
-  }
-  return { label: "Treatment response", color: "var(--case-pink)", icon: Syringe };
-}
-
-/** Soft-tinted bubble for a patient utterance. */
-function PatientBubble({ text }: { text: string }) {
-  return (
-    <p className="rounded-2xl rounded-tl-md bg-[var(--case-accent-soft)] px-3.5 py-2.5 text-[13px] font-bold leading-relaxed text-slate-700">
-      “{text}”
-    </p>
-  );
-}
-
-/** Neutral card body for an examination / investigation / treatment result. */
-function ResultBody({
-  action,
-  result,
+/** Findings from several parts of one system's examination, as one entry. */
+function ExaminationResult({
+  choices,
   caseDefinition,
 }: {
-  action: CaseAction;
-  result: CaseActionResult;
+  choices: readonly LoggedChoice[];
   caseDefinition: MedicalCase;
 }) {
-  const media = resultMedia(caseDefinition, result);
-  const leadLabel =
-    action.category === "examine" ? "Findings" : action.category === "test" ? "Result" : "Response";
-
   return (
     <div className="space-y-2">
-      <p className="text-[13px] font-bold leading-relaxed text-slate-700">
-        <span className="font-black text-slate-900">{leadLabel}:</span> {result.content}
-      </p>
-
-      {result.type === "lab_table" && result.labs && (
-        <div className="overflow-x-auto rounded-xl border border-[var(--case-border)]">
-          <table className="w-full min-w-[320px] text-left text-xs">
-            <thead className="bg-slate-50 text-[9px] uppercase tracking-wider text-slate-500">
-              <tr>
-                <th className="px-3 py-2">Test</th>
-                <th className="px-3 py-2">Result</th>
-                <th className="px-3 py-2">Reference</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.labs.map((lab) => (
-                <tr key={lab.test} className="border-t border-slate-100">
-                  <td className="px-3 py-2 font-bold">{lab.test}</td>
-                  <td
-                    className={`px-3 py-2 font-mono font-black ${
-                      lab.flag && lab.flag !== "normal"
-                        ? "text-[var(--case-critical)]"
-                        : "text-slate-700"
-                    }`}
-                  >
-                    {lab.result}
-                  </td>
-                  <td className="px-3 py-2 text-slate-500">{lab.reference ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      {media && (
-        <div className="overflow-hidden rounded-xl">
-          <CaseImageViewer media={media} result={result} />
-        </div>
+      <FindingRows
+        rows={choices.map((choice) => ({
+          label: choice.label,
+          value: choice.notApplicable
+            ? "Not applicable"
+            : [
+                ...choice.findings.map(({ label, value }) => `${label}: ${value}.`),
+                ...choice.text,
+              ].join(" "),
+        }))}
+      />
+      {choices.flatMap((choice) =>
+        choice.results.map(({ action, result }) => (
+          <ResultExtras key={action.id} result={result} caseDefinition={caseDefinition} />
+        )),
       )}
     </div>
   );
+}
+
+function examinedSystem(choice: LoggedChoice): string {
+  const entry = catalogueEntry(choice.id);
+  const system =
+    entry?.kind === "examination"
+      ? EXAM_SYSTEMS.find((candidate) => candidate.id === entry.system)
+      : undefined;
+  return system ? `${system.label} examination` : "Examination";
 }
 
 const SYSTEM_META: Partial<
@@ -183,9 +123,7 @@ const SYSTEM_META: Partial<
 function nodesForEvent(
   event: TimelineEvent,
   caseDefinition: MedicalCase,
-  game: GameState,
-  actionById: Map<string, CaseAction>,
-  onStart: () => void,
+  log: readonly LoggedChoice[],
 ): ReactNode[] {
   const time = formatEncounterClock(caseDefinition.setting, event.timeMinute);
 
@@ -214,38 +152,30 @@ function nodesForEvent(
   }
 
   if (event.type === "action" && event.actionId) {
-    const action = actionById.get(event.actionId);
-    if (!action) return [];
-    const you = YOU_META[action.category];
-    const result = resultForAction(game, action);
-    const isReply = result.type === "patient_reply";
-    const {
-      color: resultColor,
-      label: resultLabel,
-      icon: resultIcon,
-    } = resultPresentation(action, result);
+    const choice = log.find(({ results }) => results[0]?.action.id === event.actionId);
+    if (!choice) return [];
+    const meta = categoryMeta[choice.category];
+    // Parts of an examination carried out together read as one entry.
+    const together =
+      choice.category === "examine" && choice.step !== undefined
+        ? log.filter((other) => other.category === "examine" && other.step === choice.step)
+        : [choice];
+    if (together[0] !== choice) return [];
+    const title = together.length > 1 ? examinedSystem(choice) : choice.name;
 
     return [
       <TimelineNode
-        key={`${event.id}-you`}
-        color={you.color}
-        icon={you.icon}
-        label={you.label}
+        key={event.id}
+        color={meta.color}
+        icon={meta.icon}
+        label={meta.label}
         time={time}
       >
-        <p className="text-[13px] font-bold leading-relaxed text-slate-700">{action.label}</p>
-      </TimelineNode>,
-      <TimelineNode
-        key={`${event.id}-result`}
-        color={resultColor}
-        icon={resultIcon}
-        label={resultLabel}
-        time={time}
-      >
-        {isReply ? (
-          <PatientBubble text={result.content} />
+        <h3 className="case-tl-title">{title}</h3>
+        {together.length > 1 ? (
+          <ExaminationResult choices={together} caseDefinition={caseDefinition} />
         ) : (
-          <ResultBody action={action} result={result} caseDefinition={caseDefinition} />
+          <ChoiceResult choice={choice} caseDefinition={caseDefinition} />
         )}
       </TimelineNode>,
     ];
@@ -272,9 +202,7 @@ function nodesForEvent(
 export function InteractionHistory({
   caseDefinition,
   game,
-  actionById,
-  typingAction,
-  onStart,
+  pendingLabel,
   expanded,
   onToggleExpand,
   onClose,
@@ -283,9 +211,8 @@ export function InteractionHistory({
 }: {
   caseDefinition: MedicalCase;
   game: GameState;
-  actionById: Map<string, CaseAction>;
-  typingAction: CaseAction | undefined;
-  onStart: () => void;
+  /** The history topic the patient is answering, if any. */
+  pendingLabel: string | undefined;
   expanded?: boolean | undefined;
   onToggleExpand?: (() => void) | undefined;
   /** Phone / tablet drawer: show a close button in the header. */
@@ -304,9 +231,8 @@ export function InteractionHistory({
   // "Finding logged" (clue) events are left out: the finding toast already
   // announces them and they live in the patient chart.
   const events = game.timeline.filter((event) => event.type !== "clue");
-  const nodes = events.flatMap((event) =>
-    nodesForEvent(event, caseDefinition, game, actionById, onStart),
-  );
+  const log = encounterLog(game, caseDefinition);
+  const nodes = events.flatMap((event) => nodesForEvent(event, caseDefinition, log));
 
   function scrollToLatest(behavior: ScrollBehavior = "smooth") {
     const node = scrollRef.current;
@@ -320,7 +246,7 @@ export function InteractionHistory({
     if (!followingLatest) return;
     const frame = requestAnimationFrame(() => scrollToLatest("smooth"));
     return () => cancelAnimationFrame(frame);
-  }, [game.timeline.length, typingAction?.id, followingLatest]);
+  }, [game.timeline.length, pendingLabel, followingLatest]);
 
   // The drawer copy opens on the latest entry, without animating the whole log.
   useEffect(() => {
@@ -388,19 +314,20 @@ export function InteractionHistory({
 
             {game.phase === "investigate" &&
               game.completedActions.length === 0 &&
-              !typingAction && (
+              !pendingLabel && (
                 <li className="py-3 text-center text-sm font-bold text-slate-500">
-                  Choose an action to begin your assessment.
+                  Take a history, examine or investigate to begin.
                 </li>
               )}
 
-            {typingAction && (
+            {pendingLabel && (
               <TimelineNode
-                color="var(--case-accent)"
-                icon={MessageCircleMore}
-                label="Patient response"
+                color={categoryMeta.ask.color}
+                icon={categoryMeta.ask.icon}
+                label={categoryMeta.ask.label}
                 time={formatEncounterClock(caseDefinition.setting, game.timeMinute)}
               >
+                <h3 className="case-tl-title">{pendingLabel}</h3>
                 <span className="inline-flex rounded-2xl rounded-tl-md bg-[var(--case-accent-soft)] px-3.5 py-3">
                   <TypingDots />
                 </span>

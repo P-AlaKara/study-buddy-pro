@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
   Download,
   RotateCcw,
@@ -16,8 +15,8 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand-logo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { createDebrief } from "../debrief.js";
 import {
-  createDebrief,
   resultForAction,
   type GameState,
   type ScoreBreakdown,
@@ -25,6 +24,7 @@ import {
 } from "../engine.js";
 import type { NextCase } from "../case-summary.js";
 import type { MedicalCase } from "../schema.js";
+import { ConsequencesReview, FindingsReview, InvestigationReview } from "./assessment-review.js";
 import { CaseImageViewer } from "./case-image-viewer.js";
 import { resultMedia } from "./result-media.js";
 import { DrAmbrose, type AmbroseExpression } from "./dr-ambrose.js";
@@ -114,48 +114,18 @@ export function CaseDebrief({
         <DebriefTimeline
           timeline={debrief.timeline}
           foundKeyClueIds={new Set(debrief.foundKeyClues.map((clue) => clue.actionId))}
-          missedKeyClues={debrief.missedKeyClues}
+          missedKeyClues={debrief.missedFindings}
         />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.05fr_.95fr]">
         <div className="space-y-5">
-          <section className="case-panel p-5 md:p-6">
-            <h2 className="text-lg font-black">Key clue audit</h2>
-            <p className="mt-1 text-xs font-semibold text-slate-500">
-              The case was designed to be solvable from these findings.
-            </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <ClueColumn
-                title="Found"
-                tone="found"
-                empty="No key clues were uncovered before the case ended."
-              >
-                {debrief.foundKeyClues.map((clue) => (
-                  <li key={clue.actionId} className="rounded-2xl bg-emerald-50 p-3">
-                    <p className="flex items-center gap-2 text-xs font-black text-emerald-800">
-                      <Check className="size-3.5" /> +{clue.discoveredAtMinute} min · {clue.label}
-                    </p>
-                    <p className="mt-1.5 line-clamp-3 text-[11px] leading-relaxed text-slate-600">
-                      {clue.result}
-                    </p>
-                  </li>
-                ))}
-              </ClueColumn>
-              <ClueColumn title="Missed" tone="missed" empty="You found every authored key clue.">
-                {debrief.missedKeyClues.map((clue) => (
-                  <li key={clue.actionId} className="rounded-2xl bg-red-50 p-3">
-                    <p className="flex items-center gap-2 text-xs font-black text-red-800">
-                      <XCircle className="size-3.5" /> {clue.label}
-                    </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-                      This finding was reachable but not investigated.
-                    </p>
-                  </li>
-                ))}
-              </ClueColumn>
-            </div>
-          </section>
+          <FindingsReview debrief={debrief} />
+
+          <InvestigationReview
+            debrief={debrief}
+            lowYieldPenalty={caseDefinition.scoring.perUnnecessaryTest}
+          />
 
           <section className="case-panel p-5 md:p-6">
             <p className="text-[10px] font-black uppercase tracking-[0.16em] text-amber-700">
@@ -205,6 +175,8 @@ export function CaseDebrief({
             hintCount={game.hintsUsed.length}
             harmfulCount={debrief.harmfulActions.length}
           />
+
+          <ConsequencesReview consequences={debrief.consequences} />
 
           <section className="case-panel p-5 md:p-6">
             <h2 className="text-lg font-black">Key takeaways</h2>
@@ -345,12 +317,15 @@ function DebriefTimeline({
   foundKeyClueIds: ReadonlySet<string>;
   missedKeyClues: Array<{ actionId: string; label: string }>;
 }) {
-  const replay = timeline.filter((event) => !["hook", "case_started"].includes(event.type));
+  // Clue events repeat the action that found them, which carries the star.
+  const replay = timeline.filter((event) => !["hook", "case_started", "clue"].includes(event.type));
   return (
     <div className="mt-5 overflow-x-auto pb-3" tabIndex={0} aria-label="Scrollable case timeline">
       <ol className="case-timeline-track flex min-w-max gap-0 px-2 pt-2">
         {replay.map((event) => {
-          const keyClue = Boolean(event.actionId && foundKeyClueIds.has(event.actionId));
+          const keyClue =
+            Boolean(event.isKeyClue) ||
+            Boolean(event.actionId && foundKeyClueIds.has(event.actionId));
           return (
             <li key={event.id} className="relative w-48 shrink-0 px-3 pt-8">
               <span
@@ -400,38 +375,6 @@ function timelineTone(event: TimelineEvent, keyClue: boolean): string {
   if (event.type === "outcome" || event.type === "commit") return "bg-slate-800 text-white";
   if (event.type === "hint") return "bg-amber-200 text-amber-900";
   return "bg-[#62c8c3] text-[#103d41]";
-}
-
-function ClueColumn({
-  title,
-  tone,
-  empty,
-  children,
-}: {
-  title: string;
-  tone: "found" | "missed";
-  empty: string;
-  children: ReactNode;
-}) {
-  const items = Array.isArray(children) ? children : children ? [children] : [];
-  return (
-    <div>
-      <p
-        className={`text-[10px] font-black uppercase tracking-[0.14em] ${tone === "found" ? "text-emerald-700" : "text-red-700"}`}
-      >
-        {title} · {items.length}
-      </p>
-      <ul className="mt-2 space-y-2">
-        {items.length > 0 ? (
-          items
-        ) : (
-          <li className="rounded-2xl bg-slate-50 p-3 text-xs font-semibold text-slate-500">
-            {empty}
-          </li>
-        )}
-      </ul>
-    </div>
-  );
 }
 
 function ScoreBreakdownCard({

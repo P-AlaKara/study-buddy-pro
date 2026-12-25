@@ -1,4 +1,5 @@
 import type { MedicalCase, ResultCondition } from "../schema.js";
+import { has, history, labs, labsWhen, no, report } from "./findings.js";
 
 /*
  * Patient states the responses track:
@@ -73,13 +74,19 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "ask_onset",
       category: "ask",
-      group: "Presenting complaint",
-      label: "Ask how this began",
+      entry: "hx.presenting_illness",
+      label: "Onset of symptoms",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Onset", "Yesterday, with stomach cramps"),
+          has("Setting", "At his student residence"),
+          has("Course", "Repeated vomiting since, now drowsy"),
+          has("Functional impact", "Needed his roommate to bring him in"),
+        ],
         content:
           "It started yesterday… cramps all over my stomach, then I couldn't stop vomiting. I thought it was something I ate.",
       },
@@ -97,13 +104,17 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "ask_thirst_urination",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about thirst and passing urine",
+      entry: "hx.associated_symptoms",
+      label: "Thirst and passing urine",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Thirst", "Drinking litres a day for two weeks"),
+          has("Passing urine", "Four or five times a night"),
+        ],
         content:
           "For two weeks I've been drinking litres of water and still thirsty. I'm up four or five times a night to pee — I thought it was the heat.",
       },
@@ -124,13 +135,18 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "ask_weight_loss",
       category: "ask",
-      group: "Associated symptoms",
-      label: "Ask about weight and energy",
+      entry: "hx.nutrition",
+      label: "Weight and energy",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          has("Weight change", "About 5 kg lost since the start of term"),
+          has("Energy", "Exhausted, falling asleep in lectures"),
+          has("Appetite", "Normal until yesterday"),
+        ],
         content:
           "My trousers have gone loose — maybe five kilos since the start of term. I've been exhausted, falling asleep in lectures.",
       },
@@ -149,13 +165,18 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "ask_sick_contacts",
       category: "ask",
-      group: "Risk factors & exposures",
-      label: "Ask about food and sick contacts",
+      entry: "hx.travel_exposure",
+      label: "Food and sick contacts",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          no("Recent travel"),
+          has("Sick contacts", "Roommate had a stomach bug last week"),
+          has("Food and water", "Street brochettes two nights ago"),
+        ],
         content:
           "We had street brochettes two nights ago, and my roommate had a stomach bug last week. That's why I thought it was food poisoning.",
       },
@@ -173,20 +194,23 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "ask_medical_history",
       category: "ask",
-      group: "Past medical & surgical history",
-      label: "Ask about past illness and family history",
+      entry: "hx.family",
+      label: "Family history",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
-        content:
-          "I've never been ill, never seen a doctor for anything. My aunt has 'sugar diabetes' — she injects insulin every day.",
+        findings: [
+          has("Conditions in relatives", "Aunt has diabetes and injects insulin"),
+          no("Sudden or early deaths", "None known"),
+        ],
+        content: "My aunt has 'sugar diabetes' — she injects insulin every day.",
       },
       variants: [
         {
           when: DRY,
-          result: { content: "Never ill before. My aunt… has sugar. She injects." },
+          result: { content: "My aunt… has sugar. She injects." },
         },
       ],
       clueTier: "buried",
@@ -197,13 +221,19 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "ask_alcohol_drugs",
       category: "ask",
-      group: "Family & social history",
-      label: "Ask about alcohol and drugs",
+      entry: "hx.social",
+      label: "Alcohol and drugs",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
       result: {
         type: "patient_reply",
+        findings: [
+          no("Smoking", "Never smoked"),
+          has("Alcohol", "An occasional beer at the weekend"),
+          no("Recreational drugs"),
+          has("Home and support", "Shares a student room"),
+        ],
         content: "A beer at the weekend sometimes. Nothing else, I promise.",
       },
       clueTier: "none",
@@ -211,11 +241,111 @@ export const theSweetBreath: MedicalCase = {
       against: ["acute_pancreatitis"],
       triggersEvent: "",
     },
+    history(
+      "ask_abdominal_pain",
+      "hx.pain",
+      "Abdominal pain",
+      "Cramps… all over. Not in one place.",
+      [
+        has("Location", "All over the abdomen"),
+        has("Onset", "Gradual, since yesterday"),
+        has("Character", "Cramping"),
+        no("Radiation", "Does not spread"),
+        has("Duration", "About a day, on and off"),
+        has("Severity", "5 out of 10"),
+        has("Aggravating factors", "Vomiting"),
+        no("Relieving factors", "Nothing helps"),
+      ],
+    ),
+    history(
+      "ask_vomiting_bowels",
+      "hx.associated_symptoms",
+      "Vomiting, bowels and fever",
+      "I've lost count of the vomiting. No, no diarrhoea. I don't think I've had a fever.",
+      [
+        has("Vomiting", "Many times since yesterday, no blood"),
+        no("Diarrhoea"),
+        no("Fever", "None noticed"),
+        no("Burning on passing urine"),
+        no("Cough"),
+      ],
+      { clueTier: "contradicting", against: ["gastroenteritis"] },
+    ),
+    history(
+      "ask_past_illness",
+      "hx.medical",
+      "Medical history",
+      "I've never been ill, never seen a doctor for anything.",
+      [
+        no("Long-term conditions", "None known"),
+        has("Diabetes", "Never tested"),
+        no("Previous similar episodes"),
+        no("Hospital admissions"),
+      ],
+    ),
+    history("ask_surgical_history", "hx.surgical", "Surgical history", "No operations.", [
+      no("Operations"),
+    ]),
+    history("ask_medicines", "hx.drugs", "Regular medicines", "I don't take anything.", [
+      no("Regular medicines"),
+      no("Steroids"),
+      no("Over-the-counter or herbal"),
+    ]),
+    history("ask_allergies", "hx.allergies", "Allergies", "No allergies.", [
+      no("Drug allergies", "None known"),
+      no("Other allergies", "None known"),
+    ]),
+    history("ask_occupation", "hx.occupational", "Occupation", "I'm a student. First year.", [
+      has("Occupation", "Student"),
+      no("Workplace exposures"),
+    ]),
+    history(
+      "ask_vaccines",
+      "hx.immunisation",
+      "Immunisation history",
+      "My mother has the card. I had them all.",
+      [has("Routine vaccines", "Completed as a child"), no("Recent vaccines")],
+    ),
+    history(
+      "ask_mood",
+      "hx.mental_health",
+      "Mood",
+      "I've been flat, because I'm so tired. I haven't tried to hurt myself.",
+      [
+        has("Mood", "Low energy this term"),
+        no("Past mental illness"),
+        no("Thoughts of self-harm", "None, and no overdose"),
+      ],
+    ),
+    history(
+      "ask_function",
+      "hx.functional",
+      "Usual function",
+      "I used to play football. Not lately.",
+      [
+        has("Usual mobility", "Independent"),
+        has("Daily activities", "Has stopped playing football this term"),
+        no("Recent falls"),
+      ],
+    ),
+    history(
+      "ask_systems_review",
+      "hx.systems_review",
+      "Review of systems",
+      "Just… the vomiting. And I can't stop breathing hard.",
+      [
+        no("Cardiovascular", "No chest pain or palpitations"),
+        has("Respiratory", "Breathing hard, no cough"),
+        has("Gastrointestinal", "Cramps and vomiting, no diarrhoea"),
+        no("Neurological", "No headache or weakness"),
+        no("Musculoskeletal and skin", "No rash or wounds"),
+      ],
+    ),
     {
       id: "check_vitals",
       category: "examine",
-      group: "General & observations",
-      label: "Check vital signs",
+      entry: "ex.general.vitals",
+      label: "Vital signs",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -255,8 +385,8 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "examine_breathing",
       category: "examine",
-      group: "Respiratory",
-      label: "Observe his breathing and smell his breath",
+      entry: "ex.respiratory.inspection",
+      label: "Breathing pattern",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -283,8 +413,8 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "examine_hydration",
       category: "examine",
-      group: "General & observations",
-      label: "Assess hydration",
+      entry: "ex.general.hydration",
+      label: "Hydration status",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -310,8 +440,8 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "examine_abdomen",
       category: "examine",
-      group: "Abdominal",
-      label: "Examine the abdomen",
+      entry: "ex.abdominal.palpation",
+      label: "Abdominal palpation",
       timeCostMin: 2,
       moneyCost: 0,
       riskNote: "",
@@ -328,8 +458,8 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "examine_mental_state",
       category: "examine",
-      group: "Neurological",
-      label: "Assess conscious level",
+      entry: "ex.neurological.consciousness",
+      label: "Conscious level",
       timeCostMin: 1,
       moneyCost: 0,
       riskNote: "",
@@ -352,55 +482,48 @@ export const theSweetBreath: MedicalCase = {
       against: [],
       triggersEvent: "",
     },
-    {
-      id: "bedside_glucose",
-      category: "test",
-      group: "Bedside tests",
-      label: "Finger-prick glucose and ketones",
-      timeCostMin: 1,
-      moneyCost: 5,
-      riskNote: "",
-      result: {
-        type: "lab_table",
-        content: "Capillary glucose is markedly raised and blood ketones are high.",
-        labs: [
-          {
-            test: "Capillary glucose",
-            result: "28.4 mmol/L",
-            reference: "4.0–7.8",
-            flag: "critical",
-          },
-          { test: "Capillary ketones", result: "5.8 mmol/L", reference: "<0.6", flag: "critical" },
+    labs(
+      "bedside_glucose",
+      "ix.capillary_glucose",
+      "Finger-prick glucose",
+      "Capillary glucose is markedly raised.",
+      [["Capillary glucose", "28.4 mmol/L", "4.0–7.8", "critical"]],
+      {
+        variants: [
+          labsWhen(ON_INSULIN, "Glucose is falling on the insulin infusion.", [
+            ["Capillary glucose", "19.6 mmol/L", "4.0–7.8", "high"],
+          ]),
         ],
+        clueTier: "buried",
+        supports: ["diabetic_ketoacidosis", "hyperosmolar_hyperglycaemic_state"],
+        against: ["gastroenteritis", "appendicitis"],
+        triggersEvent: "hyperglycaemia_found",
+        isKeyClue: true,
       },
-      variants: [
-        {
-          when: ON_INSULIN,
-          result: {
-            content:
-              "Glucose is falling on the insulin infusion and ketones are starting to clear.",
-            labs: [
-              {
-                test: "Capillary glucose",
-                result: "19.6 mmol/L",
-                reference: "4.0–7.8",
-                flag: "high",
-              },
-              { test: "Capillary ketones", result: "3.9 mmol/L", reference: "<0.6", flag: "high" },
-            ],
-          },
-        },
-      ],
-      clueTier: "buried",
-      supports: ["diabetic_ketoacidosis", "hyperosmolar_hyperglycaemic_state"],
-      against: ["gastroenteritis", "appendicitis"],
-      triggersEvent: "hyperglycaemia_found",
-      isKeyClue: true,
-    },
+    ),
+    labs(
+      "bedside_ketones",
+      "ix.capillary_ketones",
+      "Finger-prick ketones",
+      "Blood ketones are very high.",
+      [["Capillary ketones", "5.8 mmol/L", "<0.6", "critical"]],
+      {
+        variants: [
+          labsWhen(ON_INSULIN, "Ketones are starting to clear.", [
+            ["Capillary ketones", "3.9 mmol/L", "<0.6", "high"],
+          ]),
+        ],
+        clueTier: "buried",
+        supports: ["diabetic_ketoacidosis"],
+        against: ["gastroenteritis", "appendicitis", "hyperosmolar_hyperglycaemic_state"],
+        triggersEvent: "ketosis_found",
+        isKeyClue: true,
+      },
+    ),
     {
       id: "order_vbg",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.vbg",
       label: "Venous blood gas",
       timeCostMin: 3,
       moneyCost: 40,
@@ -467,10 +590,55 @@ export const theSweetBreath: MedicalCase = {
       triggersEvent: "acidosis_confirmed",
       isKeyClue: true,
     },
+    labs(
+      "order_abg",
+      "ix.abg",
+      "Arterial blood gas",
+      "Severe metabolic acidosis with respiratory compensation. Oxygenation is normal.",
+      [
+        ["pH", "7.10", "7.35–7.45", "critical"],
+        ["PaO₂", "13.1 kPa", "10.7–13.3", "normal"],
+        ["PaCO₂", "2.2 kPa", "4.7–6.0", "low"],
+        ["Bicarbonate", "7 mmol/L", "22–28", "critical"],
+        ["Potassium", "5.4 mmol/L", "3.5–5.0", "high"],
+        ["Lactate", "1.9 mmol/L", "0.5–2.2", "normal"],
+      ],
+      {
+        variants: [
+          labsWhen(ACIDOTIC, "The acidosis is deepening without insulin.", [
+            ["pH", "7.00", "7.35–7.45", "critical"],
+            ["PaO₂", "12.8 kPa", "10.7–13.3", "normal"],
+            ["PaCO₂", "1.8 kPa", "4.7–6.0", "low"],
+            ["Bicarbonate", "4 mmol/L", "22–28", "critical"],
+            ["Potassium", "5.9 mmol/L", "3.5–5.0", "critical"],
+            ["Lactate", "2.4 mmol/L", "0.5–2.2", "high"],
+          ]),
+          labsWhen(ON_INSULIN, "The acidosis is beginning to correct on treatment.", [
+            ["pH", "7.20", "7.35–7.45", "low"],
+            ["PaO₂", "13.0 kPa", "10.7–13.3", "normal"],
+            ["PaCO₂", "2.7 kPa", "4.7–6.0", "low"],
+            ["Bicarbonate", "11 mmol/L", "22–28", "low"],
+            ["Potassium", "3.6 mmol/L", "3.5–5.0", "normal"],
+            ["Lactate", "1.6 mmol/L", "0.5–2.2", "normal"],
+          ]),
+          labsWhen(DRY, "Severe metabolic acidosis; lactate is rising with poor perfusion.", [
+            ["pH", "7.04", "7.35–7.45", "critical"],
+            ["PaO₂", "13.1 kPa", "10.7–13.3", "normal"],
+            ["PaCO₂", "2.0 kPa", "4.7–6.0", "low"],
+            ["Bicarbonate", "5 mmol/L", "22–28", "critical"],
+            ["Potassium", "5.7 mmol/L", "3.5–5.0", "critical"],
+            ["Lactate", "3.4 mmol/L", "0.5–2.2", "high"],
+          ]),
+        ],
+        clueTier: "contradicting",
+        supports: ["diabetic_ketoacidosis"],
+        against: ["gastroenteritis", "hyperosmolar_hyperglycaemic_state"],
+      },
+    ),
     {
       id: "urine_dipstick",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.urine_dipstick",
       label: "Urine dipstick",
       timeCostMin: 2,
       moneyCost: 10,
@@ -495,55 +663,83 @@ export const theSweetBreath: MedicalCase = {
       triggersEvent: "ketonuria_found",
       isKeyClue: true,
     },
-    {
-      id: "order_bloods",
-      category: "test",
-      group: "Laboratory tests",
-      label: "U&E, FBC, amylase and CRP",
-      timeCostMin: 6,
-      moneyCost: 110,
-      riskNote: "Venepuncture.",
-      result: {
-        type: "lab_table",
-        content:
-          "Pre-renal kidney injury with a borderline-high potassium. The white count is raised without a raised CRP (stress leucocytosis); amylase is normal.",
-        labs: [
-          { test: "Sodium", result: "131 mmol/L", reference: "135–145", flag: "low" },
-          { test: "Potassium", result: "5.4 mmol/L", reference: "3.5–5.0", flag: "high" },
-          { test: "Urea", result: "14.2 mmol/L", reference: "2.5–7.8", flag: "high" },
-          { test: "Creatinine", result: "138 µmol/L", reference: "60–110", flag: "high" },
-          { test: "WBC", result: "15.6 ×10⁹/L", reference: "4.0–11.0", flag: "high" },
-          { test: "CRP", result: "6 mg/L", reference: "<5", flag: "normal" },
-          { test: "Amylase", result: "62 U/L", reference: "28–100", flag: "normal" },
-        ],
-      },
-      variants: [
-        {
-          when: ON_INSULIN,
-          result: {
-            content:
-              "Pre-renal kidney injury; potassium has fallen into the normal range on insulin and will keep falling without replacement. Amylase is normal.",
-            labs: [
-              { test: "Sodium", result: "133 mmol/L", reference: "135–145", flag: "low" },
-              { test: "Potassium", result: "3.7 mmol/L", reference: "3.5–5.0", flag: "normal" },
-              { test: "Urea", result: "13.1 mmol/L", reference: "2.5–7.8", flag: "high" },
-              { test: "Creatinine", result: "126 µmol/L", reference: "60–110", flag: "high" },
-              { test: "WBC", result: "14.8 ×10⁹/L", reference: "4.0–11.0", flag: "high" },
-              { test: "CRP", result: "6 mg/L", reference: "<5", flag: "normal" },
-              { test: "Amylase", result: "60 U/L", reference: "28–100", flag: "normal" },
-            ],
-          },
-        },
+    labs(
+      "order_bloods",
+      "ix.ue",
+      "Urea and electrolytes",
+      "Pre-renal kidney injury with a borderline-high potassium.",
+      [
+        ["Sodium", "131 mmol/L", "135–145", "low"],
+        ["Potassium", "5.4 mmol/L", "3.5–5.0", "high"],
+        ["Urea", "14.2 mmol/L", "2.5–7.8", "high"],
+        ["Creatinine", "138 µmol/L", "60–110", "high"],
       ],
-      clueTier: "obvious",
-      supports: ["diabetic_ketoacidosis"],
-      against: ["acute_pancreatitis"],
-      triggersEvent: "",
-    },
+      {
+        variants: [
+          labsWhen(
+            ON_INSULIN,
+            "Pre-renal kidney injury; potassium has fallen into the normal range on insulin and will keep falling without replacement.",
+            [
+              ["Sodium", "133 mmol/L", "135–145", "low"],
+              ["Potassium", "3.7 mmol/L", "3.5–5.0", "normal"],
+              ["Urea", "13.1 mmol/L", "2.5–7.8", "high"],
+              ["Creatinine", "126 µmol/L", "60–110", "high"],
+            ],
+          ),
+        ],
+        clueTier: "obvious",
+        supports: ["diabetic_ketoacidosis"],
+        triggersEvent: "",
+      },
+    ),
+    labs(
+      "order_fbc",
+      "ix.fbc",
+      "Full blood count",
+      "The white count is raised, as it often is under physical stress.",
+      [
+        ["Haemoglobin", "16.4 g/dL", "13.0–17.0", "normal"],
+        ["WBC", "15.6 ×10⁹/L", "4.0–11.0", "high"],
+        ["Platelets", "322 ×10⁹/L", "150–400", "normal"],
+      ],
+      {
+        variants: [
+          labsWhen(ON_INSULIN, "The white count is raised, as it often is under physical stress.", [
+            ["Haemoglobin", "15.2 g/dL", "13.0–17.0", "normal"],
+            ["WBC", "14.8 ×10⁹/L", "4.0–11.0", "high"],
+            ["Platelets", "305 ×10⁹/L", "150–400", "normal"],
+          ]),
+        ],
+        clueTier: "red_herring",
+        supports: ["gastroenteritis", "appendicitis"],
+      },
+    ),
+    labs(
+      "order_crp",
+      "ix.crp",
+      "C-reactive protein",
+      "CRP is barely raised.",
+      [["CRP", "6 mg/L", "<5", "high"]],
+      { against: ["appendicitis"] },
+    ),
+    labs(
+      "order_amylase",
+      "ix.amylase",
+      "Amylase",
+      "Amylase is normal.",
+      [["Amylase", "62 U/L", "28–100", "normal"]],
+      {
+        variants: [
+          labsWhen(ON_INSULIN, "Amylase is normal.", [["Amylase", "60 U/L", "28–100", "normal"]]),
+        ],
+        clueTier: "obvious",
+        against: ["acute_pancreatitis"],
+      },
+    ),
     {
       id: "order_ecg",
       category: "test",
-      group: "Bedside tests",
+      entry: "ix.ecg",
       label: "12-lead ECG",
       timeCostMin: 3,
       moneyCost: 45,
@@ -562,8 +758,8 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "order_cxr",
       category: "test",
-      group: "Imaging",
-      label: "Chest X-ray (look for a precipitant)",
+      entry: "ix.cxr",
+      label: "Chest X-ray",
       timeCostMin: 4,
       moneyCost: 85,
       riskNote: "Low-dose ionising radiation; low yield without chest symptoms.",
@@ -587,7 +783,7 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "order_abdominal_ultrasound",
       category: "test",
-      group: "Imaging",
+      entry: "ix.us_abdomen",
       label: "Abdominal ultrasound",
       timeCostMin: 15,
       moneyCost: 160,
@@ -613,8 +809,8 @@ export const theSweetBreath: MedicalCase = {
     {
       id: "order_ct_abdomen",
       category: "test",
-      group: "Imaging",
-      label: "CT abdomen with contrast",
+      entry: "ix.ct_abdomen",
+      label: "CT abdomen and pelvis",
       timeCostMin: 20,
       moneyCost: 420,
       riskNote: "Ionising radiation and contrast load in a dehydrated patient with kidney injury.",
@@ -720,7 +916,7 @@ export const theSweetBreath: MedicalCase = {
       triggersEvent: "potassium_replacement_started",
       penalizeWhenUnsafe: true,
       safeWhen: {
-        anyActionIds: ["order_vbg", "order_bloods"],
+        anyActionIds: ["order_vbg", "order_abg", "order_bloods"],
         explanation:
           "Replace potassium only once the level is known: it is often high at first, then falls fast once insulin starts.",
       },
@@ -756,7 +952,7 @@ export const theSweetBreath: MedicalCase = {
       vitalsEffect: { rr: -3, hr: -4 },
       safeWhen: {
         allActionIds: ["start_iv_fluids"],
-        anyActionIds: ["order_vbg", "order_bloods"],
+        anyActionIds: ["order_vbg", "order_abg", "order_bloods"],
         explanation:
           "Start insulin only after fluids are running and the potassium is known. Insulin given first drops the potassium and the circulating volume together, risking arrhythmia.",
       },
@@ -857,6 +1053,9 @@ export const theSweetBreath: MedicalCase = {
       immediateFailure: true,
     },
   ],
+  clinicalProfile: {
+    conditions: [{ id: "dehydration" }, { id: "ketoacidosis" }, { id: "type_1_diabetes" }],
+  },
   differential: [
     {
       id: "diabetic_ketoacidosis",

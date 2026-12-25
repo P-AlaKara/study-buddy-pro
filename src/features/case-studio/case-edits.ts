@@ -8,6 +8,7 @@ import type {
   ResultVariant,
 } from "@/features/case-challenge/schema";
 import { blankAction } from "./drafts";
+import { actionHeading } from "./filing";
 
 /*
  * Immutable edits for a case draft.
@@ -237,15 +238,15 @@ export function actionIdSet(definition: MedicalCase): Set<string> {
   return new Set(definition.actions.map((action) => action.id));
 }
 
-/** A new, empty action filed under `group`, inserted after `afterId` (or at the end of its category). */
+/** A new action, blank but for `seed`, inserted after `afterId` (or at the end of its category). */
 export function addAction(
   definition: MedicalCase,
   category: ActionCategory,
-  group: string | undefined,
+  seed: Partial<CaseAction> = {},
   afterId?: string,
 ): { definition: MedicalCase; id: string } {
-  const id = uniqueId(`${category}_new`, actionIdSet(definition));
-  const action: CaseAction = { ...blankAction(category, id), ...(group ? { group } : {}) };
+  const id = uniqueId(slugifyId(seed.label ?? "", `${category}_new`), actionIdSet(definition));
+  const action: CaseAction = { ...blankAction(category), ...seed, id };
   const actions = [...definition.actions];
   let index = afterId ? actions.findIndex((item) => item.id === afterId) : -1;
   if (index === -1) {
@@ -287,7 +288,7 @@ export function duplicateAction(
 
 /**
  * Move an action up or down past the nearest action that shares its category
- * (and, when `sameGroup`, its group), keeping every other action in place.
+ * (and, when `sameGroup`, its heading), keeping every other action in place.
  */
 export function moveAction(
   definition: MedicalCase,
@@ -304,7 +305,7 @@ export function moveAction(
     const candidate = actions[target]!;
     if (
       candidate.category === action.category &&
-      (!sameGroup || (candidate.group ?? "") === (action.group ?? ""))
+      (!sameGroup || actionHeading(candidate) === actionHeading(action))
     ) {
       break;
     }
