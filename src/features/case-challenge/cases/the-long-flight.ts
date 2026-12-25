@@ -870,8 +870,7 @@ export const theLongFlight: MedicalCase = {
       label: "Give systemic thrombolysis",
       timeCostMin: 3,
       moneyCost: 680,
-      riskNote:
-        "Major and intracranial bleeding risk; reserved for haemodynamic instability in PE.",
+      riskNote: "Major bleeding risk, including intracranial bleeding.",
       result: {
         type: "text",
         content:
@@ -899,7 +898,7 @@ export const theLongFlight: MedicalCase = {
       label: "Start broad-spectrum antibiotics",
       timeCostMin: 2,
       moneyCost: 75,
-      riskNote: "Adverse drug effects and delay of correct treatment.",
+      riskNote: "Allergy and other adverse drug effects.",
       result: {
         type: "text",
         content:
@@ -947,7 +946,7 @@ export const theLongFlight: MedicalCase = {
       label: "Discharge with presumed anxiety",
       timeCostMin: 2,
       moneyCost: 0,
-      riskNote: "Catastrophic risk from untreated pulmonary embolism.",
+      riskNote: "Sends the patient home without further monitoring.",
       result: {
         type: "text",
         content: "Shortly after leaving, Amara collapses from untreated pulmonary embolism.",

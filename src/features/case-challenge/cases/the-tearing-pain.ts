@@ -878,8 +878,7 @@ export const theTearingPain: MedicalCase = {
       label: "Start an IV vasodilator (GTN infusion)",
       timeCostMin: 2,
       moneyCost: 80,
-      riskNote:
-        "Without prior rate control, reflex tachycardia increases shear on the aortic wall.",
+      riskNote: "Can drop the blood pressure and cause a reflex tachycardia.",
       result: {
         type: "text",
         content:
@@ -959,7 +958,7 @@ export const theTearingPain: MedicalCase = {
       label: "Give aspirin and therapeutic heparin",
       timeCostMin: 2,
       moneyCost: 55,
-      riskNote: "Can worsen bleeding into the aortic wall, pericardium, or rupture site.",
+      riskNote: "Bleeding risk; check contraindications first.",
       result: {
         type: "text",
         content:
@@ -979,7 +978,7 @@ export const theTearingPain: MedicalCase = {
       label: "Give thrombolysis for presumed STEMI",
       timeCostMin: 3,
       moneyCost: 680,
-      riskNote: "Potentially fatal in aortic dissection.",
+      riskNote: "Major bleeding risk, including intracranial bleeding.",
       result: {
         type: "text",
         content:
@@ -999,7 +998,7 @@ export const theTearingPain: MedicalCase = {
       label: "Give antacid and observe",
       timeCostMin: 8,
       moneyCost: 12,
-      riskNote: "Dangerous delay of definitive treatment.",
+      riskNote: "Takes time to see whether it helps.",
       result: {
         type: "text",
         content:
@@ -1018,7 +1017,7 @@ export const theTearingPain: MedicalCase = {
       label: "Discharge with presumed reflux",
       timeCostMin: 2,
       moneyCost: 0,
-      riskNote: "Catastrophic risk from untreated type A dissection.",
+      riskNote: "Sends the patient home without further monitoring.",
       result: {
         type: "text",
         content:

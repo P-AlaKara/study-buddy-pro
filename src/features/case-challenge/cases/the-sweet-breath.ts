@@ -875,7 +875,7 @@ export const theSweetBreath: MedicalCase = {
       label: "Start IV fluid resuscitation",
       timeCostMin: 2,
       moneyCost: 25,
-      riskNote: "Reassess after each bolus; avoid over-rapid correction in young patients.",
+      riskNote: "Reassess after each bolus; risk of fluid overload.",
       result: {
         type: "text",
         content:
@@ -981,7 +981,7 @@ export const theSweetBreath: MedicalCase = {
       label: "Give IV sodium bicarbonate",
       timeCostMin: 2,
       moneyCost: 30,
-      riskNote: "No proven benefit in DKA; worsens hypokalaemia and risks cerebral oedema.",
+      riskNote: "Adds a large sodium load and can lower potassium.",
       result: {
         type: "text",
         content:
@@ -1000,7 +1000,7 @@ export const theSweetBreath: MedicalCase = {
       label: "Oral rehydration and observe",
       timeCostMin: 10,
       moneyCost: 5,
-      riskNote: "Dangerous delay in a shocked, vomiting patient.",
+      riskNote: "Relies on the patient keeping fluids down.",
       result: {
         type: "text",
         content:
@@ -1020,7 +1020,7 @@ export const theSweetBreath: MedicalCase = {
       label: "Refer to surgeons for a possible acute abdomen",
       timeCostMin: 10,
       moneyCost: 0,
-      riskNote: "Diverts attention from the metabolic emergency.",
+      riskNote: "Takes time while you wait for the review.",
       result: {
         type: "text",
         content:
@@ -1039,7 +1039,7 @@ export const theSweetBreath: MedicalCase = {
       label: "Discharge with antiemetics for gastroenteritis",
       timeCostMin: 2,
       moneyCost: 0,
-      riskNote: "Catastrophic risk from untreated ketoacidosis.",
+      riskNote: "Sends the patient home without further monitoring.",
       result: {
         type: "text",
         content:

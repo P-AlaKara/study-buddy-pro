@@ -707,7 +707,7 @@ export const theMissedPeriod: MedicalCase = {
       label: "Give a warmed crystalloid bolus",
       timeCostMin: 2,
       moneyCost: 25,
-      riskNote: "Permissive targets: enough to perfuse, not enough to dilute and dislodge clot.",
+      riskNote: "Reassess after each bolus; risk of fluid overload.",
       result: {
         type: "text",
         content:
@@ -736,7 +736,7 @@ export const theMissedPeriod: MedicalCase = {
       label: "Activate major haemorrhage and transfuse",
       timeCostMin: 3,
       moneyCost: 350,
-      riskNote: "Transfusion reactions; give anti-D later if RhD negative.",
+      riskNote: "Risk of transfusion reactions.",
       result: {
         type: "text",
         content:
@@ -825,10 +825,10 @@ export const theMissedPeriod: MedicalCase = {
       id: "give_methotrexate",
       category: "treat",
       group: "Medications",
-      label: "Give methotrexate for the ectopic",
+      label: "Give methotrexate",
       timeCostMin: 3,
       moneyCost: 90,
-      riskNote: "Medical management is only for stable, unruptured ectopics with low hCG.",
+      riskNote: "Can harm the bone marrow and liver; needs baseline bloods and follow-up.",
       result: {
         type: "text",
         content:
@@ -847,7 +847,7 @@ export const theMissedPeriod: MedicalCase = {
       label: "Refer to the surgeons for appendicectomy",
       timeCostMin: 12,
       moneyCost: 0,
-      riskNote: "Wrong team, wrong operation, long delay.",
+      riskNote: "Anaesthetic and surgical risks.",
       result: {
         type: "text",
         content:
@@ -866,7 +866,7 @@ export const theMissedPeriod: MedicalCase = {
       label: "Start antibiotics for pelvic infection",
       timeCostMin: 2,
       moneyCost: 45,
-      riskNote: "Treats a diagnosis she does not have while the real one progresses.",
+      riskNote: "Allergy and other adverse drug effects.",
       result: {
         type: "text",
         content:
@@ -885,7 +885,7 @@ export const theMissedPeriod: MedicalCase = {
       label: "Discharge with analgesia and a surgical clinic letter",
       timeCostMin: 2,
       moneyCost: 0,
-      riskNote: "Catastrophic risk from an untreated ruptured ectopic pregnancy.",
+      riskNote: "Sends the patient home without further monitoring.",
       result: {
         type: "text",
         content:

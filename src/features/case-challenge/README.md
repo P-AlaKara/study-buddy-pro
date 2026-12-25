@@ -37,7 +37,7 @@ History has no rules: a blank topic, or a field the case did not fill in, reads 
 
 A test is **low yield** (`results/relevance.ts`), and costs `scoring.perUnnecessaryTest`, when it is not a routine baseline, not written into the case, and not sensible for the patient's conditions or any listed differential.
 
-Nothing on screen may reveal whether the case wrote an entry: labels, times and costs come from the catalogue, both kinds look the same, and `npm run test:workbench` checks this. The same goes for diagnoses: `diagnosisChoices` lists them alphabetically, and the commit window opens with none selected. `encounter-log.ts` turns completed actions into one entry per choice for the interaction history, patient chart and response card.
+Nothing on screen may reveal whether the case wrote an entry: labels, times and costs come from the catalogue, both kinds look the same, and `npm run test:workbench` checks this. The same goes for diagnoses: `diagnosisChoices` lists them alphabetically, and the commit window opens with none selected. A treatment's name and `riskNote` are read before it is chosen, so they give its own risks and never say whether it is right; the debrief explains that. `encounter-log.ts` turns completed actions into one entry per choice for the interaction history, patient chart and response card.
 
 ## State-dependent results
 
@@ -55,7 +55,7 @@ Run `npm test` after changing the schema, validator, cases, or engine. Tests cov
 
 Cases live in Supabase (`public.clinical_cases`) and are created, reviewed and published in the case studio (`src/features/case-studio/`, served at `/manage/cases` behind the `CONTENT_CREATOR_EMAILS` allowlist); see its README. Students read published cases through `cases.functions.ts` (library, player, featured case). Case images are uploaded to the `case-images` storage bucket; an asset's `url` points there, and older assets without one load from `public/cases/<slug>/`. The four files in `cases/` (pulmonary embolism, type A aortic dissection, diabetic ketoacidosis, ruptured ectopic pregnancy) are now seed data and test fixtures only (`SEED_CASES`); the app does not import them. Treatments may carry an optional `group` (a heading such as "Medications") used only by the studio.
 
-When you change a seed case, the live copy does not change with it: publish it from the studio or write a migration, as `20261223120000_case_workbenches.sql` does (tested by `npm run test:case-bank`).
+When you change a seed case, the live copy does not change with it: publish it from the studio or write a migration, as `20261225120000_neutral_treatment_notes.sql` does (tested by `npm run test:case-bank`).
 
 ## Encounter UI
 

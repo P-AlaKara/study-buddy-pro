@@ -810,6 +810,25 @@ test("diagnoses are offered alphabetically, whatever order the case lists them i
   }
 });
 
+test("treatments never name the diagnosis or say they are wrong before they are chosen", () => {
+  const giveaways: Record<string, RegExp> = {
+    "The Long Flight": /embol|\bPE\b|clot/i,
+    "The Tearing Pain": /dissect|aort|rupture/i,
+    "The Sweet Breath": /keto|\bDKA\b|diabet|metabolic/i,
+    "The Missed Period": /ectopic|pregnan|\bhCG\b|RhD/i,
+  };
+  const verdicts = /untreated|catastrophic|wrong|delay|definitive|does not have|no proven/i;
+  for (const definition of SEED_CASES) {
+    const giveaway = giveaways[definition.title];
+    assert.ok(giveaway, definition.title);
+    for (const { category, label, riskNote } of definition.actions) {
+      if (category !== "treat") continue;
+      assert.doesNotMatch(`${label}. ${riskNote}`, giveaway);
+      assert.doesNotMatch(riskNote, verdicts);
+    }
+  }
+});
+
 test("publishing needs every finding filed and a clinical profile", () => {
   const messages = (definition: MedicalCase) =>
     validateCase(definition).map(({ path, message }) => `${path}: ${message}`);
